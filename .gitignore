@@ -1,21 +1,11 @@
 # Project-specific
-update/
+# Local planning and eval workspace (plans, evals, verify scripts, notes)
+workspace/
 archive/security-unrouted/
 adr.md
-plan.md
 plan-fixes.json
-.compress.md
-*/verify
-verify/
-eval/
-evals/
-improve/
 .agent-skills/
-*/chef
-/chef
 telemetry/
-token-cut/
-*/token-cut
 
 # Local agent workspace / private instructions
 .claude/
