@@ -190,6 +190,18 @@ When enabled, each successful fire appends one record — the intent, the raw pr
 | Swift | Swift 6.2+ language correctness: optionals, error handling, strict concurrency (actors, Sendable, @MainActor), value types, protocols/generics (some/any), ARC, naming, access control, plus testing (Swift Testing), tooling (SwiftLint/swift-format/SPM), performance, and C/Obj-C interop |
 | TypeScript | TypeScript 6.x (7.x-compatible): type safety, narrowing, generics, modules, tsconfig and ESLint tooling, jest/vitest setup, and input validation patterns |
 
+## Stacks
+
+A stack is a small, tool-first package for one kind of project. The installer reads one manifest and copies files. No Python and no routing.
+
+- `stacks/web/`: TypeScript 7, React 19.3, Vite 8, Vitest 5, ESLint 10.
+- `stack.json` lists the files to copy, the dev dependencies and the commands (`typecheck`, `lint`, `lintFile`, `test`, `coverage`).
+- The configs (`tsconfig.json`, `eslint.config.js`, `vitest.config.ts`) enforce every rule a tool can check.
+- `SKILL.md` holds only the rules a tool cannot check. `MIGRATION.md` shows where every old shelf rule went.
+- `node stacks/web/test.mjs` proves the configs: good code passes, and each file in `fixtures/bad/` fails with its expected rule.
+
+Stacks do not use `scripts/`, `vocab/` or `standards/`. `/cook` and `install.sh` are unchanged.
+
 ## How to update
 
 **The tool itself.** Re-run the installer — it fetches the latest tarball and unpacks it over your existing install:

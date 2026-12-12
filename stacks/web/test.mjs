@@ -1,0 +1,125 @@
+#!/usr/bin/env node
+// Proves the web stack: installs stack.json devDependencies, copies the stack
+// files into a scratch project the way an installer would, then checks that
+// fixtures/good passes every command and each fixtures/bad file fails with
+// exactly the diagnostics named on its first line
+// ("// expect: <step> <id>", several joined by " + " when one defect trips two tools).
+// Plain Node, no dependencies. Usage: node stacks/web/test.mjs [--keep]
+import { execSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const here = import.meta.dirname;
+const work = path.join(here, '.work');
+const deps = path.join(work, 'deps');
+const stack = JSON.parse(fs.readFileSync(path.join(here, 'stack.json'), 'utf8'));
+const failures = [];
+const fail = (msg) => failures.push(msg);
+
+// 1. Install devDependencies (cached by hash of the dependency list).
+const pkg = { name: 'cook-web-stack-test', private: true, type: 'module', devDependencies: stack.devDependencies };
+const pkgText = JSON.stringify(pkg, null, 2);
+const stamp = createHash('sha256').update(pkgText).digest('hex');
+const stampFile = path.join(deps, '.stamp');
+if (!fs.existsSync(stampFile) || fs.readFileSync(stampFile, 'utf8') !== stamp) {
+  fs.rmSync(deps, { recursive: true, force: true });
+  fs.mkdirSync(deps, { recursive: true });
+  fs.writeFileSync(path.join(deps, 'package.json'), pkgText);
+  console.log('Installing stack devDependencies…');
+  execSync('npm install --no-audit --no-fund --loglevel=error', { cwd: deps, stdio: 'inherit' });
+  fs.writeFileSync(stampFile, stamp);
+}
+
+// 2. Build a scratch project from the manifest.
+function project(name, fixtureDirs) {
+  const dir = path.join(work, name);
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'package.json'), pkgText);
+  fs.symlinkSync(path.join(deps, 'node_modules'), path.join(dir, 'node_modules'), 'dir');
+  for (const { from, to } of stack.files) {
+    const src = path.join(here, from);
+    if (!fs.existsSync(src)) { fail(`missing stack file: ${from}`); continue; }
+    const dest = path.join(dir, to);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(src, dest);
+  }
+  for (const fd of fixtureDirs) {
+    for (const f of fs.readdirSync(path.join(here, 'fixtures', fd))) {
+      fs.copyFileSync(path.join(here, 'fixtures', fd, f), path.join(dir, 'src', f));
+    }
+  }
+  return dir;
+}
+
+function run(cmd, cwd) {
+  const env = { ...process.env, PATH: `${path.join(cwd, 'node_modules', '.bin')}${path.delimiter}${process.env.PATH}`, NO_COLOR: '1', FORCE_COLOR: '0' };
+  const r = spawnSync(cmd, { cwd, env, shell: true, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  return { code: r.status, out: `${r.stdout}${r.stderr}`, stdout: r.stdout };
+}
+
+// 3. Config files carry the stack header (R8).
+for (const { from } of stack.files) {
+  if (from.endsWith('.md') || !fs.existsSync(path.join(here, from))) continue;
+  const head = fs.readFileSync(path.join(here, from), 'utf8').split('\n')[0];
+  if (!head.includes(`cook ${stack.name} stack ${stack.version}`)) fail(`${from}: first line must name "cook ${stack.name} stack ${stack.version}"`);
+}
+
+// 4. Good fixtures pass every command.
+const good = project('good', ['good']);
+for (const step of ['typecheck', 'lint', 'test', 'coverage']) {
+  const r = run(stack.commands[step], good);
+  if (r.code !== 0) fail(`good: "${stack.commands[step]}" exited ${r.code}\n${r.out.trim().split('\n').slice(-40).join('\n')}`);
+  else console.log(`ok   good: ${step}`);
+}
+
+// 4b. testFiles globs match every test fixture; lintFile checks one file.
+const testFixtures = fs.readdirSync(path.join(here, 'fixtures', 'good')).filter((f) => /\.test\.tsx?$/.test(f)).map((f) => `src/${f}`);
+const globbed = new Set(stack.testFiles.flatMap((g) => fs.globSync(g, { cwd: good })));
+for (const f of testFixtures) if (!globbed.has(f)) fail(`testFiles does not match ${f}`);
+const lintOne = (file, cwd) => run(stack.commands.lintFile.replaceAll('{file}', file), cwd);
+const t0 = Date.now();
+const okFile = lintOne('src/counter.tsx', good);
+const ms = Date.now() - t0;
+if (okFile.code !== 0) fail(`lintFile failed on good/counter.tsx\n${okFile.out.slice(0, 2000)}`);
+else console.log(`ok   lintFile: good file passes (${ms} ms)`);
+
+// 5. Each bad fixture fails with exactly its expected diagnostic.
+const bad = project('bad', ['good', 'bad']);
+const found = new Map(); // file -> Set("step id")
+const add = (file, id) => { const k = path.basename(file); if (!found.has(k)) found.set(k, new Set()); found.get(k).add(id); };
+
+const tc = run(stack.commands.typecheck, bad);
+for (const line of tc.out.split('\n')) {
+  const m = line.match(/^(.+?)\(\d+,\d+\): error (TS\d+)/) ?? line.match(/^(.+?):\d+:\d+ - error (TS\d+)/);
+  if (m) add(m[1], `typecheck ${m[2]}`);
+}
+const lint = run(`${stack.commands.lint} --format json`, bad);
+let results = [];
+try { results = JSON.parse(lint.stdout); } catch { fail(`lint did not return JSON:\n${lint.out.slice(0, 2000)}`); }
+for (const r of results) for (const m of r.messages) add(r.filePath, `lint ${m.ruleId ?? `fatal: ${m.message}`}`);
+
+const badOne = lintOne('src/no-eval.ts', bad);
+if (badOne.code === 0 || !badOne.out.includes('no-eval')) fail('lintFile did not fail on bad/no-eval.ts');
+else console.log('ok   lintFile: bad file fails');
+
+for (const f of fs.readdirSync(path.join(here, 'fixtures', 'good'))) {
+  if (found.has(f)) fail(`good/${f} reported ${[...found.get(f)].join(', ')} in the bad run`);
+}
+const badFiles = fs.readdirSync(path.join(here, 'fixtures', 'bad')).sort();
+let passed = 0;
+for (const f of badFiles) {
+  const first = fs.readFileSync(path.join(here, 'fixtures', 'bad', f), 'utf8').split('\n')[0];
+  const m = first.match(/^\/\/ expect: (.+)$/);
+  const want = m ? m[1].split(' + ').map((x) => x.trim()).sort() : [];
+  if (!want.length || want.some((w) => !/^(typecheck|lint) \S+$/.test(w))) { fail(`bad/${f}: first line must be "// expect: <step> <id>"`); continue; }
+  const got = [...(found.get(f) ?? [])].sort();
+  if (got.join('|') === want.join('|')) { passed++; continue; }
+  fail(`bad/${f}: want [${want.join(', ')}] got [${got.join(', ') || 'nothing'}]`);
+}
+console.log(`ok   bad: ${passed}/${badFiles.length} fail with the expected diagnostic only`);
+
+if (!process.argv.includes('--keep')) { fs.rmSync(good, { recursive: true, force: true }); fs.rmSync(bad, { recursive: true, force: true }); }
+if (failures.length) { console.error(`\nFAIL (${failures.length})\n- ${failures.join('\n- ')}`); process.exit(1); }
+console.log('\nPASS');
