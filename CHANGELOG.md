@@ -4,6 +4,19 @@ All notable changes to this project are documented here, newest first.
 
 ---
 
+## [stacks-web-v0.1.0] — 2026-12-12 · Web stack: config-first standards for TypeScript, React, Vite and Vitest
+
+**feat(stacks): add `stacks/web/`, a manifest-driven stack that tools enforce.**
+
+- `stacks/web/stack.json`: manifest with files, dev dependencies, test globs and commands. TypeScript 7 `tsc` beside the TS 6 API for typescript-eslint.
+- `tsconfig.json`, `eslint.config.js`, `vitest.config.ts`: copied into a project by the installer. Each starts with a `cook web stack 0.1.0` header.
+- `SKILL.md`: 25 rules a tool cannot check (version changes and judgment calls). `MIGRATION.md`: the linter decision (ESLint over Biome, 31/31 against 21/31 fixtures) and a bucket for every rule from the TypeScript, React, global-security and CSS-floor shelves.
+- `test.mjs` and `fixtures/`: 7 good and 45 bad fixtures. CI runs it on every change under `stacks/` (`.github/workflows/stacks.yml`).
+- `.gitignore`: local plans, evals and verify scripts moved to an ignored `workspace/` folder.
+- No change to `standards/`, `scripts/`, `vocab/`, `refs/` or `install.sh`.
+
+---
+
 ## [v1.2.0] — 2026-10-24 · Subagents read slices of one payload; a React or TypeScript review always sees its core rules
 
 **feat(compile): payload manifest and slice command for per-subagent reads; core concept refs in auto mode.**

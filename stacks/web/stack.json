@@ -1,0 +1,61 @@
+{
+  "name": "web",
+  "version": "0.1.0",
+  "last_reviewed": "2026-12-12",
+  "targets": {
+    "typescript": "7.0.x",
+    "vitest": "5.x",
+    "react": "19.3.x",
+    "vite": "8.x",
+    "linter": "eslint 10.x + typescript-eslint 8.x"
+  },
+  "files": [
+    {
+      "from": "tsconfig.json",
+      "to": "tsconfig.json"
+    },
+    {
+      "from": "eslint.config.js",
+      "to": "eslint.config.js"
+    },
+    {
+      "from": "vitest.config.ts",
+      "to": "vitest.config.ts"
+    },
+    {
+      "from": "SKILL.md",
+      "to": ".claude/skills/cook-web/SKILL.md"
+    }
+  ],
+  "devDependencies": {
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^5.1.2",
+    "@vitest/coverage-v8": "^5.1.2",
+    "vite": "^8.4.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.2.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.17.0",
+    "@eslint/js": "^10.0.1",
+    "typescript-eslint": "^8.75.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "@eslint-react/eslint-plugin": "^5.30.9",
+    "globals": "^17.15.0"
+  },
+  "testFiles": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx"
+  ],
+  "commands": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint --max-warnings 0 .",
+    "lintFile": "eslint --max-warnings 0 {file}",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage"
+  }
+}
