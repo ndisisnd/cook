@@ -4,6 +4,19 @@ All notable changes to this project are documented here, newest first.
 
 ---
 
+## [stacks-web-v0.1.1] — 2026-12-14 · Web stack: hold TypeScript at 7.0 until 7.1 is tested
+
+**fix(stacks): pin `@typescript/native` to `~7.0.2` so TypeScript 7.1 does not install untested on its release day.**
+
+- `stacks/web/stack.json`: `@typescript/native` `^7.0.2` → `~7.0.2`. `version` 0.1.1, `last_reviewed` 2026-12-14. On 2026-12-14 npm `latest` is 7.0.2 and 7.1 is at `7.1.1-rc`.
+- `SKILL.md` rule 1: the reason for the TypeScript 6 alias is now "typescript-eslint 8 needs the TypeScript 6 API (peer range below 6.1)", not "TypeScript 7 has no compiler API", which 7.1 no longer holds.
+- `MIGRATION.md`: the pin and its exit condition (TypeScript 7.1 moves in with stack 0.2.0, plan decision D6). The S1 bucket row reworded to match.
+- `tsconfig.json`, `eslint.config.js`, `vitest.config.ts`: header now names `cook web stack 0.1.1`.
+- `node stacks/web/test.mjs`: PASS (good fixtures pass; 45/45 bad fixtures fail with the expected diagnostic only).
+- Heph: no field changes. The version bump is relayed to the Heph session.
+
+---
+
 ## [stacks-web-v0.1.0] — 2026-12-12 · Web stack: config-first standards for TypeScript, React, Vite and Vitest
 
 **feat(stacks): add `stacks/web/`, a manifest-driven stack that tools enforce.**

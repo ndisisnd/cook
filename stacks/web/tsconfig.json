@@ -1,4 +1,4 @@
-// cook web stack 0.1.0. Installed by copy; this project owns its copy. TypeScript 7 defaults already set strict, target and types: [].
+// cook web stack 0.1.1. Installed by copy; this project owns its copy. TypeScript 7 defaults already set strict, target and types: [].
 {
   "compilerOptions": {
     "module": "preserve",

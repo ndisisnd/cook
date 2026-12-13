@@ -2,7 +2,7 @@
 name: cook-web
 description: Rules for TypeScript + React + Vite + Vitest web code that the stack's tsc and ESLint config cannot check. Use when writing, reviewing or testing code in a project that uses the cook web stack.
 targets: "TypeScript 7.0 · React 19.3 · Vite 8 · Vitest 5 · ESLint 10 + typescript-eslint 8 · MSW 3"
-last_reviewed: 2026-12-12
+last_reviewed: 2026-12-14
 ---
 
 # cook web stack
@@ -12,7 +12,7 @@ This file holds only rules that a tool cannot check: version changes since 2025,
 
 ## Code
 
-1. **Keep the TypeScript alias.** `tsc` is TypeScript 7 (package `@typescript/native`). The `typescript` package name points to `@typescript/typescript6`, because TypeScript 7 has no compiler API and typescript-eslint needs one. Do not "fix" this alias.
+1. **Keep the TypeScript alias.** `tsc` is TypeScript 7 (package `@typescript/native`). The `typescript` package name points to `@typescript/typescript6`, because typescript-eslint 8 needs the TypeScript 6 API (its peer range stops below 6.1). Keep the alias until typescript-eslint accepts TypeScript 7. Do not "fix" it.
 2. **TypeScript 7 removed old options.** `baseUrl`, `moduleResolution: node10 | classic`, `target: es5`, `downlevelIteration`, `module: amd | umd | system | none` and `esModuleInterop: false` are errors. Delete them. Never add `ignoreDeprecations`. Write `paths` relative to the project root.
 3. **`types` is empty by default.** Global types load only when listed in `tsconfig.json` `types`. The stack lists `vite/client`. Add `node` only for code that runs in Node.
 4. **Replace `enum` with a const object.** `erasableSyntaxOnly` bans `enum`, runtime `namespace` and parameter properties. Use this pattern:

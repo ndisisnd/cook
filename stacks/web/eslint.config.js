@@ -1,4 +1,4 @@
-// cook web stack 0.1.0. Installed by copy; this project owns its copy.
+// cook web stack 0.1.1. Installed by copy; this project owns its copy.
 import js from '@eslint/js';
 import eslintReact from '@eslint-react/eslint-plugin';
 import { defineConfig, globalIgnores } from 'eslint/config';
