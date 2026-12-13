@@ -1,4 +1,4 @@
-# Web stack migration (0.1.0)
+# Web stack migration (0.1.1)
 
 Where every rule from the old shelves went. Checked 2026-12-12.
 
@@ -15,7 +15,8 @@ Both linters ran on the same 31 lint fixtures (`fixtures/bad/`), each with every
 | Packages | 1 | 6 |
 
 - **Why ESLint:** it catches the React Compiler rules and unsafe `any` use. Biome's type-aware rules are still "nursery". 0.8 s per edited file is fast enough for a post-edit hook.
-- **TypeScript 7:** typescript-eslint needs the TS 6 API (`typescript <6.1`). `stack.json` installs `typescript` as `@typescript/typescript6` and TS 7 as `@typescript/native`. `tsc` reports 7.0.2; `tsc6` sits beside it. Confirmed working.
+- **TypeScript 7:** typescript-eslint 8 needs the TS 6 API (its peer range is `typescript <6.1`; re-checked 2026-12-14 on 8.75.0). `stack.json` installs `typescript` as `@typescript/typescript6` and TS 7 as `@typescript/native`. `tsc` reports 7.0.2; `tsc6` sits beside it. Confirmed working.
+- **0.1.1 pin:** `@typescript/native` is `~7.0.2`, not `^7.0.2`. The caret range would install TypeScript 7.1 on its release day, untested. 7.1 moves in with stack 0.2.0, after it passes `test.mjs` and typescript-eslint or Oxlint supports it (plan decision D6).
 - **Accessibility:** `eslint-plugin-jsx-a11y` does not support ESLint 10, so accessibility stays in the skill (S17).
 - **Oxlint** (type-aware through tsgo) was not tested. Re-check it in Part B.
 
@@ -76,7 +77,7 @@ Both linters ran on the same 31 lint fixtures (`fixtures/bad/`), each with every
 | `.ts` extensions in imports | Config | `allowImportingTsExtensions` |
 | Removed TS 6/7 options; no `ignoreDeprecations` | S2 | |
 | `paths` vs `package.json` imports | Later | Node stack |
-| TS 7 has no API; keep TS 6 alias | S1 | Also `stack.json` |
+| typescript-eslint needs the TS 6 API; keep TS 6 alias | S1 | Also `stack.json` |
 | Flat config; `defineConfig`; `strictTypeChecked` + `projectService`; `disableTypeChecked` for JS | Config | `eslint.config.js` |
 | `switch-exhaustiveness-check`; unused vars | Config | Lint rule; unused moved to tsc |
 | Suppress `no-unsafe-*` per line with reason | S16 | |
