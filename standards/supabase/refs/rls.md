@@ -1,30 +1,76 @@
-# Supabase Row-Level Security
+---
+last_reviewed: 2026-12-14
+---
 
-RLS is the entire security model when a client holds the `anon` key. Get a policy
-wrong and the data is either invisible or world-readable. This ref is the detailed
-home for the SKILL's P0 RLS rules. Generic Postgres concerns (indexing in general,
+# Supabase Grants and Row-Level Security
+
+Grants decide whether a role can reach a table at all; RLS decides which rows it sees.
+Both are the security model when a client holds a publishable key. Get either wrong
+and the data is either unreachable or world-readable. This ref is the detailed home for
+the SKILL's P0 grant and RLS rules. Generic Postgres concerns (indexing in general,
 constraints, expand-contract) stay in
 [`database/refs/postgresql-best-practices.md`](../../database/refs/postgresql-best-practices.md);
 here we cover only the Supabase platform contract.
 
-## Enable RLS on every exposed table — in the same migration
+## Grant, enable RLS and write policies in one migration
 
-A new table is reachable through PostgREST/the API the moment it exists, and RLS is
-**off by default**. An unguarded table behind a public `anon` key is a full data
-leak.
+Since 2026-10-30 a new table in `public` gets **no automatic privileges** for `anon`,
+`authenticated` or `service_role` on every Supabase project (new projects since
+2026-05-30). Until it is granted, the API returns `42501`. Tables created before a
+project's cut-over keep their old grants. RLS is still **off by default**, so a table
+that is granted but not RLS-protected is a full data leak.
+
+Put all three in the migration that creates the table, so there is no window where the
+table is open or broken:
 
 ```sql
--- Good: create + enable in one migration, no window where the table is open
+-- Good: grant only what each role needs, enable RLS, then policies
 create table public.profiles (
   id uuid primary key references auth.users (id),
   user_id uuid not null,
   display_name text
 );
+
+grant select on public.profiles to anon;                                   -- only if signed-out users must read
+grant select, insert, update, delete on public.profiles to authenticated;  -- only the operations the app uses
+grant select, insert, update, delete on public.profiles to service_role;   -- service_role bypasses RLS, not grants
+
 alter table public.profiles enable row level security;
 
--- Never: create table with no enable — exposed and unprotected
+create policy "select own" on public.profiles
+  for select to authenticated using ((select auth.uid()) = user_id);
+
+-- Never: create table with no grant and no enable — broken for the API, then
+-- "fixed" by a blanket grant that leaves it unprotected
 create table public.profiles (...);
 ```
+
+- A table written through the API that uses an identity or serial column also needs
+  `grant usage, select on sequence … to authenticated`.
+- **Never** fix a `42501` with `grant all on all tables in schema public`, or by
+  restoring `alter default privileges … grant all on tables to anon, authenticated,
+  service_role`. That re-opens every future table.
+- Old `db pull` baselines may still contain that `alter default privileges` line. It
+  makes local `db reset` behave the old way while production does not. Remove it.
+- The `auth`, `storage` and `realtime` schemas and custom schemas are not affected.
+
+## Every policy names its role
+
+A policy with no `to` clause applies to `public`, a role every role belongs to —
+including `anon`, the signed-out caller. Always name the role.
+
+```sql
+-- Good: only signed-in users
+create policy "select own" on public.profiles
+  for select to authenticated using ((select auth.uid()) = user_id);
+
+-- Never: no `to` — also evaluated for anon
+create policy "select own" on public.profiles
+  for select using ((select auth.uid()) = user_id);
+```
+
+Naming the role does not make an unsafe predicate safe: an `auth.uid() is null`
+branch is still open.
 
 ## RLS-on means deny-by-default — write a policy per operation
 
@@ -35,12 +81,27 @@ per operation when the predicates differ; do not paper over it with `for all usi
 ```sql
 -- Good: explicit per-operation policies
 create policy "select own" on public.profiles
-  for select using ((select auth.uid()) = user_id);
+  for select to authenticated using ((select auth.uid()) = user_id);
 create policy "insert own" on public.profiles
-  for insert with check ((select auth.uid()) = user_id);
+  for insert to authenticated with check ((select auth.uid()) = user_id);
 
 -- Never: blanket allow re-exposes everything
 create policy "open" on public.profiles for all using (true);
+```
+
+## Restrictive policies for conditions that must always hold
+
+Permissive policies (the default) are ORed: any one that passes lets the row through.
+A restrictive policy is ANDed with them, so it must pass too. Use it for a condition no
+other policy may bypass, such as MFA.
+
+```sql
+-- Good: updates require an MFA session, whatever the permissive policies say
+create policy "require mfa for updates" on public.profiles
+  as restrictive
+  for update
+  to authenticated
+  using ((select auth.jwt() ->> 'aal') = 'aal2');
 ```
 
 ## Pair every UPDATE / DELETE with a SELECT policy
@@ -51,13 +112,13 @@ With no `SELECT` policy the row is invisible, so the write silently matches noth
 ```sql
 -- Good
 create policy "select own" on public.posts
-  for select using ((select auth.uid()) = author_id);
+  for select to authenticated using ((select auth.uid()) = author_id);
 create policy "delete own" on public.posts
-  for delete using ((select auth.uid()) = author_id);
+  for delete to authenticated using ((select auth.uid()) = author_id);
 
 -- Never: delete policy with no select policy — deletes affect 0 rows, silently
 create policy "delete own" on public.posts
-  for delete using ((select auth.uid()) = author_id);
+  for delete to authenticated using ((select auth.uid()) = author_id);
 ```
 
 ## Use WITH CHECK on INSERT / UPDATE
@@ -69,21 +130,23 @@ own — e.g. setting someone else's `user_id`.
 ```sql
 -- Good: the row being written must belong to the caller
 create policy "insert own" on public.profiles
-  for insert with check ((select auth.uid()) = user_id);
+  for insert to authenticated with check ((select auth.uid()) = user_id);
 create policy "update own" on public.profiles
-  for update using ((select auth.uid()) = user_id)
-             with check ((select auth.uid()) = user_id);
+  for update to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 -- Never: using but no with check — caller can write a row owned by someone else
 create policy "update own" on public.profiles
-  for update using ((select auth.uid()) = user_id);
+  for update to authenticated using ((select auth.uid()) = user_id);
 ```
 
 ## Wrap auth calls as (select auth.uid()) / (select auth.jwt())
 
 A bare `auth.uid()` in a predicate is re-evaluated **per row**. Wrapping it in a
 scalar subquery lets the planner evaluate it once per statement (an initplan) and
-cache the result — a large win on any scanned table.
+cache the result — a large win on any scanned table. The wrapper only works when the
+result does not depend on row data.
 
 ```sql
 -- Good: evaluated once per statement
@@ -102,13 +165,13 @@ policy on it lets a user grant themselves access. `app_metadata` is server-contr
 ```sql
 -- Good: server-controlled claim
 create policy "admins read all" on public.audit_log
-  for select using (
+  for select to authenticated using (
     (select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
   );
 
 -- Never: user_metadata is attacker-controlled
 create policy "admins read all" on public.audit_log
-  for select using (
+  for select to authenticated using (
     (select auth.jwt() -> 'user_metadata' ->> 'role') = 'admin'
   );
 ```

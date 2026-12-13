@@ -1,3 +1,7 @@
+---
+last_reviewed: 2026-12-14
+---
+
 # Postgres Functions on Supabase
 
 Postgres functions (RPCs, triggers, RLS helpers) run inside the database with a
@@ -40,7 +44,7 @@ Use such a helper from a policy to avoid recursive RLS on the roles table itself
 
 ```sql
 create policy "admins manage" on public.audit_log
-  for all using (private.current_role() = 'admin');
+  for all to authenticated using ((select private.current_role()) = 'admin');
 ```
 
 ## auth.uid() inside helpers
