@@ -4,6 +4,32 @@ All notable changes to this project are documented here, newest first.
 
 ---
 
+## 2026-12-14
+
+### [1] — Supabase rules stop teaching tables that signed-out users can reach
+
+Code written with cook's Supabase rules now grants table access explicitly, limits every access rule to the right users, checks callers properly in server functions, uses the new API keys, and pushes database changes to the live project only on purpose. Each fix was checked against Supabase's own docs first.
+
+Spec: v1.4.0-plan Phase 1 (v1.4.0-plan.md)
+
+- `standards/supabase/SKILL.md`: Security — new P0 rules and `targets` / `last_reviewed` frontmatter
+  - per-role `grant` in the migration that creates a `public` table (no automatic grants since 2026-10-30); never fix `42501` with `grant all`
+  - every policy names its role with `to`; `as restrictive` for must-hold checks such as MFA `aal2`
+  - no new legacy `anon` / `service_role` keys (retiring early 2027)
+  - Edge Functions: `withSupabase({ auth })` with matching `verify_jwt`; admin queries filter by `ctx.userClaims.id`; `getClaims()` over `getUser()`; constant-time key compares
+  - CLI v3: `db push` targets local, so hosted pushes use `--yes --remote`
+  - triggers add `supabase/config.jsonc` and `supabase/schemas/**`
+- `standards/supabase/refs/rls.md`: grant + enable + policy migration example; `to` on every policy; restrictive-policy section; sequence grants; the `alter default privileges` trap
+- `standards/supabase/refs/edge-functions.md`: rewritten around `withSupabase` auth modes; admin-client scoping; `getClaims` vs `getUser`; constant-time compare with `jsr:@std/crypto/timing-safe-equal` replaces an `!==` key check
+- `standards/supabase/refs/keys-and-clients.md`: legacy key retirement; browser refusal of secret keys is not a safeguard; current env var names
+- `standards/supabase/refs/migrations.md`: CLI v3 `--remote` / `--yes`, flags removed in v4, declarative schemas, `config.jsonc`
+- `standards/supabase/refs/database-functions.md`, `standards/supabase/refs/checklist.md`: policies name their role; checklist covers grants, keys, Edge Function auth and CLI v3
+- `standards/supabase/_INDEX.md`, `vocab/tag-vocabulary.json`: route `withSupabase`, `@supabase/server`, `getClaims`, `supabase db push`, `declarative schema`, `config.jsonc` and `supabase/schemas/**` to the shelf
+- Checks: `check_freshness.py` no longer flags the supabase shelf; `check_index_routes.py` and `check-vocab-parity.py` pass; rule inventory shows no lost P0 rule
+- Follow-up: re-run `install.sh` so the installed `/cook` picks up the fixes
+
+---
+
 ## [stacks-web-v0.1.1] — 2026-12-14 · Web stack: hold TypeScript at 7.0 until 7.1 is tested
 
 **fix(stacks): pin `@typescript/native` to `~7.0.2` so TypeScript 7.1 does not install untested on its release day.**
