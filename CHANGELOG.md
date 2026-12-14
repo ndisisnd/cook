@@ -6,6 +6,12 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-14
 
+### [3] — Commits follow the kermit v4 style
+
+Every commit in this repo now follows the kermit v4 commit style. The old kermit v3 settings, which v4 no longer reads, are gone.
+
+- `CLAUDE.md`: Added. It holds the kermit commit rule.
+
 ### [2] — Next.js and React rules check for unpatched framework versions and stop a cross-tenant cache leak
 
 Code reviewed or written with cook's Next.js and React rules now starts by checking that the installed framework versions are above the current security patch level, and reports an unpatched version before anything else. The caching rules no longer call migration optional: they forbid the one caching pattern that could show one customer's data to another. Every version number and advisory was checked against Next.js and React primary sources first.
