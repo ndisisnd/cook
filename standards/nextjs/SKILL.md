@@ -2,8 +2,8 @@
 name: nextjs
 description: Write and review modern Next.js App Router code with secure RSC boundaries, direct server data access, async route APIs, Server Actions, rendering/cache strategy, and legacy Pages Router awareness.
 metadata:
-  targets: "Next.js 16.x (16.4 current) · React 19.x · Node.js 24 LTS recommended (Next minimum 20.9, EOL)"
-  last_reviewed: 2026-10-23
+  targets: "Next.js 16.x (16.5 current) · React 19.x · Node.js 24 LTS recommended (Next minimum 20.9, EOL)"
+  last_reviewed: 2026-12-14
   triggers:
     files:
       - 'app/**/*.tsx'
@@ -68,6 +68,14 @@ Targets Next.js 16.x, React 19.x, Node.js 24 LTS (Next requires 20.9+, which is 
 
 Apply the rules below, then load only the `refs/*.md` that `_INDEX.md` matches. App Router is the default; for a `pages/`-only project load `refs/pages-router.md` and apply no `app/` rules.
 
+## P0 - Security Patch Floor (check first)
+
+Read the installed `next`, `react`, and `react-dom` versions from the lockfile (not only the `package.json` range) before any other work. A version below the floor is a security defect: report it first, before the requested change.
+
+- Floor at the time of `last_reviewed` (2026-12-14): `next` 16.5.0 or later; 16.4.5 or later on the 16.4 line; 15.5.29 or later on the 15 line. Any other 16.x or 15.x line is unpatched: move to a patched line. React floor: `react/SKILL.md`.
+- A Next.js security release on the 16.5.x line was announced for 2026-12-15. Once it ships, its version is the new 16.x floor.
+- The floor rises about monthly. Sources: the Next.js blog (security release posts), the React blog, and the GitHub security advisories for `vercel/next.js` and `facebook/react`. Let `npm audit` or Dependabot flag it in CI. Never treat these numbers as permanent.
+
 ## Cache Model Decision
 
 Check `next.config.*` for `cacheComponents: true` before writing caching code. One model per project.
@@ -110,6 +118,7 @@ Invalidation: `revalidateTag(tag, 'max')` (two arguments required in 16), `updat
 
 - Stream slow or dynamic regions with `<Suspense>`; avoid root-level sequential awaits.
 - Do not cache user-specific data in shared caches; pass request values as arguments instead of reading `cookies()` inside cached functions.
+- Never call a `'use cache'` function through `unstable_cache()`; it can serve one tenant's data to another. Pass user, tenant, and locale identity into cached functions as plain string arguments. Detail: `refs/rendering-and-caching.md`.
 
 ## P1 - Server Actions
 
@@ -123,6 +132,8 @@ Invalidation: `revalidateTag(tag, 'max')` (two arguments required in 16), `updat
 - Unvalidated or unauthenticated Server Actions and Route Handlers; auth only in layouts or proxy.
 - New `middleware.ts` or `export function middleware` on Next.js 16; use `proxy.ts`.
 - `router.refresh()` as primary invalidation.
+- `unstable_cache()` wrapping a `'use cache'` function.
+- Starting work on a project whose `next` or `react` version is below the patch floor without reporting it.
 - `<img>` over `next/image`; Google Fonts `<link>` over `next/font`.
 
 ## References

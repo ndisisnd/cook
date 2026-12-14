@@ -10,7 +10,7 @@
 | nextjs → pages-router ref | `pages/**/*.tsx`, `pages/**/*.ts` | Pages Router, getServerSideProps, getStaticProps, _app, _document |
 | nextjs → server-components ref | — | Server Component, Client Component, RSC, serialization, server-only |
 | nextjs → data-fetching ref | `**/service.ts`, `**/lib/data.ts`, `**/services/*.ts`, `**/dal/**` | revalidate, no-store, force-cache, DAL, Data Access Layer, DTO |
-| nextjs → rendering-and-caching ref | — | generateStaticParams, PPR, streaming, revalidateTag, Data Cache, Router Cache |
+| nextjs → rendering-and-caching ref | — | generateStaticParams, PPR, streaming, revalidateTag, Data Cache, Router Cache, use cache, unstable_cache, cacheLife, cacheTag |
 | nextjs → server-actions ref | `app/**/actions.ts`, `src/app/**/actions.ts` | use server, Server Action, revalidatePath, useFormStatus, useActionState |
 | nextjs → security ref | `proxy.ts`, `middleware.ts`, `**/auth.ts`, `**/login/page.tsx` | auth, cookie, jwt, session, jose, CSP, CSRF, middleware |
 | nextjs → state-management ref | — | URL state, zustand, redux |

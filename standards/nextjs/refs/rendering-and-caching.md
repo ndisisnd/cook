@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-10-23
+last_reviewed: 2026-12-14
 ---
 
 # Rendering And Caching
@@ -29,7 +29,10 @@ Cache Components rules:
 - Cache Components need the Node.js runtime.
 - `new Date()`, `Date.now()`, `Math.random()`, and `crypto.randomUUID()` during prerender fail the build. Wrap the reader in `<Suspense>` and `await connection()` (from `next/server`) first, or move it to a Client Component.
 - `'use cache'` entries are in-memory per deployment. Use `'use cache: remote'` or a `cacheHandlers` config when entries must be shared across instances.
-- `unstable_cache` and `fetch` cache options keep working; migrating is optional.
+- Pass user, tenant, and locale identity into a cached function as plain string arguments (IDs, not objects or binary values). Arguments and captured outer variables form the cache key; binary arguments could collide in the key before 16.4.5 (GHSA-rhh4-g77r-r9qj).
+- Never call a `'use cache'` function through `unstable_cache()`. On 16.3.0-16.4.4 a cold-start race could serve one tenant's cached data to other tenants when the function read a root param such as tenant or locale (GHSA-mfr8-8qww-v76h, fixed in 16.4.5). Outside that race the nesting throws an "unsupported" error.
+- Draft mode: never call `draftMode().enable()` / `disable()` inside a cached function (it throws). Read `draftMode().isEnabled` outside the cached scope and choose the cached or uncached path there; do not let a cached function return draft-only content.
+- `unstable_cache` is not deprecated, but `'use cache'` replaces it for most uses in 16. Migrate a function whole, never by wrapping. Keep existing `unstable_cache` only on the legacy model, or for non-`fetch` data that must survive a redeploy.
 
 ```tsx
 // lib/posts.ts
@@ -74,5 +77,7 @@ With Cache Components, recently visited routes stay mounted in `<Activity mode="
 - `revalidateTag(tag)` without the second argument.
 - `updateTag` or `refresh` called outside a Server Action.
 - `cookies()` / `headers()` inside a `'use cache'` scope.
+- `unstable_cache()` wrapping or calling a `'use cache'` function.
+- Per-user or per-tenant data cached under a key without the user or tenant ID.
 - Long-lived caches without `cacheTag()` or fetch tags.
 - `router.refresh()` as primary invalidation.

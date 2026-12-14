@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-10-23
+last_reviewed: 2026-12-14
 ---
 
 # Security And Authentication
@@ -111,7 +111,12 @@ export async function createPost(formData: FormData) {
 - Pass DTOs to Client Components, never raw models.
 - Enable `experimental.taint: true` to use `experimental_taintObjectReference` and `experimental_taintUniqueValue` as an extra guard. Taint tracks the object reference or the exact value only: a copy or a derived string is untainted. It does not replace DTO filtering.
 - Only `NEXT_PUBLIC_*` variables are bundled for the client. Read secrets only in `server-only` modules (`import 'server-only'`).
-- Cache Components: a `use cache` entry is shared by every request with the same arguments. Read `cookies()`/`headers()` outside the cached scope and pass only the needed value (for example the user ID) as an argument. Never cache per-user data under a key without the user.
+- Cache Components: a `use cache` entry is shared by every request with the same arguments. Read `cookies()`/`headers()` outside the cached scope and pass only the needed value (for example the user or tenant ID) as a plain string argument. Never cache per-user or per-tenant data under a key without that ID.
+- Never call a `'use cache'` function through `unstable_cache()`: it leaked data across tenants on 16.3.0-16.4.4 (GHSA-mfr8-8qww-v76h). Draft-mode rules: `refs/rendering-and-caching.md`.
+
+## Framework Patch Level
+
+Check the installed `next` and `react` versions against the patch floor in `SKILL.md` before reviewing app code. An unpatched framework outranks every finding below it: the October 2026 releases fixed Critical remote-code-execution bugs in Next.js and in React Server Components.
 
 ## Security Headers And CSP
 
@@ -126,3 +131,5 @@ export async function createPost(formData: FormData) {
 - Server Actions that return full DB records.
 - State-changing Route Handlers without auth or an `Origin` check.
 - `process.env` secrets referenced from Client Components.
+- `next` or `react` below the patch floor.
+- `unstable_cache()` wrapping a `'use cache'` function.
