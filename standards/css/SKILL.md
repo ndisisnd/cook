@@ -2,8 +2,8 @@
 name: css
 description: Pragmatic, battle-tested CSS conventions. Use when authoring or reviewing styles — a small set of durable principles (keep specificity low, scope by default, tokenize, respect the user) plus a minimal accessibility/security floor. CSS is forgiving, so this favours judgment and consistency over rigid rules; depth (layout, theming, performance, Tailwind, tooling) lives in refs.
 metadata:
-  targets: "Baseline Widely Available (web-features, Oct 2026) · Tailwind CSS v4"
-  last_reviewed: 2026-10-18
+  targets: "Baseline Widely Available (web-features 3.50, Dec 2026) · Tailwind CSS v4"
+  last_reviewed: 2026-12-15
   triggers:
     files:
       - '**/*.css'
@@ -54,16 +54,18 @@ The biggest lever is **matching what the codebase already does**. Propose a meth
 ## Principles
 
 1. **Keep specificity low and flat.** Style with a single class, keep selectors shallow, and avoid IDs and `!important`. When cascade order matters, use `@layer`, not more selectors. → `refs/architecture.md`
-2. **Scope by default.** Use CSS Modules, BEM/utilities, or `@scope`; keep bare element selectors to resets and base. → `refs/architecture.md`
+2. **Scope by default.** Use CSS Modules or BEM/utilities; add `@scope` only as progressive enhancement (Newly Available). Keep bare element selectors to resets and base. → `refs/architecture.md`
 3. **Tokenize; don't hardcode.** One source of truth for colour, spacing, and type. Use custom properties for anything themeable; derive values from a scale, not magic numbers. → `refs/theming.md`
 4. **Lay out with Flexbox and Grid,** not floats, absolute positioning, or fixed heights. Prefer `gap`, intrinsic sizing, and container queries over media queries. → `refs/layout.md`
 5. **Use the platform; don't over-tool.** Nesting, custom properties, `clamp()`, and `color-mix()` replace most preprocessor use. Add Sass/PostCSS/Tailwind only for real team leverage. Use newer-than-Baseline features only as progressive enhancement; `browserslist`: `baseline widely available`. → `refs/tooling.md`, `refs/tailwind.md`
 6. **Prefer deleting and composing over overriding.** Every override is future debt. If a rule defeats another rule, fix the first one.
 
-## Modern features — Baseline status (web-features, Oct 2026)
+## Modern features — Baseline status (web-features 3.50, Dec 2026)
 
-- **Widely Available — use freely:** `:has()`, native nesting, subgrid, container size queries, `@layer`.
-- Newly Available and Limited features (popover, view transitions, anchor positioning, scroll-driven animations): use with a fallback, gate with `@supports` → `refs/layout.md`
+- **Widely Available — use freely, no guard:** `:has()`, native nesting, subgrid, container size queries, `@layer`, `light-dark()`, `color-mix()`, `oklch()`, `text-wrap: balance`, `svh`/`lvh`/`dvh`.
+- **Newly Available — use with a harmless fallback:** popover, same-document and cross-document view transitions, anchor positioning, scroll-driven animations, `@scope` (Widely from 2028-09-24), `@property` (from 2027-01-09), relative colour syntax (from 2027-03-16). → `refs/layout.md`, `refs/theming.md`
+- **Limited:** gate with `@supports` and keep a working fallback.
+- Tiers move. Re-check webstatus.dev or the `web-features` package before relying on a tier listed here.
 
 ## The floor (non-negotiable)
 

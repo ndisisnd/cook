@@ -1,9 +1,9 @@
 ---
 name: typescript
-description: TypeScript 6.x language standards (7.x-compatible) for type safety, narrowing, generics, modules, and async code. Use for TypeScript implementation or review work; load refs only for tooling, testing, or security-specific tasks.
+description: TypeScript 7.x language standards (6.x API kept for tools) for type safety, narrowing, generics, modules, and async code. Use for TypeScript implementation or review work; load refs only for tooling, testing, or security-specific tasks.
 metadata:
-  targets: "TypeScript 6.x (code must also compile on 7.x) · Node.js 24 LTS"
-  last_reviewed: 2026-10-18
+  targets: "TypeScript 7.0 (6.x API kept for tools that import it) · Node.js 26 LTS"
+  last_reviewed: 2026-12-15
   triggers:
     files:
       - '**/*.ts'
@@ -34,7 +34,7 @@ metadata:
 
 # TypeScript Standards
 
-Target: TypeScript 6.x; avoid anything TypeScript 7.0 removed (every 6.0 deprecation is a hard error in 7.0).
+Target: TypeScript 7.0 for `tsc`. Every 6.0 deprecation is a hard error in 7.0; never use one. Tools that import the `typescript` package (typescript-eslint 8, ts-jest) still need the 6.x API: keep the alias in `refs/tooling.md`.
 
 Default load: this file only. Pull `refs/tooling.md`, `refs/testing.md`, or `refs/security.md` only when the task explicitly needs that depth.
 
@@ -50,7 +50,7 @@ Default load: this file only. Pull `refs/tooling.md`, `refs/testing.md`, or `ref
 - `type` for unions, intersections, mapped types, and conditional types.
 
 ### Strict Mode
-- TypeScript 6.0 defaults `strict` to `true`. Keep it on; never set `"strict": false` in a new project.
+- TypeScript 6.0 and 7.0 default `strict` to `true`. Keep it on; never set `"strict": false` in a new project.
 - Existing repo that upgrades from 5.x without strict: set `"strict": false` explicitly, then enable sub-flags one at a time (`strictNullChecks` → `noImplicitAny` → `strictFunctionTypes`) before removing the override.
 - Avoid non-null assertion (`!`). Use narrowing (`typeof`, `instanceof`, if-checks) instead.
 

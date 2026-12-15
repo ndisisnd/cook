@@ -4,6 +4,37 @@ All notable changes to this project are documented here, newest first.
 
 ---
 
+## 2026-12-15
+
+### [4] — Web rules stop teaching outdated Next.js, CSS, TypeScript and Node.js defaults
+
+Code written with cook's web rules now starts new Next.js apps on the recommended caching model, treats CSS features by how widely browsers support them today, targets Node.js 26 and TypeScript 7, and matches the web stack's settings instead of contradicting them. The React login example now follows its own folder's rules. Every date and version was checked against primary sources first.
+
+Spec: v1.5.0-plan Step 2 (workspace/update/v1.5.0-plan.md)
+
+- `standards/nextjs/SKILL.md`: Changed — Cache Model Decision: new projects set `cacheComponents: true` + `partialPrefetching: true` (top level); existing legacy apps migrate as a separate change; Next.js 17 always-on is announced only; Node.js 26 LTS target
+- `standards/nextjs/refs/tooling.md`: Changed — Node.js 26 LTS in CI, Docker and production (24 in maintenance to 2028-04-30); Upgrade Protocol step 5 schedules the Cache Components move instead of skipping it
+- `standards/nextjs/refs/testing.md`: Changed — Node 26 LTS for Vitest 5
+- `standards/react/refs/security.md`: Fixed — `AuthProvider` example uses `<AuthCtx value>`, no manual `useMemo`/`useCallback`, an `AbortController` with cleanup, and a CSRF header on logout; prefer server-read user where the framework allows
+- `standards/css/SKILL.md`: Changed — Baseline tiers per web-features 3.50
+  - Widely: `light-dark()`, `color-mix()`, `oklch()`, `text-wrap: balance`, `svh`/`lvh`/`dvh`
+  - Newly, with a harmless fallback: view transitions (same- and cross-document), anchor positioning, scroll-driven animations, `@scope`, `@property`, relative colour (Widely dates listed)
+  - `@scope` is progressive enhancement only
+- `standards/css/refs/layout.md`: Changed — Baseline section with dates; anchor positioning, cross-document view transitions and scroll-driven animations move from Limited to Newly; what a harmless fallback means
+- `standards/css/refs/theming.md`: Changed — no guard on Widely features; relative colour gets a `color-mix()` base value plus `@supports` upgrade (a duplicate custom-property declaration is not a fallback); `@property` labelled Newly; new anti-pattern
+- `standards/css/refs/architecture.md`: Changed — `@scope` labelled Newly (Widely 2028-09-24), never the only scoping mechanism
+- `standards/nodejs/SKILL.md`: Changed — Node.js 26 Active LTS target; Node 24 maintenance until 2028-04-30; future-tense sentence removed
+- `standards/typescript/SKILL.md`: Changed — target TypeScript 7.0 with the 6.x API alias for tools; Node.js 26 LTS
+- `standards/typescript/refs/tooling.md`: Changed — match `stacks/web`
+  - Node example drops the `es2024` `target`/`lib` pin (TS 7 default tracks the latest stable ES, es2025 today)
+  - bundled apps use `module: preserve`
+  - `no-unused-vars` and `no-fallthrough` off; `tsc` owns them
+  - no `vitest/globals` types; tests import from `vitest`
+  - Vitest 5 `clearMocks` default; set `restoreMocks` and `unstubGlobals`
+  - TS 7 pinned `~7.0.2`, TS 6 alias `^6.0.2`
+- `standards/typescript/refs/testing.md`: Changed — no manual mock reset on Vitest 5; calls recorded in `beforeAll` or setup files are wiped; new anti-pattern
+- Follow-up: merge Step 1 (`fix/standards-web-security`) first; this branch is built on it
+
 ## 2026-12-14
 
 ### [3] — Commits follow the kermit v4 style

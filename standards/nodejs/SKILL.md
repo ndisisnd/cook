@@ -2,8 +2,8 @@
 name: nodejs
 description: Node.js runtime standards for event loop safety, process lifecycle, streams/backpressure, Buffer memory safety, runtime pinning, package installs, environment loading, native TypeScript execution, and production logging. Use for Node service, CLI, worker, or server runtime implementation and review; co-loads with TypeScript when code is TypeScript.
 metadata:
-  targets: "Node.js 24 LTS (26 LTS from 2026-10-28) · Node 20 is EOL"
-  last_reviewed: 2026-10-18
+  targets: "Node.js 26 LTS · Node 24 in maintenance (EOL 2028-04-30) · Node 20 is EOL"
+  last_reviewed: 2026-12-15
   triggers:
     files:
       - 'server.{ts,js,mjs,cjs}'
@@ -36,7 +36,7 @@ metadata:
 
 # Node.js Standards
 
-Target: Node.js 24 LTS. Node 26 becomes LTS on 2026-10-28; Node 20 reached end of life on 2026-04-30.
+Target: Node.js 26 LTS (Active LTS since 2026-10-28). Node 24 is in maintenance LTS until 2028-04-30: keep existing services on it only with a plan to move. Node 20 reached end of life on 2026-04-30.
 
 Default load: this file only. Pull `refs/runtime-safety.md`, `refs/async-errors.md`, `refs/tooling.md`, or `refs/testing.md` only when the task needs that depth.
 
@@ -60,7 +60,7 @@ Node.js owns runtime failure modes only: event loop, promise rejections, streams
 
 ## Priority: P1 — Conventions
 
-- **Native TypeScript.** Node 24 runs `.ts` directly through type stripping (default; stable from 24.12). It only erases types: no type check, no `tsconfig.json`, no `enum`, runtime `namespace`, or parameter properties. Keep `tsc --noEmit` in CI; set `erasableSyntaxOnly`. `--experimental-transform-types` is removed in Node 26 — do not depend on it.
+- **Native TypeScript.** Node 26 (and Node 24.12+) runs `.ts` directly through type stripping, on by default. It only erases types: no type check, no `tsconfig.json`, no `enum`, runtime `namespace`, or parameter properties. Keep `tsc --noEmit` in CI; set `erasableSyntaxOnly`. `--experimental-transform-types` is removed in Node 26 — do not depend on it.
 - Built-ins (`node:` prefix), env files, permission model, ESM/CJS, logging: `refs/tooling.md`.
 - Every outbound I/O call is bounded by the client's supported timeout or cancellation mechanism. Use `AbortController`/`AbortSignal` for `fetch` and compatible SDKs; use driver-level query, statement, acquisition, or request timeouts for DBs and clients that do not support abort signals. Signal: external `fetch`, SDK, or DB call with no timeout, deadline, or cancellation path.
 - **P1 (design):** keep handlers thin: parse and validate at the edge, push logic into services, isolate third-party SDKs behind a thin wrapper. See `global/refs/architecture.md`.

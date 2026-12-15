@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-10-18
+last_reviewed: 2026-12-15
 ---
 
 # Theming
@@ -44,7 +44,7 @@ Rules: primitives have no meaning in their name; components never reference a pr
 
 ### `color-scheme` + `light-dark()`
 
-The modern path. Declare which schemes an element supports, then let `light-dark()` pick per scheme — no media query, no duplicated selectors.
+The modern path. Declare which schemes an element supports, then let `light-dark()` pick per scheme — no media query, no duplicated selectors. `light-dark()` is Widely Available (since 2026-11-13): no `@supports` guard needed.
 
 ```css
 :root {
@@ -72,25 +72,28 @@ For a user-selectable theme (not just OS preference), scope tokens by attribute 
 
 ## Modern colour
 
-- Prefer **`oklch()`** (perceptually uniform: equal lightness steps look equal; predictable for generating scales and accessible contrast). `hsl()` is fine but non-uniform.
-- **`color-mix()`** for tints/shades/state variants without new tokens:
+- Prefer **`oklch()`** (Widely Available; perceptually uniform: equal lightness steps look equal; predictable for generating scales and accessible contrast). `hsl()` is fine but non-uniform.
+- **`color-mix()`** (Widely Available) for tints/shades/state variants without new tokens:
 
 ```css
 --button-bg-hover: color-mix(in oklch, var(--button-bg), black 12%);
 --overlay: color-mix(in oklch, var(--surface) 60%, transparent);
 ```
 
-- **Relative colour syntax** to derive from an existing colour:
+- **Relative colour syntax** derives from an existing colour. It is Newly Available (Widely from 2027-03-16), so give it a Widely Available base value and upgrade inside `@supports`. A custom property accepts any value when parsed, so a second declaration is not a fallback:
 
 ```css
---accent-muted: oklch(from var(--color-accent) l c h / 0.5);
+:root { --accent-muted: color-mix(in oklch, var(--color-accent) 50%, transparent); }
+@supports (color: oklch(from red l c h)) {
+  :root { --accent-muted: oklch(from var(--color-accent) l c h / 0.5); }
+}
 ```
 
 - Use modern space-separated / slash-alpha syntax: `rgb(0 0 0 / 0.5)`, not legacy `rgba(0,0,0,0.5)`.
 
 ## `@property` — typed custom properties
 
-Register a custom property so it can **animate**, has a type, and has a guaranteed fallback. Un-registered custom properties are treated as strings and cannot be transitioned.
+Register a custom property so it can **animate**, has a type, and has a guaranteed fallback. Un-registered custom properties are treated as strings and cannot be transitioned. `@property` is Newly Available (Widely from 2027-01-09): use it only where the unregistered behaviour is harmless, such as a gradient that simply does not animate.
 
 ```css
 @property --gradient-angle {
@@ -108,11 +111,13 @@ Register a custom property so it can **animate**, has a type, and has a guarante
 ## Fallbacks & guards
 
 - Provide a fallback in `var()` for properties that may be undefined: `color: var(--text, black)`.
-- Feature-gate with `@supports` when using newer functions on a broad browser matrix:
+- Feature-gate Newly Available functions with `@supports`, keeping a working value outside it:
 
 ```css
-@supports (color: light-dark(white, black)) { /* modern path */ }
+@supports (color: oklch(from red l c h)) { /* relative colour path */ }
 ```
+
+- Do not guard Widely Available functions (`light-dark()`, `color-mix()`, `oklch()`): the guard is dead code.
 
 ## Anti-Patterns
 
@@ -122,3 +127,4 @@ Register a custom property so it can **animate**, has a type, and has a guarante
 - Legacy `rgba()`/`hsla()` in new code; hard-coded hex scattered outside the token layer.
 - Animating an unregistered custom property (silently does nothing — needs `@property`).
 - Theme applied after hydration, causing a flash of the wrong theme.
+- `@supports` guards around Widely Available features, or a Newly Available value declared with no working base value.

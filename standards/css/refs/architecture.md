@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-10-18
+last_reviewed: 2026-12-15
 ---
 
 # Architecture
@@ -57,7 +57,7 @@ Order stylesheets from generic/low-specificity to explicit/high-specificity — 
 ## Scoping
 
 - **CSS Modules** — `styles.module.css`; the bundler rewrites `.card` to a hashed local name (`.card_a1b2c`). Zero leakage, zero naming ceremony. Use `composes: base from './base.module.css'` to share.
-- **`@scope`** — native scoping without a build step; styles apply only within the subtree and stop at the lower bound:
+- **`@scope`** — native scoping without a build step; styles apply only within the subtree and stop at the lower bound. Newly Available since 2026-03-24 (Widely from 2028-09-24): use it only as progressive enhancement over class-based scoping that already works, never as the only scoping mechanism.
 
 ```css
 @scope (.card) to (.card__body) {
