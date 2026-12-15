@@ -3,7 +3,7 @@ name: react
 description: Write correct, idiomatic React with TypeScript. Use when building or reviewing React components, hooks, or JSX — covers hook rules, component structure, TypeScript prop typing, and boundary safety.
 metadata:
   targets: "React 19.x (19.3 current) · React Compiler 1.0 · TypeScript with @types/react 19"
-  last_reviewed: 2026-10-23
+  last_reviewed: 2026-12-14
   triggers:
     files:
       - '**/*.tsx'
@@ -72,6 +72,7 @@ Target: React 19.x with React Compiler 1.0 and `@types/react` 19. Load by defaul
 - Block `javascript:` (and untrusted `data:`) URLs in `href` and `src`.
 - Never use `eval()` or `new Function(string)`.
 - Never enforce permissions on the client. Frontend checks are UX only; the backend validates every request.
+- Security patch floor: read the installed `react` and `react-dom` versions (and any `react-server-dom-*` package) before other work. At the time of `last_reviewed` (2026-12-14) the floor is 19.3.1, or 19.2.9 / 19.1.10 / 19.0.9 on older 19.x lines. These fix a Critical remote-code-execution bug in React Server Components (GHSA-xqc2-xf4c-x3h3, 2026-10-14). Below the floor is a security defect to report first. The floor moves; check the React GitHub advisories and blog, and let `npm audit` or Dependabot track it. Next.js bundles its own React server packages, so also check `next` (`nextjs/SKILL.md`).
 
 ## P1 — TypeScript
 

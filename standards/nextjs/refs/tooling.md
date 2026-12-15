@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-10-23
+last_reviewed: 2026-12-14
 ---
 
 # Tooling And Upgrades
@@ -62,9 +62,11 @@ Self-hosting cache and asset notes: `refs/app-router.md`.
 
 Pipeline shape: `global/refs/cicd.md`. Next.js specifics: run `eslint`, typecheck, tests, and `next build` as separate gates (build no longer lints); cache `.next/cache`; set telemetry policy explicitly (`next telemetry --disable`).
 
+Security patches: run `npm audit` (or the package manager's equivalent) in CI and enable Dependabot or Renovate security updates, so a new Next.js or React advisory raises a pull request instead of waiting for a manual check. The patch floor in `SKILL.md` is a snapshot; these tools track the live one.
+
 ## Upgrade Protocol
 
-1. Read current `next`, `react`, `react-dom`, and `@types/react` versions.
+1. Read current `next`, `react`, `react-dom`, and `@types/react` versions from the lockfile. Compare them with the security patch floor in `SKILL.md`. Below it, report the defect first and move to a patched release before any other upgrade step.
 2. Run `npx next upgrade` (Next.js 16.1+) or `npx @next/codemod@canary upgrade latest` from older versions.
 3. The upgrade codemod migrates `turbopack` config, `next lint` -> ESLint CLI, `middleware` -> `proxy`, and `unstable_` prefixes. Run `npx @next/codemod@canary next-async-request-api .` separately if sync request APIs remain.
 4. Review breaking changes the codemod does not fix: `revalidateTag` second argument, parallel route `default.tsx`, `next/image` defaults, removed AMP and runtime config.
@@ -82,3 +84,4 @@ Pipeline shape: `global/refs/cicd.md`. Next.js specifics: run `eslint`, typechec
 - `next dev --turbo`, `next lint`, or `experimental.turbo` on Next.js 16.
 - Node.js 18 or 20 base images.
 - Skipping official codemods before manual fixes.
+- Treating a hard-coded version number as the current patch floor without checking the advisories.

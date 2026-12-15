@@ -6,6 +6,34 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-14
 
+### [3] — Commits follow the kermit v4 style
+
+Every commit in this repo now follows the kermit v4 commit style. The old kermit v3 settings, which v4 no longer reads, are gone.
+
+- `CLAUDE.md`: Added. It holds the kermit commit rule.
+
+### [2] — Next.js and React rules check for unpatched framework versions and stop a cross-tenant cache leak
+
+Code reviewed or written with cook's Next.js and React rules now starts by checking that the installed framework versions are above the current security patch level, and reports an unpatched version before anything else. The caching rules no longer call migration optional: they forbid the one caching pattern that could show one customer's data to another. Every version number and advisory was checked against Next.js and React primary sources first.
+
+Spec: v1.5.0-plan Step 1 (v1.5.0-plan.md)
+
+- `standards/nextjs/SKILL.md`: Security — new P0 "Security Patch Floor" section; `targets` 16.5 current; `last_reviewed` 2026-12-14
+  - read `next` / `react` / `react-dom` from the lockfile first; below the floor is a defect to report first
+  - floor at review: `next` 16.5.0+, 16.4.5+ (16.4 line), 15.5.29+ (15 line); names the announced 2026-12-15 release on 16.5.x as the next floor
+  - sources: Next.js blog, React blog, GitHub advisories; `npm audit` / Dependabot track the live floor
+  - P1 caching rule and anti-patterns: no `unstable_cache()` around a `'use cache'` function; identity as plain string arguments
+- `standards/nextjs/refs/rendering-and-caching.md`: Security — replace "`unstable_cache` keeps working; migrating is optional"
+  - never call a `'use cache'` function through `unstable_cache()` (GHSA-mfr8-8qww-v76h, 16.3.0–16.4.4)
+  - user, tenant and locale identity as plain string arguments; binary-argument key collision (GHSA-rhh4-g77r-r9qj)
+  - draft mode: no `enable()` / `disable()` inside cached functions; branch on `isEnabled` outside the cached scope
+  - `unstable_cache` is not deprecated; migrate a function whole, never by wrapping
+- `standards/nextjs/refs/security.md`: Security — tenant ID in cache keys; no-wrap rule; new "Framework Patch Level" section; two anti-patterns
+- `standards/nextjs/refs/tooling.md`: Upgrade Protocol step 1 compares lockfile versions with the patch floor; CI runs `npm audit` and Dependabot or Renovate security updates
+- `standards/react/SKILL.md`: Security — P0 patch floor: `react` / `react-dom` / `react-server-dom-*` at 19.3.1, 19.2.9, 19.1.10 or 19.0.9 (GHSA-xqc2-xf4c-x3h3, 2026-10-14)
+- `standards/nextjs/_INDEX.md`, `vocab/tag-vocabulary.json`: route `use cache`, `unstable_cache`, `cacheLife`, `cacheTag`
+- Follow-up: when the 2026-12-15 Next.js security release ships, raise the 16.x floor in `standards/nextjs/SKILL.md`, then merge to `main` and re-run `install.sh`
+
 ### [1] — Supabase rules stop teaching tables that signed-out users can reach
 
 Code written with cook's Supabase rules now grants table access explicitly, limits every access rule to the right users, checks callers properly in server functions, uses the new API keys, and pushes database changes to the live project only on purpose. Each fix was checked against Supabase's own docs first.
