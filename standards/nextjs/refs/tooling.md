@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-12-14
+last_reviewed: 2026-12-15
 ---
 
 # Tooling And Upgrades
@@ -12,7 +12,7 @@ Use this ref when configuring Next.js build tooling, Turbopack, linting, Docker 
 - Opt out with `--webpack` only when a custom `webpack` config or plugin cannot move to Turbopack. `next build` fails if a `webpack` config exists and you did not choose.
 - Turbopack options live under the top-level `turbopack` key (not `experimental.turbo`).
 - `next dev` writes to `.next/dev`, so `next dev` and `next build` can run concurrently.
-- Next.js requires Node.js 20.9+ (EOL since 2026-04-30) and TypeScript 5.1+. Run Node.js 24 LTS in CI, Docker, and production.
+- Next.js requires Node.js 20.9+ (EOL since 2026-04-30) and TypeScript 5.1+. Run Node.js 26 LTS (Active LTS since 2026-10-28) in CI, Docker, and production. Node 24 is in maintenance until 2028-04-30.
 
 ```json
 // package.json
@@ -70,7 +70,7 @@ Security patches: run `npm audit` (or the package manager's equivalent) in CI an
 2. Run `npx next upgrade` (Next.js 16.1+) or `npx @next/codemod@canary upgrade latest` from older versions.
 3. The upgrade codemod migrates `turbopack` config, `next lint` -> ESLint CLI, `middleware` -> `proxy`, and `unstable_` prefixes. Run `npx @next/codemod@canary next-async-request-api .` separately if sync request APIs remain.
 4. Review breaking changes the codemod does not fix: `revalidateTag` second argument, parallel route `default.tsx`, `next/image` defaults, removed AMP and runtime config.
-5. Do not enable `cacheComponents` or `reactCompiler` merely to finish an upgrade; adopt them as separate changes.
+5. Do not enable `cacheComponents` (with `partialPrefetching`) or `reactCompiler` merely to finish an upgrade; adopt them as separate changes. Next.js recommends Cache Components for every app since 16.4 and plans to make it always on in Next.js 17, so schedule that change rather than skipping it.
 6. Run `next dev`, `next build`, lint, and tests after each step; report codemod failures and manual fixes.
 
 ## Debugging

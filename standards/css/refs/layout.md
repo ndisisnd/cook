@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-10-18
+last_reviewed: 2026-12-15
 ---
 
 # Layout
@@ -141,8 +141,9 @@ Align nested content to a parent grid's tracks — e.g. card titles and footers 
 - `clamp()` with no viewport term (never scales) or no readable floor (breaks zoom).
 - Fixed pixel heights on containers that hold variable content.
 
-## Baseline status — newer features (web-features, Oct 2026)
+## Baseline status — newer features (web-features 3.50, Dec 2026)
 
-- **Newly Available — use with a harmless fallback:** `popover` with `@starting-style`; same-document view transitions (`document.startViewTransition()`); container style queries (`@container style(--x: y)`); `text-wrap: balance`.
-- **Limited — gate with `@supports`, keep a working fallback:** anchor positioning (`anchor-name: --a`); scroll-driven animations (`animation-timeline: scroll()`); cross-document view transitions (`@view-transition { navigation: auto; }`); `text-wrap: pretty`.
-- Unsupported `text-wrap` values and `@view-transition` are ignored; they need no guard.
+- **Widely Available — use freely:** `text-wrap: balance` (since 2026-11-13); `svh`/`lvh`/`dvh` (since 2025-06-05).
+- **Newly Available — use with a harmless fallback:** `popover` with `@starting-style`; same-document view transitions (`document.startViewTransition()`, since 2025-10-14); cross-document view transitions (`@view-transition { navigation: auto; }`, since 2026-12-08); anchor positioning (`anchor-name: --a`, since 2026-12-08); scroll-driven animations (`animation-timeline: scroll()`, since 2026-10-27); container style queries (`@container style(--x: y)`).
+- **Limited — gate with `@supports`, keep a working fallback:** `text-wrap: pretty`.
+- A harmless fallback means the page still works without the feature: an anchored popup falls back to fixed placement, a scroll animation to static content. Add an `@supports` gate only when the feature's absence would break layout. Unsupported `text-wrap` values and `@view-transition` are ignored; they need no guard.

@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-10-23
+last_reviewed: 2026-12-15
 ---
 
 # Testing
@@ -8,7 +8,7 @@ Use this ref for Next.js-specific test setup. Generic React rules (RTL queries, 
 
 ## Runner
 
-- Unit/component: Vitest (new projects) or Jest via `next/jest` (existing stacks). Vitest needs `@vitejs/plugin-react`, `jsdom`, `@testing-library/react`, `@testing-library/dom`, `vite-tsconfig-paths`, and `environment: 'jsdom'`. Vitest 5 needs Node 22+; use Node 24 LTS.
+- Unit/component: Vitest (new projects) or Jest via `next/jest` (existing stacks). Vitest needs `@vitejs/plugin-react`, `jsdom`, `@testing-library/react`, `@testing-library/dom`, `vite-tsconfig-paths`, and `environment: 'jsdom'`. Vitest 5 needs Node 22+; use Node 26 LTS.
 - Jest: wrap config with `nextJest({ dir: './' })` from `next/jest.js`. It handles SWC transform, CSS/image/`next/font` mocks, and `.env` loading. Do not hand-roll `babel-jest`.
 - E2E: Playwright for anything that crosses the server/client boundary.
 

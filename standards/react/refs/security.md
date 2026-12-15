@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-10-23
+last_reviewed: 2026-12-15
 ---
 
 # React Security
@@ -59,28 +59,41 @@ Never execute dynamic strings with `eval()` or `new Function(string)`. Never pas
 
 Never store session tokens in `localStorage` or `sessionStorage`: any XSS reads them. Keep them in `HttpOnly` cookies set by the server (cookie flags, CSRF design: `global/refs/auth.md`). Cookie-authenticated `POST`/`PUT`/`PATCH`/`DELETE` calls send the CSRF token, for example from a `<meta>` tag, in a header.
 
-The client auth context reads the user from an authenticated endpoint and never holds the token:
+The client auth context reads the user from an authenticated endpoint and never holds the token. With a framework that renders on the server (Next.js, React Router loaders), prefer reading the user on the server and passing it in as a prop; use a client fetch only when there is no server data path.
 
 ```tsx
+const csrfToken = () =>
+  document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
-    fetch('/api/auth/me', { credentials: 'include' })
+    const controller = new AbortController();
+    fetch('/api/auth/me', { credentials: 'include', signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
-      .then(setUser);
+      .then(setUser)
+      .catch((err) => {
+        if (err.name !== 'AbortError') setUser(null);
+      });
+    return () => controller.abort();
   }, []);
 
-  const logout = useCallback(
-    () => fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).then(() => setUser(null)),
-    [],
-  );
+  async function logout() {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'X-CSRF-Token': csrfToken() },
+    });
+    setUser(null);
+  }
 
-  const value = useMemo(() => ({ user, logout }), [user, logout]);
-
-  return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
+  // React Compiler memoizes the value; without the compiler, follow the memoization rule in SKILL.md.
+  return <AuthCtx value={{ user, logout }}>{children}</AuthCtx>;
 }
 ```
+
+The example follows this folder's P0 rules: `<AuthCtx value>` instead of the legacy `<AuthCtx.Provider>`, no manual `useMemo`/`useCallback` under the React Compiler, an `AbortController` that cancels the fetch on unmount, and a CSRF header on the cookie-authenticated `POST`.
 
 ## SSR — Escape Serialized State
 

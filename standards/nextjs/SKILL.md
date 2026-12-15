@@ -2,8 +2,8 @@
 name: nextjs
 description: Write and review modern Next.js App Router code with secure RSC boundaries, direct server data access, async route APIs, Server Actions, rendering/cache strategy, and legacy Pages Router awareness.
 metadata:
-  targets: "Next.js 16.x (16.5 current) · React 19.x · Node.js 24 LTS recommended (Next minimum 20.9, EOL)"
-  last_reviewed: 2026-12-14
+  targets: "Next.js 16.x (16.5 current) · React 19.x · Node.js 26 LTS recommended (24 in maintenance; Next minimum 20.9, EOL)"
+  last_reviewed: 2026-12-15
   triggers:
     files:
       - 'app/**/*.tsx'
@@ -64,7 +64,7 @@ metadata:
 
 # Next.js
 
-Targets Next.js 16.x, React 19.x, Node.js 24 LTS (Next requires 20.9+, which is EOL). Generic React rules: `react/SKILL.md`.
+Targets Next.js 16.x, React 19.x, Node.js 26 LTS (Next requires 20.9+, which is EOL; Node 24 is in maintenance). Generic React rules: `react/SKILL.md`.
 
 Apply the rules below, then load only the `refs/*.md` that `_INDEX.md` matches. App Router is the default; for a `pages/`-only project load `refs/pages-router.md` and apply no `app/` rules.
 
@@ -80,8 +80,10 @@ Read the installed `next`, `react`, and `react-dom` versions from the lockfile (
 
 Check `next.config.*` for `cacheComponents: true` before writing caching code. One model per project.
 
+- **New project:** set `cacheComponents: true` and `partialPrefetching: true` together, at the top level of `next.config` (not under `experimental`). `create-next-app` writes both since 16.4, and Next.js recommends Cache Components for every app since 16.4. Next.js 17 is announced (no release date at the time of `last_reviewed`) to make both always on and remove the options.
+- **Existing app on the legacy model:** keep it for feature work. Move to Cache Components as its own planned change, never inside a feature or an upgrade (`refs/tooling.md`).
 - **On** - data is dynamic by default. Cache with `'use cache'` + `cacheLife()` + `cacheTag()`. Do not export `dynamic`, `revalidate`, `fetchCache`, `dynamicParams`, `runtime`. Wrap request-time reads (`cookies()`, `headers()`, `searchParams`) in `<Suspense>`.
-- **Off (legacy)** - cache with `fetch` options (`force-cache`, `next: { revalidate, tags }`) and segment config; no `'use cache'`.
+- **Off (legacy)** - cache with `fetch` options (`force-cache`, `next: { revalidate, tags }`) and segment config; no `'use cache'`. Existing apps only; never start a new project on it.
 
 Invalidation: `revalidateTag(tag, 'max')` (two arguments required in 16), `updateTag(tag)` and `refresh()` (Server Actions only), `revalidatePath(path)`.
 

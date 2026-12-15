@@ -1,19 +1,18 @@
 ---
-last_reviewed: 2026-10-18
+last_reviewed: 2026-12-15
 ---
 
 # TypeScript Tooling
 
 ## tsconfig
 
-TypeScript 6.0 defaults: `strict` is `true`, `types` is `[]`, `rootDir` is the `tsconfig.json` folder, `esModuleInterop` cannot be `false`. `strict` omits the checks below — add them explicitly.
+TypeScript 6.0 and 7.0 defaults: `strict` is `true`, `types` is `[]`, `target` is the latest stable ECMAScript version (es2025 at the time of `last_reviewed`), `rootDir` is the `tsconfig.json` folder, `esModuleInterop` cannot be `false`. `strict` omits the checks below — add them explicitly.
 
-Node.js service or CLI (Node 24, emitted by `tsc`):
+Node.js service or CLI (Node 26, emitted by `tsc`). No `target` or `lib`: the default tracks the latest stable ECMAScript, which Node 26 supports. Pin one only for an older runtime, and never below what it supports (`es2024` hides ES2025 APIs Node 26 has):
 
 ```json
 {
   "compilerOptions": {
-    "target": "es2024", "lib": ["es2024"],
     "module": "nodenext", "types": ["node"],
     "rootDir": "./src", "outDir": "./dist",
     "strict": true,
@@ -35,13 +34,13 @@ Node.js service or CLI (Node 24, emitted by `tsc`):
 }
 ```
 
-- Bundled app (Vite, Next.js, esbuild): `"module": "esnext"`, `"moduleResolution": "bundler"`, `"noEmit": true`, `"types"` for the target runtime (e.g. `["vite/client"]`). Keep the strictness flags.
+- Bundled app (Vite, Next.js, esbuild): `"module": "preserve"` (implies bundler resolution), `"noEmit": true`, `"allowImportingTsExtensions": true`, `"types"` for the target runtime (e.g. `["vite/client"]`). Keep the strictness flags. This matches `stacks/web`; an existing `module: esnext` + `moduleResolution: bundler` config also works, so change it only on its own.
 - Library: add `"declaration": true`, `"isolatedDeclarations": true`.
 
 **Non-obvious traps:**
 
-- `nodenext` for code Node.js loads directly; `bundler` for bundled code. `moduleResolution: node10` is deprecated; `classic` is removed in 6.0.
-- Without `"types": ["node"]`, `process`, `Buffer`, and `node:` imports error. Add test globals only where used (`"vitest/globals"`).
+- `nodenext` for code Node.js loads directly; `preserve` for bundled code. `moduleResolution: node10` is deprecated; `classic` is removed in 6.0.
+- Without `"types": ["node"]`, `process`, `Buffer`, and `node:` imports error. Do not add `"vitest/globals"`: tests import their APIs from `vitest` (see Vitest below).
 - Without `"rootDir": "./src"`, output lands in `dist/src/`.
 - `erasableSyntaxOnly` rejects `enum`, runtime `namespace`, parameter properties, `import =`. Enable for code run by Node.js type stripping.
 - Relative imports carry the real extension: write `./user.ts`; `rewriteRelativeImportExtensions` emits `./user.js`. For `noEmit` projects use `allowImportingTsExtensions`.
@@ -51,12 +50,12 @@ Node.js service or CLI (Node 24, emitted by `tsc`):
 
 ### TypeScript 7
 
-TypeScript 7.0 (native compiler) has no stable programmatic API. `typescript-eslint`, `ts-jest`, and other tools importing `typescript` still need 6.x. Use 7 for `tsc`, keep 6 under the `typescript` name, and check `npx tsc --version` reports 7.x:
+TypeScript 7.0 (native compiler) has no stable programmatic API. typescript-eslint 8 (peer range `typescript <6.1`), `ts-jest`, and other tools importing `typescript` still need 6.x. Use 7 for `tsc`, keep 6 under the `typescript` name, and check `npx tsc --version` reports 7.x. Pin 7 with `~`, not `^`: a caret would install 7.1 untested on its release day. Same as `stacks/web` 0.1.1:
 
 ```json
 "devDependencies": {
-  "@typescript/native": "npm:typescript@^7.0.0",
-  "typescript": "npm:@typescript/typescript6@^6.0.0"
+  "@typescript/native": "npm:typescript@~7.0.2",
+  "typescript": "npm:@typescript/typescript6@^6.0.2"
 }
 ```
 
@@ -67,7 +66,8 @@ Flat config only (`eslint.config.*`); no `.eslintrc.*`. `tseslint.config()` is d
 Compose with `defineConfig(js.configs.recommended, tseslint.configs.strictTypeChecked, {...})`:
 
 - `languageOptions.parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname }`.
-- Add `@typescript-eslint/switch-exhaustiveness-check: 'error'` (in no preset) and `no-unused-vars` with `argsIgnorePattern: '^_'`.
+- Add `@typescript-eslint/switch-exhaustiveness-check: 'error'` (in no preset).
+- Turn `@typescript-eslint/no-unused-vars` and `no-fallthrough` off: `tsc` owns them through `noUnusedLocals`, `noUnusedParameters` and `noFallthroughCasesInSwitch`, so each problem is reported once. Prefix an intentionally unused parameter with `_`; `tsc` skips it.
 - Add a `files: ['**/*.{js,mjs,cjs}']` block with `extends: [tseslint.configs.disableTypeChecked]`.
 
 With `strict` off, `no-unsafe-*` is noisy — suppress per line with a reason, never globally.
@@ -82,7 +82,9 @@ With `strict` off, `no-unsafe-*` is noisy — suppress per line with a reason, n
 
 - Use a dedicated `vitest.config.ts`; it takes priority over `vite.config.ts`.
 - When sharing a Vite config, use `mergeConfig(viteConfig, defineConfig({ test: {...} }))` from `vitest/config`; omitting it silently drops all Vite plugins.
-- Coverage `provider: 'v8'`. With `globals: true`, add `"vitest/globals"` to tsconfig `types`; otherwise import test APIs from `vitest`.
+- Coverage `provider: 'v8'`.
+- Import `describe`/`it`/`expect`/`vi` from `vitest` in every test and add no global types to tsconfig. `globals: true` may stay on so Testing Library cleans up after each test; `"vitest/globals"` in `types` is only for tests that use the globals without importing them.
+- Vitest 5 defaults `clearMocks` to `true`: it clears every mock's call history before each test and keeps the mocked behaviour. Do not add `vi.clearAllMocks()`. Set `restoreMocks: true` and `unstubGlobals: true` (both still default `false`). On Vitest 4, also set `clearMocks: true`.
 
 ## Jest (existing projects)
 
