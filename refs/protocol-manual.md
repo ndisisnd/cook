@@ -1,6 +1,6 @@
 # Cook Protocol — Manual (step by step)
 
-Fallback for Codex and for humans. Claude Code runs [`scripts/cook_run.py`](../scripts/cook_run.py)
+Fallback for humans and debugging. Claude Code runs [`scripts/cook_run.py`](../scripts/cook_run.py)
 instead (see [`protocol-cook.md`](protocol-cook.md)): one script call does
 Steps 1–6 below. Use this file when the model cannot run `cook_run.py` or when
 you want to run, check or debug each stage by hand. Every subcommand used

@@ -9,7 +9,6 @@ telemetry/
 
 # Local agent workspace / private instructions
 .claude/
-.codex/
 .serena/
 CLAUDE.local.md
 

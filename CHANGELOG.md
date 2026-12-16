@@ -84,6 +84,18 @@ Spec: v1.6.0-plan Phase 3 (workspace/update/v1.6.0-plan.md)
 - `stacks/web/fixtures/`: Changed — 19 new bad fixtures; good `index.ts` barrel and typed-mock pair; `fetch-user.test.ts` uses MSW 3
 - `stacks/web/stack.json`, `test.mjs`, `tsconfig.json`, `vitest.config.ts`: Changed — version 0.2.0; `msw` dev dependency; harness names unused-disable reports
 
+### [14] — cook is now built for Claude Code only
+
+cook no longer installs itself for Codex or writes into Codex's settings. The installer, the docs and the run protocol now describe one harness, Claude Code, which keeps the setup simpler and the instructions shorter. Copies already on a machine under `~/.agents/skills/cook` or in `~/.codex/config.toml` are left untouched; remove them by hand if you no longer want them.
+
+Spec: user request 2026-12-17 (Claude Code only)
+
+- `agents/openai.yaml`: Removed — Codex agent manifest
+- `install.sh`: Changed — Codex paths, symlink, config writer and `COOK_NO_CODEX` removed
+- `README.md`, `SECURITY.md`, `ARCHITECTURE.md`, `llms.txt`: Changed — Claude Code only
+- `refs/protocol-manual.md`, `refs/protocol-explicit.md`, `scripts/cook_run.py`: Changed — Codex wording removed
+- `.gitignore`: Changed — Codex entries removed
+
 ### [13] — A shared Apple library replaces duplicated iOS and macOS rules, and the Apple rules shrink by half
 
 Rules that apply to every Apple platform (Keychain, permissions, privacy manifest, signing, app lifecycle, Observation, localization, accessibility, Liquid Glass) used to be written twice, once for iOS and once for macOS. They now live once in a new `apple` library, which loads with either platform. The three libraries total about 12,500 tokens instead of 25,500. On a new hidden-bug test both today's rules and the rewrite find all 12 planted bugs in every run; the rewrite does it with a payload 38% smaller.
