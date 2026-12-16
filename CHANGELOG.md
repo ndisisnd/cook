@@ -4,6 +4,22 @@ All notable changes to this project are documented here, newest first.
 
 ---
 
+## 2026-12-17
+
+### [14] — cook is now built for Claude Code only
+
+cook no longer installs itself for Codex or writes into Codex's settings. The installer, the docs and the run protocol now describe one harness, Claude Code, which keeps the setup simpler and the instructions shorter. Copies already on a machine under `~/.agents/skills/cook` or in `~/.codex/config.toml` are left untouched; remove them by hand if you no longer want them.
+
+Spec: user request 2026-12-17 (Claude Code only)
+
+- `agents/openai.yaml`: Removed — Codex agent manifest
+- `install.sh`: Changed — Codex paths, symlink, config writer and `COOK_NO_CODEX` removed
+- `README.md`, `SECURITY.md`, `ARCHITECTURE.md`, `llms.txt`: Changed — Claude Code only
+- `refs/protocol-manual.md`, `refs/protocol-explicit.md`, `scripts/cook_run.py`: Changed — Codex wording removed
+- `.gitignore`: Changed — Codex entries removed
+
+---
+
 ## 2026-12-15
 
 ### [4] — Web rules stop teaching outdated Next.js, CSS, TypeScript and Node.js defaults

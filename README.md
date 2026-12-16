@@ -69,14 +69,6 @@ COOK_DIR=/path/to/destination bash install.sh
 
 **Requirements:** `curl`, `tar`, `python3`
 
-### OpenAI Codex CLI
-
-cook is a plain Agent Skill, so one install serves both agents. The installer symlinks `~/.agents/skills/cook` → `~/.claude/skills/cook`, which is where Codex looks for user skills. One copy on disk, one source of truth, nothing to keep in sync.
-
-In Codex you can call it explicitly with `$cook`, pick it from the `/skills` list, or simply describe your task and let Codex select it implicitly from the skill description. The `/cook` slash syntax is Claude Code-only.
-
-Flags and prose arguments behave identically in both agents. `$cook --react fix re-renders` in Codex does exactly what `/cook --react fix re-renders` does in Claude Code — the arguments are passed through as plain text and cook parses them itself, rather than relying on the harness.
-
 ## How it Works
 
 ```mermaid
@@ -104,7 +96,7 @@ Your coding agent runs **one script call**, `scripts/cook_run.py`. The script do
 7. **Cache the result**: The routing decision and the finished payload are written to cache so the next identical surface hits instantly. 
 8. **Compile and output**: A Python compiler stitches all the loaded rule files into one markdown blob for your agent to ingest. The agent receives a small JSON envelope with the payload path. `cook` ends here!
 
-The agent's protocol text is small: `SKILL.md` (about 1 KB of instructions) plus `refs/protocol-cook.md` when `/cook` carries args. The old step-by-step flow stays in [`refs/protocol-manual.md`](refs/protocol-manual.md) for Codex and for humans who want to run each stage by hand.
+The agent's protocol text is small: `SKILL.md` (about 1 KB of instructions) plus `refs/protocol-cook.md` when `/cook` carries args. The old step-by-step flow stays in [`refs/protocol-manual.md`](refs/protocol-manual.md) for humans who want to run each stage by hand.
 
 ### Usage
 

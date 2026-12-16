@@ -1,3 +1,0 @@
-# OpenAI Codex CLI invocation policy for the cook skill.
-allow_implicit_invocation: true
-display_name: cook

@@ -9,7 +9,7 @@ SKILL.md (cook)               thin entry point: the one command + the needs_llm 
 ├── refs/
 │   ├── protocol-cook.md      run command, telemetry flags, needs_llm rule (read when /cook has args)
 │   ├── protocol-explicit.md  flag/prose grammar (for parsing by hand; the script does it)
-│   ├── protocol-manual.md    step-by-step flow + explicit path-list rules (Codex, humans)
+│   ├── protocol-manual.md    step-by-step flow + explicit path-list rules (humans, debugging)
 │   └── telemetry.md          opt-in fire log contract
 ├── vocab/
 │   ├── intent-vocabulary.json   intent label constraints
@@ -40,15 +40,13 @@ SKILL.md (cook)               thin entry point: the one command + the needs_llm 
 Each `standards/` folder contains a `SKILL.md`, an `_INDEX.md` (concern/ref routing table), and a `refs/` directory of detailed ref files.
 
 The installed tree lives at `~/.claude/skills/cook` and that is the single source
-of truth. The installer additionally links `~/.agents/skills/cook` to it so the
-OpenAI Codex CLI discovers the same skill from its own search path. One copy on
-disk, two agents, no drift.
+of truth. There is one copy on disk, so nothing can drift.
 
 ---
 
 ## Protocol
 
-The model runs one command, `scripts/cook_run.py`, and reads one JSON envelope. The script does the resolve, classify, route, compile, cache-write and telemetry work in a single process, importing `cook_cache`, `cook_compile`, `cook_route` and `cook_telemetry` as modules. Every old subcommand still works on its own for Codex and debugging; the step-by-step text is in `refs/protocol-manual.md`.
+The model runs one command, `scripts/cook_run.py`, and reads one JSON envelope. The script does the resolve, classify, route, compile, cache-write and telemetry work in a single process, importing `cook_cache`, `cook_compile`, `cook_route` and `cook_telemetry` as modules. Every old subcommand still works on its own for humans and debugging; the step-by-step text is in `refs/protocol-manual.md`.
 
 The only model-side branching is Step 0 (the telemetry management flags `--init`, `--enable-telemetry`, `--disable-telemetry`, `--status`, intercepted before routing; see [Telemetry](#telemetry)) and the `needs_llm` branch below.
 

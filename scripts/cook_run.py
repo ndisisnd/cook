@@ -5,7 +5,7 @@ One process does what the protocol used to do in five or six bash calls:
 lookup -> (hit: stored payload) -> classify -> derive skills -> compile with
 --manifest -> write --payload -> telemetry record. Stdlib only, no subprocess:
 it imports cook_cache, cook_compile, cook_route and cook_telemetry as modules.
-Every old subcommand still works on its own (Codex fallback, debugging).
+Every old subcommand still works on its own (humans and debugging).
 
 Usage
 -----
