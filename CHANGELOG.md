@@ -6,6 +6,15 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-17
 
+### [21] — cook v1.6.0: half the rules, the same catch rate, and tools that enforce the rest
+
+This release packages the v1.6.0 compression. Agents read about 40% less per task and the blind test still catches all 36 planted bugs. About 70 rules now live in lint and build checks, with tool kits for seven libraries, web stack 0.2.0 and a new Python stack. cook now targets Claude Code only.
+
+Spec: v1.6.0-plan Phase 6 (workspace/update/v1.6.0-plan.md)
+
+- `RELEASES.md`: Added — v1.6.0 release notes in plain English
+- `README.md`: Changed — release banner for v1.6.0
+
 ### [20] — Two rules restored or tightened after the final quality checks
 
 The final checks found two places where the compressed rules nudged agents the wrong way. The rule against TypeScript syntax that Node.js cannot run directly is back in the always-loaded TypeScript file, because the tool kit that enforces it only helps projects that run it. The Supabase advice to read roles through a privileged helper now says that is only for the one case that needs it; otherwise a plain helper is safer.

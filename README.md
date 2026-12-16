@@ -39,11 +39,11 @@ With little to zero software engineering knowledge, expertise, and skills, you c
 
 </div>
 
-<!-- mkpub:release v1.2.0 -->
+<!-- mkpub:release v1.6.0 -->
 > [!NOTE]
-> **🚀 New in v1.2.0 · One script call per task, smaller payloads, and slices for subagents**
+> **🚀 New in v1.6.0 · Half the rules, the same catch rate, and tools that enforce the rest**
 >
-> cook now runs in one script call, reads about 3 KB of protocol per call, and loads only the rules your files touch. A bare `--<domain>` flag no longer loads the full shelf; use `--<domain>:all` for that. Re-run the installer to pick it up.
+> Your agent now reads about 40% less per task, and still catches every planted bug in cook's blind test (36 of 36). About 70 rules moved from text into lint and build checks, with copy-ready tool kits for seven languages, web stack 0.2.0 and a new Python stack. cook now targets Claude Code only. Re-run the installer to pick it up.
 > Update with `curl -fsSL https://raw.githubusercontent.com/ndisisnd/cook/main/install.sh | bash` · [Release notes](RELEASES.md)
 <!-- /mkpub:release -->
 
