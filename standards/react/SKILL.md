@@ -3,7 +3,7 @@ name: react
 description: Write correct, idiomatic React with TypeScript. Use when building or reviewing React components, hooks, or JSX — covers hook rules, component structure, TypeScript prop typing, and boundary safety.
 metadata:
   targets: "React 19.x (19.3 current) · React Compiler 1.0 · TypeScript with @types/react 19"
-  last_reviewed: 2026-12-14
+  last_reviewed: 2026-12-16
   triggers:
     files:
       - '**/*.tsx'
@@ -31,74 +31,48 @@ metadata:
 ---
 # React
 
-Target: React 19.x with React Compiler 1.0 and `@types/react` 19. Load by default for any `.tsx` or `.jsx` task; pull refs only when the task needs that depth. Framework rules (routing, caching, Server Actions wiring, CSP) live in the framework's skill.
+Rules for React 19.x components and hooks with React Compiler 1.0 and `@types/react` 19. Framework rules (routing, caching, Server Actions) live in the framework's shelf, such as `nextjs/SKILL.md`.
 
-## P0 — Hook Correctness
+## Tools first
 
-- Dependency arrays must be exhaustive (`exhaustive-deps`). Never suppress the linter — fix the logic.
-- `useEffect` is for syncing with external systems only. Derived data belongs in render; event-specific logic belongs in event handlers. Prefer framework data APIs, route loaders, TanStack Query, or SWR over raw fetch effects.
-- Effects must clean up subscriptions, timers, and listeners. Use `AbortController` for cancellable fetches and an `ignore` flag for non-abortable async work.
-- Never call hooks inside conditions, loops, nested functions, event handlers, class components, `try`/`catch`/`finally`, or after a conditional return. `use()` is the exception: it may be called conditionally.
-- Never read or write `ref.current` during render (except lazy init `if (ref.current === null)`). Read refs in effects and event handlers.
-- Lazy-initialize expensive state: `useState(() => compute())`.
-- Memoization: when React Compiler is enabled, do not add new `useMemo`, `useCallback`, or `React.memo`; the compiler memoizes. Keep existing manual memoization unless tests and profiling show removal is safe. Without the compiler, memoize only when identity is observable or profiling proves value.
-- `useTransition` / `useDeferredValue` for non-urgent updates that must not block input.
-- `useEffectEvent` (stable since React 19.2) for effect-local callbacks that need the latest props/state without re-running the effect. Call it only from inside effects; never use it to hide real dependencies.
+Run ESLint with the web stack config (`stacks/web/eslint.config.js`: `eslint-plugin-react-hooks` recommended, `@eslint-react` recommended-type-checked, `typescript-eslint` strict type-checked) and `tsc --noEmit`. Fix everything they report before reading on, and never suppress a finding to make it pass. Setup: `refs/tooling.md`.
 
-## P0 — Component Basics
+## Critical — hooks and effects
 
-- Function components only. The one exception is an error boundary when no library (`react-error-boundary`) or framework boundary (`error.tsx`) is available.
-- One exported component per file; keep small helpers module-local. Prefer named exports — except where a framework requires default exports (Next.js `page`, `layout`, `route`, `error`, `loading`, `not-found`, `default`; React Router route modules; `React.lazy` targets).
-- ~250 lines is a review smell. Split by responsibility before a component accumulates unrelated state, effects, or branches.
-- No nested component definitions — define components at module scope.
-- Use stable IDs as list keys; never array index. Use `useId` for accessibility IDs, never for keys.
-- Prefer ternary (`cond ? <A /> : null`) over `&&` when the left side can be `0` or `''`.
-- Do not thread props through components that do not use them — use composition, Context, or a store.
-- Custom dialogs, menus, tabs, and compound widgets must implement keyboard interaction, focus management, and ARIA semantics, or use a proven accessible primitive.
-- Wrap independently failing subtrees in error boundaries. They do not catch errors in event handlers or async code; handle those explicitly.
+- **Dependency arrays must be exhaustive (`exhaustive-deps`).** Never suppress the linter; fix the logic by moving object creation into the effect, splitting the effect, or using `useEffectEvent`.
+- **Never call hooks inside conditions, loops, nested functions, event handlers, class components, `try`/`catch`/`finally`, or after a conditional return.** `use()` is the one exception: it may be called conditionally.
+- **Never read or write `ref.current` during render**, except the lazy-init check `if (ref.current === null)`. Read refs in effects and event handlers.
+- **Never mutate state, props, or values captured by hooks.** Use spread or Immer.
+- **Use `useEffect` only to sync with external systems.** Never store derived values; compute them during render or in a selector, and put event logic in event handlers. Prefer framework data APIs, route loaders, TanStack Query, or SWR over raw fetch effects.
+- **Every effect that adds a listener, timer, observer, or subscription must return its cleanup** (`removeEventListener`, `clearTimeout`, `observer.disconnect()`). Use an `AbortController` for cancellable fetches and an `ignore` flag (checked before `setState`) for async work that cannot be aborted.
+- **`useEffectEvent` (stable since React 19.2) gives an effect the latest props and state without re-running it.** Call it only from inside effects, never in render or event handlers. Never list it in a dependency array, never pass it to child components or other hooks, and never use it to skip a real dependency: a value that should re-run the effect stays in the array.
 
-## P0 — React 19 APIs
+## Critical — boundary safety
 
-- Forms and mutations: use Actions — `<form action={fn}>`, `useActionState` for result/pending state, `useFormStatus` in a child for submit state, `useOptimistic` for optimistic UI.
-- `use(promise)` reads a Promise inside `<Suspense>`; create the Promise outside render (in a loader, Server Component, or cache), never inline in the component body.
-- Render `<Context value={...}>` directly; `<Context.Provider>` is legacy.
-- `<Activity mode="hidden">` keeps state for hidden UI while unmounting its effects. Use it instead of conditional unmount when state must survive.
-- `ref` is a regular prop on function components; do not write new `forwardRef` wrappers.
+- **Never use `dangerouslySetInnerHTML` without sanitizing through DOMPurify first.**
+- **Never store tokens, JWTs, or secrets in `localStorage`, `sessionStorage`, client stores, or the JS bundle.** Keep sessions in `HttpOnly` cookies set by the server.
+- **Block `javascript:` (and untrusted `data:`) URLs in `href` and `src`.** Allow only `http:` and `https:` for URLs that come from data, including values passed to `location.href` and `window.open`.
+- **Never use `eval()` or `new Function(string)`.**
+- **Never enforce permissions on the client.** Frontend checks are UX only; the backend validates every request.
+- **`postMessage`: pass an exact `targetOrigin`, never `'*'`.** In the receiver, compare `event.origin` with `===` against an allowlist; never use `includes`, `endsWith`, or `startsWith` (a lookalike subdomain passes). Treat `event.data` as untrusted.
+- **Check the security patch floor before other work.** Read the installed `react` and `react-dom` versions, and any `react-server-dom-*` package. At the time of `last_reviewed` the floor is 19.3.1, or 19.2.9 / 19.1.10 / 19.0.9 on older React 19 lines (GHSA-xqc2-xf4c-x3h3, a Critical remote-code-execution bug in React Server Components). Below the floor is a security defect to report first. The floor moves, so let `npm audit` or Dependabot track it. Next.js bundles its own React server packages, so also check `next` (`nextjs/SKILL.md`).
 
-## P0 — Boundary Safety
+## Major — components and React 19 APIs
 
-- Never use `dangerouslySetInnerHTML` without sanitizing through DOMPurify first.
-- Never store tokens, JWTs, or secrets in `localStorage`, `sessionStorage`, client stores, or the JS bundle — use `HttpOnly` cookies.
-- Block `javascript:` (and untrusted `data:`) URLs in `href` and `src`.
-- Never use `eval()` or `new Function(string)`.
-- Never enforce permissions on the client. Frontend checks are UX only; the backend validates every request.
-- Security patch floor: read the installed `react` and `react-dom` versions (and any `react-server-dom-*` package) before other work. At the time of `last_reviewed` (2026-12-14) the floor is 19.3.1, or 19.2.9 / 19.1.10 / 19.0.9 on older 19.x lines. These fix a Critical remote-code-execution bug in React Server Components (GHSA-xqc2-xf4c-x3h3, 2026-10-14). Below the floor is a security defect to report first. The floor moves; check the React GitHub advisories and blog, and let `npm audit` or Dependabot track it. Next.js bundles its own React server packages, so also check `next` (`nextjs/SKILL.md`).
+- **Write function components.** For error boundaries use `react-error-boundary`, or the framework's boundary (in the Next.js App Router, `error.tsx` or `catchError` from `next/error`); write a class boundary only when neither exists.
+- **Wrap independently failing subtrees in error boundaries.** Boundaries do not catch errors in event handlers or async code; handle those explicitly.
+- **Define components at module scope.** A nested component definition remounts on every render.
+- **Use stable IDs as list keys, never the array index.** Use `useId` for accessibility IDs, never for keys.
+- **Use a ternary (`cond ? <A /> : null`) instead of `&&` when the left side can be `0` or `''`**, because React renders the `0`.
+- **Custom dialogs, menus, tabs, and compound widgets must implement keyboard interaction, focus management, and ARIA semantics**, or use a proven accessible primitive. Per-widget contract: `refs/component-patterns.md`.
+- **Use Actions for forms and mutations:** `<form action={fn}>`, `useActionState` for result and pending state, `useFormStatus` in a child for submit state, and `useOptimistic` for optimistic UI.
+- **`use(promise)` reads a Promise inside `<Suspense>`.** Create the Promise outside render (in a loader, Server Component, or cache), never inline in the component body.
+- **Render `<Context value={...}>` directly**; `<Context.Provider>` is legacy. Stabilize provider `value` objects: an object, array, or function value must be stable; the compiler memoizes it, and without the compiler memoize it or split state and dispatch into separate contexts.
+- **`ref` is a regular prop on function components; do not write new `forwardRef` wrappers.** Type a `ref` prop as `React.Ref<HTMLButtonElement>`, and extend native elements with `ComponentPropsWithoutRef<'button'>` (or `ComponentPropsWithRef<'button'>` when forwarding `ref`).
 
-## P1 — TypeScript
+## Major — performance and SSR
 
-- Type props with an explicit `interface` or `type`. Avoid `React.FC`.
-- Use `ReactNode` for children. Use `React.JSX.Element` only when callers must pass a single element (the global `JSX` namespace is removed in `@types/react` 19).
-- `useRef` always takes an argument: `useRef<HTMLDivElement>(null)` for DOM refs, `useRef<number | null>(null)` or `useRef<T | undefined>(undefined)` for mutable values.
-- Type `ref` props as `React.Ref<HTMLButtonElement>` or use `ComponentPropsWithRef<'button'>`.
-- Extend native elements with `ComponentPropsWithoutRef<'button'>` (or `WithRef` when forwarding `ref`).
-- Use discriminated unions for mutually exclusive prop states.
-- Avoid `any`. Prefer `unknown` and narrow with a type guard.
-
-## P1 — Conventions
-
-- Never mutate state, props, or values captured by hooks — use spread or Immer.
-- Keep components and hooks pure: no side effects, no global mutation during render.
-- Hoist static objects and JSX outside the component.
-- No runtime `export *` barrel files; they break tree-shaking.
-
-## References
-
-Load only what the current task requires:
-
-- [component-patterns](refs/component-patterns.md) — composition, compound components, controlled vs uncontrolled, polymorphic `as`
-- [state-management](refs/state-management.md) — Context, Zustand, Jotai, Redux Toolkit, TanStack Query/SWR, URL state
-- [performance](refs/performance.md) — waterfalls, bundle size, React Compiler, virtualization, transitions, profiling
-- [testing](refs/testing.md) — RTL, MSW, providers, router, async queries
-- [security](refs/security.md) — XSS/DOMPurify, URL validation, token storage, CSRF, serialized state
-- [tooling](refs/tooling.md) — Vite, StrictMode, ESLint flat config, React Compiler setup
-- [hooks](refs/hooks.md) — `useEffectEvent`, `useSyncExternalStore`, `useLayoutEffect`, SSR-safe storage, stable callbacks, previous value
+- **Fetch independent data in parallel** with `await Promise.all([getUser(), getProducts()])`. Sequential `await` is the top cause of slow loads.
+- **Memoization: when React Compiler is enabled, do not add new `useMemo`, `useCallback`, or `React.memo`; the compiler memoizes.** Keep existing manual memoization unless tests and profiling show removal is safe. Keep a manual `useMemo` or `useCallback` when the value is an effect dependency that must not re-fire the effect, and keep `memo` when profiling proves a win the compiler does not give. Without the compiler, do not memoize by default: measure first, then memoize only expensive items, observable identities, or stable callbacks passed to `memo` children.
+- **No runtime `export *` barrel files over large folders; they break tree-shaking.** Curated or type-only barrels are fine when bundle analysis shows tree-shaking still works.
+- **Never read `localStorage` or `window` in a `useState` initializer in code that server-renders.** The first client render then differs from the server and causes a hydration mismatch. Read stored values after mount or with `useSyncExternalStore` and a server snapshot, and wrap storage parse and write in `try/catch` so quota and private-mode failures do not crash the tree.

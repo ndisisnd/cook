@@ -105,15 +105,9 @@ FILES=(
   standards/nextjs/SKILL.md
   standards/nextjs/_INDEX.md
   standards/nextjs/refs/app-router.md
-  standards/nextjs/refs/architecture.md
-  standards/nextjs/refs/data-fetching.md
-  standards/nextjs/refs/i18n.md
   standards/nextjs/refs/pages-router.md
   standards/nextjs/refs/rendering-and-caching.md
   standards/nextjs/refs/security.md
-  standards/nextjs/refs/server-actions.md
-  standards/nextjs/refs/server-components.md
-  standards/nextjs/refs/state-management.md
   standards/nextjs/refs/styling-and-optimization.md
   standards/nextjs/refs/testing.md
   standards/nextjs/refs/tooling.md

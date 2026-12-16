@@ -14,22 +14,20 @@
 | react → component-patterns ref | — | compound component, HOC, render prop, composition, controlled, uncontrolled, accessibility, ARIA, dialog component, tabs component, menu component |
 | react → hooks ref | — | useEffectEvent, useSyncExternalStore, useLayoutEffect, useLocalStorage, useDebounce, useOnClickOutside, useIntersectionObserver, usePrevious, custom hook |
 
-Core refs (auto mode): hooks, performance, security
-
-> Load `<SKILLS>/react/SKILL.md` for any `.tsx` or `.jsx` file — covers hook correctness, component basics, React 19 APIs, boundary safety (P0), TypeScript and conventions (P1).
+> Load `<SKILLS>/react/SKILL.md` for any `.tsx` or `.jsx` file. It covers hooks and effects, boundary safety (Critical), components, React 19 APIs, performance and SSR storage (Major).
 >
-> Concept refs (hooks, performance, security, state, component patterns) have no file pattern: they always load under a bare `--react`. In auto mode they route by keyword, except the core refs on the `Core refs` line above (hooks, performance, security), which load whenever react routes. Structural refs carry a file pattern, and testing also carries `content:` signals (test-library imports in a touched source file, so an inline test in a normal file still loads it).
+> Concept refs (hooks, performance, security, state, component patterns) have no file pattern: they always load under a bare `--react`, and in auto mode they route by keyword only. Structural refs carry a file pattern, and testing also carries `content:` signals (test-library imports in a touched source file, so an inline test in a normal file still loads it).
 >
 > Load `<SKILLS>/react/refs/testing.md` when touching test files or writing RTL/MSW tests, async queries, absence checks, fake timers, or `userEvent`.
 >
-> Load `<SKILLS>/react/refs/tooling.md` when touching Vite/webpack config, ESLint config, or React Compiler setup.
+> Load `<SKILLS>/react/refs/tooling.md` when touching Vite or ESLint config, or setting up React Compiler.
 >
 > Load `<SKILLS>/react/refs/state-management.md` when choosing or implementing Context, Zustand, Redux Toolkit, Jotai, TanStack Query, SWR, or URL state.
 >
-> Load `<SKILLS>/react/refs/performance.md` when investigating re-renders, waterfalls, virtualization, React Compiler-era memoization, profiling, or bundle bloat.
+> Load `<SKILLS>/react/refs/performance.md` when investigating slow loads, long lists, lazy loading, or code the compiler skips.
 >
-> Load `<SKILLS>/react/refs/security.md` when touching XSS, DOMPurify, URL sinks, CSRF, Trusted Types, token storage, or serialized-state concerns.
+> Load `<SKILLS>/react/refs/security.md` when embedding iframes or third-party scripts, or configuring DOMPurify.
 >
 > Load `<SKILLS>/react/refs/component-patterns.md` when designing reusable, composable component APIs or custom accessible compound widgets.
 >
-> Load `<SKILLS>/react/refs/hooks.md` when implementing or reviewing reusable custom hooks, external subscriptions, effect-local callbacks, or layout measurement.
+> Load `<SKILLS>/react/refs/hooks.md` when implementing reusable custom hooks or external subscriptions.

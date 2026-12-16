@@ -6,6 +6,21 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-17
 
+### [11] — React and Next.js rules shrink by 51%, and Next.js facts move to 16.5
+
+Agents writing React or Next.js now read about 11,200 tokens of rules instead of 23,000. A plain React task now loads one file of about 1,700 tokens instead of four files of about 5,000. The Next.js shelf collapses from 14 files to 8, with one home each for caching, Server Actions, the proxy and the security patch floor. On the hidden-bug test both still find all 12 planted bugs in every run, with payloads 33–47% smaller.
+
+Spec: v1.6.0-plan Phase 2.3 (workspace/update/v1.6.0-plan.md)
+
+- `standards/react/SKILL.md`: Changed — v1.6.0 format; absorbs the critical hooks, performance and security rules (Effect Events, `postMessage` origin, parallel fetches, storage `try/catch`); the "Core refs" auto-load is gone; curated `export *` barrels stay allowed
+- `standards/react/refs/*.md` (7): Changed — trimmed to what tools cannot check; DOMPurify hardening
+- `standards/nextjs/SKILL.md`: Changed — v1.6.0 format; Server Actions are public endpoints, the proxy is not authorization, no user data in shared caches
+  - Fixed — patch floor is now 16.5.2 (or 15.5.31); Docker base `node:26-alpine`; `'use cache: remote'` survives redeploys from 16.5; App Router errors use `catchError` (16.3); `recommended-latest` hooks preset removed
+- `standards/nextjs/refs/rendering-and-caching.md`: Changed — the only revalidation table
+- `standards/nextjs/refs/*.md` (6 others): Changed — trimmed; Pages Router is a short stub; narrower route globs
+- `standards/nextjs/refs/architecture.md`, `data-fetching.md`, `i18n.md`, `server-actions.md`, `server-components.md`, `state-management.md`: Removed — merged
+- `standards/react/_INDEX.md`, `standards/nextjs/_INDEX.md`, `install.sh`: Changed — routes and file list
+
 ### [10] — Dart and Flutter rules shrink by 73% and stop teaching two bugs
 
 Agents writing Dart or Flutter now read about 7,150 tokens of rules instead of 26,900. The old rules taught two bugs: putting a secret key in `--dart-define`, and a token-refresh interceptor that freezes the app. Both are corrected. Error handling now uses a sealed `Result` type instead of the abandoned `dartz` package, project-specific house style is generalized, and the most common agent failure (deprecated APIs) gets a table with `dart fix` notes. On a new hidden-bug test the rewrite finds as many planted bugs as today's rules with a payload 62% smaller, and without the eight house-style complaints per review.
