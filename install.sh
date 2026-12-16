@@ -57,13 +57,8 @@ FILES=(
   standards/dart/refs/tooling.md
   standards/database/SKILL.md
   standards/database/_INDEX.md
-  standards/database/refs/postgresql-anti-patterns.md
-  standards/database/refs/postgresql-best-practices.md
-  standards/database/refs/postgresql-checklist.md
-  standards/database/refs/postgresql-implementation.md
-  standards/database/refs/redis-best-practices.md
-  standards/database/refs/redis-checklist.md
-  standards/database/refs/sql-gotchas.md
+  standards/database/refs/migrations.md
+  standards/database/refs/postgresql.md
   standards/flutter/SKILL.md
   standards/flutter/_INDEX.md
   standards/flutter/refs/architecture.md

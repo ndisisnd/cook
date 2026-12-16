@@ -4,7 +4,21 @@ All notable changes to this project are documented here, newest first.
 
 ---
 
-## 2026-12-16
+## 2026-12-17
+
+### [7] — Database rules shrink by 45%, with nine wrong facts fixed
+
+Agents working on PostgreSQL or Redis now read about 3,200 tokens of rules instead of 5,800. The real traps stay: unsafe ORM sync, locking migrations, connection-pooler state, and app roles that skip row-level security. Textbook and operations material is gone, and nine facts are corrected against the PostgreSQL docs. The Supabase hidden-bug test still finds all 12 planted bugs with a 35% smaller payload.
+
+Spec: v1.6.0-plan Phase 2.1 (workspace/update/v1.6.0-plan.md)
+
+- `standards/database/SKILL.md`: Changed — v1.6.0 format: Critical (migrations, connections and roles), Major (schema, queries and transactions, Redis and Valkey); targets PostgreSQL 15+ (current 19)
+- `standards/database/refs/migrations.md`: Added — safe live-table migrations and the expand-contract recipe
+- `standards/database/refs/postgresql.md`: Added — pooling detail, RLS outside Supabase (`security_invoker` views, `FORCE ROW LEVEL SECURITY`), hardening, SQL traps, PostgreSQL 17–19 features
+  - Fixed — `DETACH PARTITION` locks the parent (use `CONCURRENTLY`); a `lower()` index does not serve `ILIKE`; the real `UPDATE … FROM` trap is a self-join; GIN serves `@>`, not `->>`; Prisma `pgbouncer=true` scoped to PgBouncer < 1.21 and port 6543
+- `standards/database/refs/postgresql-*.md` (4), `redis-*.md` (2), `sql-gotchas.md`: Removed — merged into the files above
+- `standards/database/_INDEX.md`, `install.sh`: Changed — routes and file list
+- Follow-up: `FLAG-LIST.md` and `ARCHITECTURE.md` still list the old refs; refreshed in the v1.6.0 docs pass
 
 ### [6] — Supabase rules are half the size, with three wrong facts fixed and two security gaps closed
 
