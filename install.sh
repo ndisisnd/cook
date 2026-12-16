@@ -41,6 +41,9 @@ FILES=(
   scripts/cook_run.py
   scripts/cook_telemetry.py
   scripts/gen_install_files.py
+  standards/apple/SKILL.md
+  standards/apple/_INDEX.md
+  standards/apple/refs/tooling.md
   standards/css/SKILL.md
   standards/css/_INDEX.md
   standards/css/refs/accessibility.md
@@ -71,13 +74,13 @@ FILES=(
   standards/flutter/refs/testing.md
   standards/global/SKILL.md
   standards/global/_INDEX.md
+  standards/global/refs/ai.md
   standards/global/refs/api-design.md
   standards/global/refs/auth.md
   standards/global/refs/cicd.md
   standards/global/refs/crypto.md
   standards/global/refs/error-handling.md
   standards/global/refs/security.md
-  standards/global/refs/ai.md
   standards/graphql/SKILL.md
   standards/graphql/_INDEX.md
   standards/graphql/refs/schema-design.md
@@ -85,19 +88,14 @@ FILES=(
   standards/graphql/refs/tooling.md
   standards/ios/SKILL.md
   standards/ios/_INDEX.md
-  standards/ios/refs/app-lifecycle-and-navigation.md
   standards/ios/refs/background-and-notifications.md
   standards/ios/refs/distribution.md
-  standards/ios/refs/privacy-and-permissions.md
+  standards/ios/refs/navigation-and-ui.md
+  standards/ios/refs/privacy-and-accounts.md
   standards/ios/refs/testing.md
-  standards/ios/refs/ui-and-accessibility.md
   standards/macos/SKILL.md
   standards/macos/_INDEX.md
-  standards/macos/refs/architecture-and-state.md
   standards/macos/refs/distribution.md
-  standards/macos/refs/hig-conventions.md
-  standards/macos/refs/localization.md
-  standards/macos/refs/performance-accessibility.md
   standards/macos/refs/sandbox-and-tcc.md
   standards/macos/refs/windows-and-scenes.md
   standards/nextjs/SKILL.md

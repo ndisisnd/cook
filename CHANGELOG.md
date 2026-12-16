@@ -6,6 +6,23 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-17
 
+### [13] — A shared Apple library replaces duplicated iOS and macOS rules, and the Apple rules shrink by half
+
+Rules that apply to every Apple platform (Keychain, permissions, privacy manifest, signing, app lifecycle, Observation, localization, accessibility, Liquid Glass) used to be written twice, once for iOS and once for macOS. They now live once in a new `apple` library, which loads with either platform. The three libraries total about 12,500 tokens instead of 25,500. On a new hidden-bug test both today's rules and the rewrite find all 12 planted bugs in every run; the rewrite does it with a payload 38% smaller.
+
+Spec: v1.6.0-plan Phase 2.5 (workspace/update/v1.6.0-plan.md)
+
+- `standards/apple/SKILL.md`, `_INDEX.md`, `refs/tooling.md`: Added — shared Critical/Major rules for iOS and macOS; tooling holds the future release-settings and CI signing kit
+  - Fixed — `@State` is a macro in Xcode 27 (lazy, once per view lifetime; default value plus `init` assignment is a compile error)
+- `standards/ios/SKILL.md`, `refs/background-and-notifications.md`, `refs/distribution.md`, `refs/testing.md`: Changed — v1.6.0 format; iOS-only rules
+  - Fixed — from April 2027 uploads need the iOS 27 SDK and the minimum target rises to iOS 15 (no macOS SDK floor is listed); Flutter scene support is 3.41+, Expo turns it on in SDK 58
+- `standards/ios/refs/navigation-and-ui.md`, `privacy-and-accounts.md`: Added — merge the lifecycle, UI and iOS-only privacy refs
+- `standards/ios/refs/app-lifecycle-and-navigation.md`, `privacy-and-permissions.md`, `ui-and-accessibility.md`: Removed — merged
+- `standards/macos/SKILL.md`, `refs/sandbox-and-tcc.md`, `refs/distribution.md`, `refs/windows-and-scenes.md`: Changed — v1.6.0 format; undo merged into windows; Mac Dynamic Type stated plainly
+- `standards/macos/refs/architecture-and-state.md`, `hig-conventions.md`, `localization.md`, `performance-accessibility.md`: Removed — moved to `apple` or `windows-and-scenes`
+- `vocab/tag-vocabulary.json`: Changed — `ios` and `macos` also load `apple`; new `apple` tag for "Apple platforms"
+- `standards/ios/_INDEX.md`, `standards/macos/_INDEX.md`, `install.sh`: Changed — routes and file list
+
 ### [12] — Shared, TypeScript and Node.js rules shrink by 51%, and the shared security floor grows
 
 Every code task loads the shared rules, so this cut reaches every agent. The shared, TypeScript and Node.js libraries drop from about 22,400 tokens to 10,900. The always-loaded file now holds the security rules agents most often break: log injection, output encoding, SSRF and open redirects, safe randomness and certificate checks. A new short file covers apps that call AI models, and it loads only when the task mentions them. On a new hidden-bug test for a Node.js API the rewrite finds all 12 planted bugs in both runs, with a payload a third smaller.

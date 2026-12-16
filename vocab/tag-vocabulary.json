@@ -44,11 +44,11 @@
       "aliases": ["Sendable", "MainActor", "actor isolation", "Swift concurrency", "async let", "TaskGroup", "structured concurrency", "Task.detached", "AsyncStream", "AsyncSequence", "guard let", "force unwrap", "opaque type", "existential", "typed throws", "Codable", "CodingKeys", "weak self", "unowned", "retain cycle", "ARC", "SwiftLint", "SwiftFormat", "swift-format", "Swift Testing", "#expect", "#require", "XCTest", "xcodebuild", "SPM", "Package.swift", "Package.resolved", "os.Logger", "OSLog", "Unmanaged", "takeRetainedValue", "CoreFoundation", "actor", "data race", "strict concurrency", "Swift 6 migration", "property wrapper", "result builder", "MetricKit", "KVO", "deinit", "OSSignposter", "UnsafePointer", "weak reference", "weak var", "CheckedContinuation", "withCheckedContinuation", "Xcode Instruments"]
     },
     "macos": {
-      "routes_to": ["domain:macos"],
+      "routes_to": ["domain:macos", "domain:apple"],
       "aliases": ["AppKit", "NSWindow", "NSView", "NSPanel", "NSStatusItem", "MenuBarExtra", "menu bar app", "Settings scene", "NSHostingView", "NSViewRepresentable", "App Sandbox", "security-scoped bookmark", "TCC", "notarization", "notarytool", "codesign", "hardened runtime", "Gatekeeper", "Developer ID", "Mac App Store", "appcast", "XPC", "SMAppService", "launch agent", "login item", "App Nap", "FSEvents", "NSUndoManager", "openWindow", "universal binary", "dmg", ".pkg", "stapler", "Sparkle framework"]
     },
     "ios": {
-      "routes_to": ["domain:ios"],
+      "routes_to": ["domain:ios", "domain:apple"],
       "aliases": ["iPadOS", "iPhone", "iPad", "iPhone Duo", "UIKit", "UIApplication", "UIApplicationDelegateAdaptor", "UIScene", "UISceneDelegate", "SceneDelegate", "UIWindowScene", "UIViewController", "UIHostingController", "UIViewRepresentable", "scenePhase", "presentationDetents", "size class", "horizontalSizeClass", "universal link", "universal links", "apple-app-site-association", "BGTaskScheduler", "BGAppRefreshTask", "BGProcessingTask", "BGContinuedProcessingTask", "APNs", "UNUserNotificationCenter", "Notification Service Extension", "Live Activity", "Live Activities", "ActivityKit", "WidgetKit", "App Tracking Transparency", "ATTrackingManager", "IDFA", "Sign in with Apple", "ASWebAuthenticationSession", "provisioning profile", "mobileprovision", "ITMS-90870", "UILaunchScreen", "UIRequiresFullScreen", "UIDesignRequiresCompatibility", "XCUITest", "XCUIApplication", "performAccessibilityAudit", "PhotosPicker", "sensoryFeedback", "ReservedRegion"]
     },
     "apple-shared": {
@@ -58,6 +58,11 @@
     "ai": {
       "routes_to": ["concern:ai"],
       "aliases": ["llm", "large language model", "prompt injection", "system prompt", "tool calling", "function calling", "mcp server", "model context protocol", "rag", "retrieval augmented", "vector store", "embeddings", "ai agent", "agentic", "chatbot", "openai", "anthropic", "ai sdk"]
+    },
+    "apple": {
+      "routes_to": ["domain:apple"],
+      "match_name": false,
+      "aliases": ["Apple platforms", "Apple platform"]
     },
     "css": {
       "routes_to": ["domain:css"],
