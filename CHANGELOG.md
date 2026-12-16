@@ -6,6 +6,21 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-17
 
+### [8] — Swift rules shrink by 55%, and three rules that never loaded now do
+
+Agents writing Swift now read about 4,800 tokens of rules instead of 10,700. The first Critical rule is that `@unchecked Sendable` needs a lock and a comment. Rules on cancellation, blocking work and retain cycles moved into the main file, because the files they lived in never loaded automatically. Eight facts are corrected. On a new hidden-bug test, the rewrite finds as many planted bugs as today's rules (11.5 of 12 on average, against 11) with fewer false alarms.
+
+Spec: v1.6.0-plan Phase 2.5 (workspace/update/v1.6.0-plan.md)
+
+- `standards/swift/SKILL.md`: Changed — v1.6.0 format: Tools first, Critical (`@unchecked Sendable` first), Major; absorbs the kept rules of three deleted refs
+- `standards/swift/refs/tooling.md`: Changed — now the tool kit description: `.swiftlint.yml` with custom rules (`@unchecked Sendable`, `print`, `os_unfair_lock`), per-group warnings-as-errors via `.treatWarning` (SE-0480, tools 6.2) and `SWIFT_WARNINGS_AS_ERRORS_GROUPS`, Thread Sanitizer, Outskirts
+  - Fixed — Periphery is archived (fork: Outskirts); `trailing_comma` is on by default; `unused_import` is an analyzer rule
+- `standards/swift/refs/concurrency.md`, `interop.md`, `testing.md`: Changed — trimmed to depth the main file lacks
+  - Fixed — `InferIsolatedConformances` is implied by MainActor-default isolation; exit tests do not run on iOS, tvOS, watchOS or visionOS
+- `standards/swift/refs/language-conventions.md`, `memory-management.md`, `performance.md`: Removed — kept rules moved into `SKILL.md`
+- `standards/swift/_INDEX.md`, `install.sh`: Changed — routes and file list
+- Follow-up: FLAG-LIST.md and ARCHITECTURE.md refreshed in the v1.6.0 docs pass
+
 ### [7] — Database rules shrink by 45%, with nine wrong facts fixed
 
 Agents working on PostgreSQL or Redis now read about 3,200 tokens of rules instead of 5,800. The real traps stay: unsafe ORM sync, locking migrations, connection-pooler state, and app roles that skip row-level security. Textbook and operations material is gone, and nine facts are corrected against the PostgreSQL docs. The Supabase hidden-bug test still finds all 12 planted bugs with a 35% smaller payload.

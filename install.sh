@@ -151,9 +151,6 @@ FILES=(
   standards/swift/_INDEX.md
   standards/swift/refs/concurrency.md
   standards/swift/refs/interop.md
-  standards/swift/refs/language-conventions.md
-  standards/swift/refs/memory-management.md
-  standards/swift/refs/performance.md
   standards/swift/refs/testing.md
   standards/swift/refs/tooling.md
   standards/typescript/SKILL.md
