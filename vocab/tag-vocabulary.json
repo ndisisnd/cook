@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "_note": "Canonical routing surface for cook. raw_signal -> canonical tag -> routes_to. Seeded from every standards/*/_INDEX.md keyword column (the global shelf routes here, not via a keyword table), then extended with gap-closing synonyms. Within-domain ref selection still uses the domain _INDEX.md tables; this file drives top-level routing only. Verify parity with verify/done/check-vocab-parity.py, which skips any unrouted shelf and an allowlist of intentionally-generic tokens. The routes_to targets double as the public --flag namespace for /cook invocations: concern:<name> -> --<name> (loads one global ref), domain:<name> -> --<name> (loads full domain shelf) or --<name>:<ref> (loads single domain ref), shelf:global -> --global (loads full global shelf). Aliases match prose, extensions, frameworks and whole path segments (never part of a file name). A tag with match_name false does not match on its own name. Renaming or deleting a routes_to target is a breaking CLI change. The apple-shared tag holds vocabulary valid on both Apple platforms (SwiftUI, SwiftData, Keychain, ...); it lists domain:ios and domain:macos, and cook_cache.py classify narrows it to the platform the project declares, or routes nothing and sets platform_ambiguous.",
+  "_note": "Since v1.6.0 the architecture, data-model, performance and debug tags route nowhere: their rules live in the always-loaded global/SKILL.md, and the aliases stay for index parity. Canonical routing surface for cook. raw_signal -> canonical tag -> routes_to. Seeded from every standards/*/_INDEX.md keyword column (the global shelf routes here, not via a keyword table), then extended with gap-closing synonyms. Within-domain ref selection still uses the domain _INDEX.md tables; this file drives top-level routing only. Verify parity with verify/done/check-vocab-parity.py, which skips any unrouted shelf and an allowlist of intentionally-generic tokens. The routes_to targets double as the public --flag namespace for /cook invocations: concern:<name> -> --<name> (loads one global ref), domain:<name> -> --<name> (loads full domain shelf) or --<name>:<ref> (loads single domain ref), shelf:global -> --global (loads full global shelf). Aliases match prose, extensions, frameworks and whole path segments (never part of a file name). A tag with match_name false does not match on its own name. Renaming or deleting a routes_to target is a breaking CLI change. The apple-shared tag holds vocabulary valid on both Apple platforms (SwiftUI, SwiftData, Keychain, ...); it lists domain:ios and domain:macos, and cook_cache.py classify narrows it to the platform the project declares, or routes nothing and sets platform_ambiguous. The ios and macos tags also route to domain:apple (the shared Apple shelf), so every iOS or macOS task co-loads it.",
   "tags": {
     "react": {
       "routes_to": ["domain:react"],
@@ -12,7 +12,7 @@
     },
     "flutter": {
       "routes_to": ["domain:flutter"],
-      "aliases": ["StatelessWidget", "StatefulWidget", "SizedBox", "ListView", "Bloc", "Cubit", "Riverpod", "GetX", "Obx", "AsyncValue", "ref.watch", "GoRouter", "AutoRoute", "GetPage", "Navigator", "dartz", "Dio", "Retrofit", "RestClient", "GetIt", "injectable", "ThemeData", "ColorScheme", "AppColors", "tr()", "easy_localization", "FCM", "FirebaseMessaging", "secure_storage", "jailbreak", "Isolate", "ReceivePort", "patrol", "blocTest", "WidgetKeys", "testWidgets"]
+      "aliases": ["StatelessWidget", "StatefulWidget", "SizedBox", "ListView", "Bloc", "Cubit", "Riverpod", "GetX", "Obx", "AsyncValue", "ref.watch", "GoRouter", "AutoRoute", "GetPage", "Navigator", "Dio", "Retrofit", "RestClient", "GetIt", "injectable", "ThemeData", "ColorScheme", "AppColors", "tr()", "easy_localization", "FCM", "FirebaseMessaging", "secure_storage", "jailbreak", "patrol", "blocTest", "testWidgets"]
     },
     "database": {
       "routes_to": ["domain:database"],
@@ -55,16 +55,20 @@
       "routes_to": ["domain:ios", "domain:macos"],
       "aliases": ["SwiftUI", "WindowGroup", "DocumentGroup", "entitlement", "entitlements", "Liquid Glass", "SwiftData", "Core Data", "NSManagedObjectContext", "GRDB", "String Catalog", "VoiceOver", "App Intents", "@Observable", "@Bindable", "NavigationStack", "TCA", "FormatStyle", "Keychain", "SF Symbols", "Dynamic Type", "Transferable", "ObservableObject", "pasteboard", "PrivacyInfo.xcprivacy", "privacy manifest", "App Store Connect", "TestFlight", "glassEffect", "AppIntent"]
     },
+    "ai": {
+      "routes_to": ["concern:ai"],
+      "aliases": ["llm", "large language model", "prompt injection", "system prompt", "tool calling", "function calling", "mcp server", "model context protocol", "rag", "retrieval augmented", "vector store", "embeddings", "ai agent", "agentic", "chatbot", "openai", "anthropic", "ai sdk"]
+    },
     "css": {
       "routes_to": ["domain:css"],
       "aliases": ["css", "stylesheet", "scss", "sass", "postcss", "pcss", "specificity", "cascade layer", "@layer", ":where", ":is", "@scope", "css modules", "BEM", "ITCSS", "flexbox", "subgrid", "container query", "@container", "media query", "logical property", "aspect-ratio", "css variable", "color-scheme", "light-dark", "oklch", "color-mix", "@property", "z-index", "stacking context", "keyframes", "will-change", "content-visibility", "critical css", "font-display", "focus-visible", "prefers-reduced-motion", "forced-colors", "sr-only", "tailwind", "tailwindcss", "@apply", "@theme", "utility-first", "tailwind-merge", "clsx", "cva", "class-variance-authority", "stylelint", "autoprefixer", "lightningcss", "@use", "@forward", "browserslist", "box-sizing", "!important", "compositor", "reflow", "repaint", "a11y", "css injection", "third-party css", "@supports", "css baseline", "@import", "sanitize styles", ".less", "css grid", "grid layout", "grid-template", "display: grid", "row-gap", "column-gap", "clamp()", "css animation", "css transition", "transition-duration", "transition-property", "css nesting", "color contrast", "contrast ratio", "tailwind.config", "tailwind.config.ts", "tailwind.config.js"]
     },
     "data-model": {
-      "routes_to": ["concern:architecture"],
+      "routes_to": [],
       "aliases": ["dto", "data model", "data structure"]
     },
     "architecture": {
-      "routes_to": ["concern:architecture"],
+      "routes_to": [],
       "aliases": ["architecture", "lift state", "business logic", "logic leak", "monolith", "god class", "refactor", "state management", "shared state", "global state", "layered architecture", "data layer", "service layer", "domain layer", "project structure", "folder structure", "code structure", "code duplication", "duplicate code", "domain model", "domain logic", "feature folder", "feature module"]
     },
     "api-design": {
@@ -88,11 +92,11 @@
       "aliases": ["security", "owasp", "sanitize", "xss", "sql injection", "dangerouslySetInnerHTML", "localStorage", "cors", "ssrf", "pii", "CSP", "key leak", "leaked key", "public env", "client-public env", "client bundle secret", "public-prefixed env", "bearer token misuse", "hardcoded secret", "client secret", "secret management", "input validation", "validate input", "request validation", "schema validation", "validate user input", "multi-tenant", "tenant isolation"]
     },
     "performance": {
-      "routes_to": ["concern:performance"],
+      "routes_to": [],
       "aliases": ["performance", "n+1", "re-render", "virtualize", "waterfall", "parallel fetch", "latency", "throughput", "bottleneck", "slow query", "slow page", "slow render", "slow endpoint", "React.memo", "memoize", "memoization", "cache hit", "cache miss", "cache invalidation", "profiling", "profiler", "lazy load", "lazy loading", "lazy-load"]
     },
     "debug": {
-      "routes_to": ["concern:debug"],
+      "routes_to": [],
       "aliases": ["debug", "crash", "stack trace", "reproduce", "repro", "bug report", "regression"]
     },
     "cicd": {

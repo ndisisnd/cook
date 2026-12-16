@@ -72,14 +72,12 @@ FILES=(
   standards/global/SKILL.md
   standards/global/_INDEX.md
   standards/global/refs/api-design.md
-  standards/global/refs/architecture.md
   standards/global/refs/auth.md
   standards/global/refs/cicd.md
   standards/global/refs/crypto.md
-  standards/global/refs/debug.md
   standards/global/refs/error-handling.md
-  standards/global/refs/performance.md
   standards/global/refs/security.md
+  standards/global/refs/ai.md
   standards/graphql/SKILL.md
   standards/graphql/_INDEX.md
   standards/graphql/refs/schema-design.md
@@ -113,9 +111,7 @@ FILES=(
   standards/nextjs/refs/tooling.md
   standards/nodejs/SKILL.md
   standards/nodejs/_INDEX.md
-  standards/nodejs/refs/async-errors.md
   standards/nodejs/refs/runtime-safety.md
-  standards/nodejs/refs/testing.md
   standards/nodejs/refs/tooling.md
   standards/react/SKILL.md
   standards/react/_INDEX.md

@@ -6,6 +6,23 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-17
 
+### [12] — Shared, TypeScript and Node.js rules shrink by 51%, and the shared security floor grows
+
+Every code task loads the shared rules, so this cut reaches every agent. The shared, TypeScript and Node.js libraries drop from about 22,400 tokens to 10,900. The always-loaded file now holds the security rules agents most often break: log injection, output encoding, SSRF and open redirects, safe randomness and certificate checks. A new short file covers apps that call AI models, and it loads only when the task mentions them. On a new hidden-bug test for a Node.js API the rewrite finds all 12 planted bugs in both runs, with a payload a third smaller.
+
+Spec: v1.6.0-plan Phase 2.2 (workspace/update/v1.6.0-plan.md)
+
+- `standards/global/SKILL.md`: Changed — v1.6.0 format; absorbs log injection, output encoding, SSRF and open redirect, the wider injection rule, CSPRNG, certificate verification, root-cause fixing and N+1
+  - Fixed — return the same 404 for "missing" and "not yours" (a 403 leaks existence)
+- `standards/global/refs/api-design.md`, `auth.md`, `crypto.md`, `security.md`, `cicd.md`, `error-handling.md`: Changed — trimmed; one home for the status-code table; audit logging (OWASP A09); OpenAPI 3.1+; `actions/setup-node@v7`
+- `standards/global/refs/ai.md`: Added — rules for apps that call AI models (loads on the new `ai` tag)
+- `standards/global/refs/architecture.md`, `debug.md`, `performance.md`: Removed — kept rules moved into `global/SKILL.md`
+- `standards/typescript/SKILL.md`, `refs/security.md`, `refs/testing.md`, `refs/tooling.md`: Changed — v1.6.0 format; TS 7.0 stable with no API, 7.1 RC; Zod 4 `z.treeifyError`; `RegExp.escape`
+- `standards/nodejs/SKILL.md`, `refs/runtime-safety.md`, `refs/tooling.md`: Changed — v1.6.0 format; Node 26 permission model and removals; shutdown ref now routes for server files
+- `standards/nodejs/refs/async-errors.md`, `testing.md`: Removed — merged
+- `vocab/tag-vocabulary.json`: Changed — new `ai` tag; `architecture`, `data-model`, `performance` and `debug` route nowhere (their refs are gone); `dartz`, `Isolate`, `ReceivePort` and `WidgetKeys` no longer load Flutter on pure Dart
+- `standards/{global,typescript,nodejs}/_INDEX.md`, `install.sh`: Changed — routes and file list
+
 ### [11] — React and Next.js rules shrink by 51%, and Next.js facts move to 16.5
 
 Agents writing React or Next.js now read about 11,200 tokens of rules instead of 23,000. A plain React task now loads one file of about 1,700 tokens instead of four files of about 5,000. The Next.js shelf collapses from 14 files to 8, with one home each for caching, Server Actions, the proxy and the security patch floor. On the hidden-bug test both still find all 12 planted bugs in every run, with payloads 33–47% smaller.

@@ -13,6 +13,6 @@
 Core refs (auto mode): global/error-handling
 
 > Load matched skills: `<SKILLS>/typescript/SKILL.md`.
-> Load `<SKILLS>/typescript/refs/tooling.md` for tsconfig, ESLint, Vitest/Jest config, build tools, or CI.
+> Load `<SKILLS>/typescript/refs/tooling.md` for tsconfig, ESLint, the TypeScript 7 alias, Vitest config, build tools, or CI.
 > Load `<SKILLS>/typescript/refs/testing.md` for writing, debugging, or reviewing tests.
-> Load `<SKILLS>/typescript/refs/security.md` for input validation, JWT/auth, secrets, or RBAC.
+> Load `<SKILLS>/typescript/refs/security.md` for Zod validation, query-string parsing, role lookups, or regexes built from input.
