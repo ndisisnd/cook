@@ -1,0 +1,12 @@
+# cook python stack 0.1.0. Installed by copy; this project owns its copy.
+id: fastapi-max-body-size
+language: python
+severity: error
+message: 'Request bodies have no size limit by default. Pass FastAPI(max_body_size=1_048_576) or a value from settings; raise it only on upload routes.'
+rule:
+  kind: call
+  has: { field: function, regex: '^(fastapi\.)?FastAPI$' }
+  not:
+    has:
+      field: arguments
+      has: { kind: keyword_argument, has: { field: name, regex: ^max_body_size$ } }

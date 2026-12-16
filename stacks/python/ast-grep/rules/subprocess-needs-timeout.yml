@@ -1,0 +1,12 @@
+# cook python stack 0.1.0. Installed by copy; this project owns its copy.
+id: subprocess-needs-timeout
+language: python
+severity: error
+message: 'A subprocess without timeout= can hang forever. Pass timeout=<seconds> (and check=True).'
+rule:
+  kind: call
+  has: { field: function, regex: '^subprocess\.(run|call|check_call|check_output)$' }
+  not:
+    has:
+      field: arguments
+      has: { kind: keyword_argument, has: { field: name, regex: ^timeout$ } }

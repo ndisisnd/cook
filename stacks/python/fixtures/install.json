@@ -1,0 +1,6 @@
+[
+  { "name": "fastapi below the security floor", "dependency": "fastapi==0.163.1", "step": "lock", "expect": "fastapi>=0.166" },
+  { "name": "pyjwt below the security floor", "dependency": "pyjwt<2.15", "step": "lock", "expect": "pyjwt>=2.15" },
+  { "name": "python-jose is never installable", "dependency": "python-jose", "step": "lock", "expect": "python-jose<0" },
+  { "name": "stale lockfile fails install", "dependency": "rich", "step": "install", "expect": "lockfile" }
+]

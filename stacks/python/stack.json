@@ -1,0 +1,56 @@
+{
+  "name": "python",
+  "version": "0.1.0",
+  "language": "python",
+  "last_reviewed": "2026-12-17",
+  "targets": {
+    "python": "3.15 (floor 3.14)",
+    "uv": ">=0.13",
+    "linter": "ruff 0.17.x + ast-grep 0.51.x",
+    "typechecker": "ty 1.x",
+    "pytest": "9.x + anyio plugin + pytest-socket",
+    "fastapi": "0.166+",
+    "anthropic": "2.x",
+    "polars": "2.x",
+    "pandas": "3.x"
+  },
+  "files": [
+    { "from": "pyproject.toml", "to": "pyproject.toml" },
+    { "from": "conftest.py", "to": "tests/conftest.py" },
+    { "from": "sgconfig.yml", "to": "sgconfig.yml" },
+    { "from": "ast-grep/rules/anthropic-forced-tool-choice.yml", "to": ".ast-grep/rules/anthropic-forced-tool-choice.yml" },
+    { "from": "ast-grep/rules/commit-after-yield.yml", "to": ".ast-grep/rules/commit-after-yield.yml" },
+    { "from": "ast-grep/rules/cors-wildcard-credentials.yml", "to": ".ast-grep/rules/cors-wildcard-credentials.yml" },
+    { "from": "ast-grep/rules/fastapi-debug-true.yml", "to": ".ast-grep/rules/fastapi-debug-true.yml" },
+    { "from": "ast-grep/rules/fastapi-max-body-size.yml", "to": ".ast-grep/rules/fastapi-max-body-size.yml" },
+    { "from": "ast-grep/rules/jwt-decode-unverified.yml", "to": ".ast-grep/rules/jwt-decode-unverified.yml" },
+    { "from": "ast-grep/rules/no-asyncio-run-in-tests.yml", "to": ".ast-grep/rules/no-asyncio-run-in-tests.yml" },
+    { "from": "ast-grep/rules/no-file-suppression.yml", "to": ".ast-grep/rules/no-file-suppression.yml" },
+    { "from": "ast-grep/rules/script-needs-inline-metadata.yml", "to": ".ast-grep/rules/script-needs-inline-metadata.yml" },
+    { "from": "ast-grep/rules/subprocess-needs-timeout.yml", "to": ".ast-grep/rules/subprocess-needs-timeout.yml" },
+    { "from": "ast-grep/rules/suppression-needs-reason.yml", "to": ".ast-grep/rules/suppression-needs-reason.yml" },
+    { "from": "ast-grep/rules/testclient-needs-with.yml", "to": ".ast-grep/rules/testclient-needs-with.yml" },
+    { "from": "SKILL.md", "to": ".claude/skills/cook-python/SKILL.md" },
+    { "from": "refs/api.md", "to": ".claude/skills/cook-python/refs/api.md" },
+    { "from": "refs/data.md", "to": ".claude/skills/cook-python/refs/data.md" },
+    { "from": "refs/ai.md", "to": ".claude/skills/cook-python/refs/ai.md" }
+  ],
+  "testFiles": ["tests/**/test_*.py"],
+  "protectedFiles": [
+    "pyproject.toml", "uv.lock", ".python-version", "conftest.py", "tests/conftest.py",
+    "ruff.toml", ".ruff.toml", "ty.toml", "uv.toml",
+    "pytest.ini", "pytest.toml", ".pytest.toml", "tox.ini", "setup.cfg", ".coveragerc",
+    "sgconfig.yml", ".ast-grep/**"
+  ],
+  "gitignore": [".venv/", "__pycache__/", ".pytest_cache/", ".ruff_cache/", ".coverage", "htmlcov/", ".env", "pylock.toml"],
+  "commands": {
+    "install": "uv sync --locked",
+    "typecheck": "uv run ty check",
+    "lint": "uv run ruff check . && uv run ruff format --check . && uv run ast-grep scan",
+    "lintFile": "uv run ruff check {file} && uv run ruff format --check {file} && uv run ast-grep scan {file}",
+    "test": "uv run pytest",
+    "coverage": "uv run pytest --cov",
+    "testByTag": "uv run pytest {file} -m \"criterion(id='{tag}')\"",
+    "audit": "uv export --format pylock.toml --no-dev --no-emit-project -o pylock.toml && uvx pip-audit@2.10.1 --locked ."
+  }
+}

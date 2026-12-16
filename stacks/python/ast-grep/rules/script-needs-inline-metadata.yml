@@ -1,0 +1,10 @@
+# cook python stack 0.1.0. Installed by copy; this project owns its copy.
+id: script-needs-inline-metadata
+language: python
+severity: error
+message: 'Scripts start with a PEP 723 block: "# /// script", requires-python, dependencies (even if empty), then "# ///". Add with: uv add --script <file> <pkg>.'
+files: ["scripts/**/*.py"]
+rule:
+  kind: module
+  not:
+    has: { kind: comment, regex: '^# /// script$' }

@@ -1,0 +1,8 @@
+# cook python stack 0.1.0. Installed by copy; this project owns its copy.
+id: no-file-suppression
+language: python
+severity: error
+message: 'Never turn a rule off for a whole file or block. Suppress one line with its code and a reason: "# noqa: S603  # reason".'
+rule:
+  kind: comment
+  regex: '^#\s*(ruff:\s*(noqa|disable)|flake8:\s*noqa|ty:\s*ignore-file|pyright:|mypy:)'

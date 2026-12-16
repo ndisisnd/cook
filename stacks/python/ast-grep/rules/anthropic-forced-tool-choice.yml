@@ -1,0 +1,17 @@
+# cook python stack 0.1.0. Installed by copy; this project owns its copy.
+id: anthropic-forced-tool-choice
+language: python
+severity: error
+message: 'Forced tool_choice ("any" or "tool") returns a 400 on current Claude models. For JSON use client.messages.parse(output_format=Model); otherwise tool_choice={"type": "auto"}, strict tools and a prompt that names the tool.'
+rule:
+  kind: keyword_argument
+  all:
+    - has: { field: name, regex: ^tool_choice$ }
+    - has:
+        field: value
+        kind: dictionary
+        has:
+          kind: pair
+          all:
+            - has: { field: key, regex: '^["'']type["'']$' }
+            - has: { field: value, regex: '^["''](any|tool)["'']$' }

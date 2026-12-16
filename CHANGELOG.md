@@ -6,6 +6,17 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-17
 
+### [18] — First Python stack (0.1.0): tools enforce the Python rules, with proof
+
+Python projects get a tool-enforced setup for scripts, data work, web APIs and AI calls. Ruff, the ty type checker, ast-grep and pytest catch every one of 55 planted mistakes in the bad samples; without the stack's settings, 37 of them would pass silently. Install guards refuse unsafe library versions and the abandoned `python-jose`. The written rules shrink to about 780 tokens loaded on every task. It cannot be used from Heph until Heph understands Python stacks (new manifest fields, listed in the report).
+
+Spec: v1.3.0-plan Phase 3a; v1.6.0-plan Phase 3 (workspace/update/)
+
+- `stacks/python/stack.json`: Added — manifest with `language: "python"`, `commands.install` (`uv sync --locked`), `audit`, `testByTag`, `protectedFiles`, `gitignore`
+- `stacks/python/pyproject.toml`, `conftest.py`, `sgconfig.yml`, `ast-grep/rules/*.yml` (12): Added — Ruff banned-API list with "use instead" messages, ty all-errors, pytest 9 strict native config, coverage 80%, uv cooldown and security-floor constraints
+- `stacks/python/SKILL.md`, `refs/api.md`, `refs/data.md`, `refs/ai.md`, `MIGRATION.md`: Added — only the rules no tool checks; AI facts checked against current Claude API docs
+- `stacks/python/fixtures/`, `test.mjs`: Added — one good project, 60 bad samples, 4 refused installs; all pass
+
 ### [17] — Tool kits for Swift, Apple and database migrations, with proof they work
 
 Three rule libraries now come with a ready-to-copy tool setup and a small sample that proves each check fires. SwiftLint catches unsafe Swift and outdated SwiftUI; a release-check script blocks Mac builds that ship debugging access or switch off hardened runtime; Squawk blocks database migrations that would lock a busy table. Seven written rules moved into these tools. Building the kits also exposed one wrong fact: `now()` as a column default does not rewrite the table. The Dart/Flutter kit is written but unproven, because the Dart SDK is not installed here, so its rules stay as prose.

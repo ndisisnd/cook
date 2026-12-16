@@ -1,0 +1,107 @@
+# cook python stack 0.1.0. Installed by copy; this project owns its copy.
+# Change dependencies with `uv add` / `uv remove`, never by hand. Do not loosen the tool config below.
+[project]
+name = "app"
+version = "0.1.0"
+# Floor, not target. ty and Ruff read it to choose syntax and rules. Raise to ">=3.15" once every deploy target runs 3.15.
+requires-python = ">=3.14"
+dependencies = []
+
+[dependency-groups]
+# uv installs "dev" by default. Deploy with `uv sync --locked --no-dev`.
+# Ranges, not exact pins: the 7-day cooldown below blocks brand-new releases; uv.lock holds the exact versions.
+dev = [
+  "ruff>=0.17,<0.18",           # minors change default rules: upgrade on purpose
+  "ty>=1.2,<2",                 # minors may add errors
+  "pytest>=9.2,<10",            # native [tool.pytest] table and `strict`
+  "pytest-cov>=7.1,<8",
+  "pytest-socket>=0.8,<0.9",    # no network in tests
+  "anyio>=4.16,<5",             # its pytest plugin runs async tests
+  "ast-grep-cli>=0.51.2,<0.52", # pre-1.0: stay on one minor; 0.51.2+ fails empty rule tests
+]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+required-version = ">=0.13"
+exclude-newer = "7 days"        # supply-chain cooldown
+# Security floors. They apply only when the project depends on the library.
+constraint-dependencies = [
+  "fastapi>=0.166",             # DoS fix 0.163.2, max_body_size 0.164, lifespan dependencies 0.166
+  "starlette>=1.6",
+  "pydantic>=2.14.2",           # extra="forbid" bypass
+  "pydantic-settings>=2.14.2",
+  "python-multipart>=0.0.31",
+  "h11>=0.16",                  # request smuggling
+  "sqlalchemy>=2.0.59,!=2.1.0,!=2.1.1,!=2.1.2,!=2.1.3,!=2.1.4,!=2.1.5,!=2.1.6,!=2.1.7,!=2.1.8,!=2.1.9", # SQL injection fix: 2.0.59 or 2.1.10
+  "pyjwt>=2.15",
+  "httpx2>=2.18",
+  "python-jose<0",              # unfixed critical advisory: never installable
+]
+
+# ---------------- Ruff ----------------
+[tool.ruff.lint]
+# extend-select, never select: select drops Ruff's ~400 default rules.
+extend-select = [
+  "ANN", "ASYNC", "B", "BLE", "C4", "DTZ", "FAST", "FURB", "G", "I", "LOG", "N", "NPY",
+  "PD", "PERF", "PGH", "PIE", "PL", "PT", "PTH", "RET", "RUF", "S", "SIM", "T20", "TID251", "TRY", "UP",
+]
+ignore = [
+  "PLR2004",  # magic-value comparison: noisy
+  "TRY003",   # long exception messages: clear errors win
+  "PD010", "PD013", "PD015",  # pandas style opinions
+]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"asyncio.gather".msg = "Use `async with asyncio.TaskGroup() as tg:` and tg.create_task(...). gather leaves sibling tasks running when one fails."
+"tiktoken".msg = "Wrong tokenizer for Claude. Use client.messages.count_tokens(...)."
+"respx".msg = "respx cannot see httpx2 (the Anthropic SDK's HTTP layer), so the test can reach the live API. Inject a fake client or replay vcrpy>=8.2 cassettes."
+"pytest_httpx".msg = "pytest-httpx cannot see httpx2 (the Anthropic SDK's HTTP layer), so the test can reach the live API. Inject a fake client or replay vcrpy>=8.2 cassettes."
+"jose".msg = "python-jose has an unfixed critical advisory. Use PyJWT: jwt.decode(token, key, algorithms=[...], audience=..., issuer=...)."
+"passlib".msg = "Hash with pwdlib: PasswordHash.recommended() (Argon2id)."
+"pickle".msg = "Unsafe on untrusted data. Use JSON or a Pydantic model."
+"__future__.annotations".msg = "Not needed on Python 3.14+ (PEP 649/749) and it breaks runtime annotation readers. Delete the import."
+"pytest_asyncio".msg = "Async tests run on AnyIO (anyio_mode = auto). Write plain `async def test_...`; remove pytest-asyncio."
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "ANN", "PLR2004", "S105", "S106"]  # assert is the API; fake secrets are fine
+"scripts/**" = ["T201"]                                  # scripts print their real output
+
+# ---------------- ty ----------------
+[tool.ty.src]
+include = ["src", "tests"]      # scripts/ hold PEP 723 scripts with their own dependencies
+
+[tool.ty.rules]
+all = "error"                   # ty has no strict preset; this is strict
+division-by-zero = "ignore"     # off upstream: false alarms
+
+[tool.ty.analysis]
+strict-generic-narrowing = true
+
+[[tool.ty.overrides]]
+include = ["tests/**"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+# ---------------- pytest ----------------
+[tool.pytest]                   # pytest 9 native table; never add [tool.pytest.ini_options]
+minversion = "9.2"
+strict = true                   # unknown marks, config keys and xfail passes fail
+testpaths = ["tests"]           # evals/ stay out of unit runs
+addopts = ["--import-mode=importlib", "-ra", "--disable-socket", "--allow-unix-socket"]
+filterwarnings = ["error"]      # add narrow `ignore:` lines, each with a reason
+anyio_mode = "auto"             # async tests are plain `async def`
+markers = ["criterion(id): links a test to an acceptance criterion, e.g. criterion(id=\"AUTH-1.1\")"]
+
+# ---------------- coverage ----------------
+[tool.coverage.run]
+branch = true
+source = ["src"]
+
+[tool.coverage.report]
+fail_under = 80                 # one combined statements + branches figure
+show_missing = true
+skip_covered = true
+exclude_also = ["if __name__ == .__main__.:"]

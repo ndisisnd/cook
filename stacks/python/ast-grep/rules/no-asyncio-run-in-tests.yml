@@ -1,0 +1,8 @@
+# cook python stack 0.1.0. Installed by copy; this project owns its copy.
+id: no-asyncio-run-in-tests
+language: python
+severity: error
+message: 'Tests run async code through AnyIO (anyio_mode = "auto"). Write "async def test_...", and await inside it.'
+files: ["tests/**/*.py"]
+rule:
+  pattern: asyncio.run($$$)

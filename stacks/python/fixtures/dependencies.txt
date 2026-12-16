@@ -1,0 +1,10 @@
+fastapi
+httpx2
+pydantic-settings
+pyjwt
+sqlalchemy[asyncio]
+anthropic
+polars
+pandas
+numpy
+duckdb
