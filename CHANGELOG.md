@@ -6,6 +6,19 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-17
 
+### [15] — Web stack 0.2.0: tools now enforce accessibility, test hygiene and suppression rules
+
+Web projects that use cook's stack now get 19 more checks from tools instead of from written rules: accessibility basics, Testing Library and Vitest habits, decorators, and how lint warnings may be silenced. The stack's written rules drop from 25 to 17 and about a third of their size. Curated `export *` index files are now allowed, and the test sample no longer breaks the stack's own rule against stubbing `fetch`.
+
+Spec: v1.6.0-plan Phase 3 (workspace/update/v1.6.0-plan.md)
+
+- `stacks/web/eslint.config.js`: Changed — testing-library 7.16.3, `eslint-plugin-jsx-a11y-x` 0.2.1, `@vitest/eslint-plugin`, eslint-comments; unused disables and inline configs are errors; next-line disables with a reason only; `no-unsafe-type-assertion` off in tests; seven selector bans including decorators; `export *` allowed in `index.ts` barrels only
+- `stacks/web/SKILL.md`: Changed — rules 2, 4, 16, 18, 19, 20 removed (tool-enforced); renumbered 1–17
+  - Fixed — accessibility lint does support ESLint 10 (through the `jsx-a11y-x` fork)
+- `stacks/web/MIGRATION.md`: Changed — 0.2.0 section with old-to-new numbering; stale accessibility and Oxlint notes fixed
+- `stacks/web/fixtures/`: Changed — 19 new bad fixtures; good `index.ts` barrel and typed-mock pair; `fetch-user.test.ts` uses MSW 3
+- `stacks/web/stack.json`, `test.mjs`, `tsconfig.json`, `vitest.config.ts`: Changed — version 0.2.0; `msw` dev dependency; harness names unused-disable reports
+
 ### [13] — A shared Apple library replaces duplicated iOS and macOS rules, and the Apple rules shrink by half
 
 Rules that apply to every Apple platform (Keychain, permissions, privacy manifest, signing, app lifecycle, Observation, localization, accessibility, Liquid Glass) used to be written twice, once for iOS and once for macOS. They now live once in a new `apple` library, which loads with either platform. The three libraries total about 12,500 tokens instead of 25,500. On a new hidden-bug test both today's rules and the rewrite find all 12 planted bugs in every run; the rewrite does it with a payload 38% smaller.

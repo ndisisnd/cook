@@ -1,4 +1,4 @@
-// expect: lint @typescript-eslint/no-floating-promises
+// expect: lint @typescript-eslint/no-floating-promises + lint vitest/valid-expect
 import { expect, it } from 'vitest';
 
 it('rejects', () => {

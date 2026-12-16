@@ -1,4 +1,4 @@
 // expect: lint @typescript-eslint/no-explicit-any
-export function keys(value: any): string[] {
-  return Object.keys(value as object);
+export function size(value: any): number {
+  return String(value).length;
 }
