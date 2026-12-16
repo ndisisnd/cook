@@ -53,9 +53,12 @@ and empty signals; never reuse output from a failed run.
 
 Branch on `status`:
 
-- **`hit`** — routing is cached and fresh. No classification, no re-match.
+- **`hit`** — routing is cached and fresh. No re-match, with one check: the
+  key holds the files, not the task text, so if the task names a shelf or ref
+  that `routing.skills` lacks (for example "React" on a lone `.ts` file),
+  treat the hit as `stale`. `cook_run.py` makes this check itself.
   - `compile_needed: false` — the finished payload is verified on disk. Skip
-    compile and `heal`. Return `payload` (`path`, `sections`, `degraded`) as the
+    compile and `heal`. Return `payload` (`path`, `bytes`, `degraded`) as the
     envelope. Run only the telemetry `record` from Step 6, if telemetry is on.
   - `compile_needed: true` — an older entry with no stored payload. Use
     `routing.skills` and go to Step 6 (compile, then `write --payload`).
@@ -63,7 +66,7 @@ Branch on `status`:
   edited, payload file gone) is rebuilt by the same path.
 - **`fallback`** — the cache file exists but is corrupt (`cache_corrupt: true`).
   Degrade to greedy routing: Step 3's P0 + every domain in
-  `signals.domain_hints` (each `SKILL.md`) + all 9 concern refs (Step 4's set),
+  `signals.domain_hints` (each `SKILL.md`) + all 7 concern refs (Step 4's set),
   then compile (Step 6). Standards still apply; only efficiency is lost. Never
   call `write` or `heal` while the cache is corrupt.
 
@@ -88,7 +91,7 @@ task; if the task does not say, load neither platform shelf.
 **Sufficiency (never empty-handed):** ≥1 `domain:*` route → proceed with the
 resolver's `confidence`. None resolved, or the resolver said `fallback: true`
 → set `confidence: low`, `fallback: true`, and load broad in Steps 4–5
-(all 9 concern refs + the `signals.domain_hints` domains). P0 loads regardless.
+(all 7 concern refs + the `signals.domain_hints` domains). P0 loads regardless.
 
 ### Step 3 — Load global P0 (always)
 
@@ -99,9 +102,10 @@ mode intentionally omits it; see `protocol-explicit.md`.)
 ### Step 4 — Match concerns
 
 For each route `concern:<name>`, load `standards/global/refs/<name>.md`. The
-full concern set — also the fallback load — is exactly: `architecture.md`,
-`api-design.md`, `error-handling.md`, `security.md`, `auth.md`,
-`crypto.md`, `performance.md`, `debug.md`, `cicd.md`.
+full concern set — also the fallback load — is exactly: `api-design.md`,
+`error-handling.md`, `security.md`, `auth.md`, `crypto.md`, `cicd.md`, `ai.md`.
+Architecture, performance and debugging rules live in the global `SKILL.md`
+(Step 3) since v1.6.0, so those tags route nowhere.
 
 Supabase key-boundary work stacks with security: secret-key / `service_role` /
 client-public-env / key-leak language also loads `security.md`; API-key
@@ -116,7 +120,9 @@ domains may match (e.g. Next.js UI + Postgres schema → both shelves).
 
 If the `_INDEX.md` has a `Core refs (auto mode):` line, also load every ref it
 names (`hooks` is `refs/hooks.md`; `global/error-handling` is the global concern
-ref), whenever the domain routes. They need no keyword.
+ref), whenever the domain routes. They need no keyword. Today only typescript
+has the line (`global/error-handling`). The `ios` and `macos` tags also route
+to `domain:apple`, so an iOS or macOS task always loads the shared Apple shelf.
 
 Persist the decision (miss path only — skip on hit and on the corrupt-cache
 fallback). Run it **after** Step 6's compile, so the payload file exists, and
@@ -228,8 +234,8 @@ manual flow. The text below is verbatim.
 
 - `--global` → `standards/global/SKILL.md` + every `standards/global/refs/*.md`
   — the complete global shelf, and the only explicit-mode opt-in to P0.
-- **Concern flag** (`--security`, `--auth`, `--crypto`, `--performance`, `--architecture`,
-  `--api-design`, `--error-handling`, `--debug`, `--cicd`) →
+- **Concern flag** (`--security`, `--auth`, `--crypto`, `--api-design`,
+  `--error-handling`, `--cicd`, `--ai`) →
   `standards/global/refs/<concern>.md` only (no P0 SKILL.md).
 - **Bare domain flag** (`--<domain>`) → `standards/<domain>/SKILL.md` **always**
   loads; which refs load beside it depends on what else names that same domain:
@@ -246,11 +252,11 @@ manual flow. The text below is verbatim.
     **plus only the named refs**; the full shelf is **suppressed** (the other
     `refs/*.md` do NOT load). The sub-ref flags select a subset on top of the
     floor. Worked example:
-    `--macos --macos:architecture-and-state --macos:distribution` →
-    `standards/macos/SKILL.md`
-    + `standards/macos/refs/architecture-and-state.md`
-    + `standards/macos/refs/distribution.md`, and **nothing else** — none of the
-    other `standards/macos/refs/*.md` load.
+    `--react --react:hooks --react:testing` →
+    `standards/react/SKILL.md`
+    + `standards/react/refs/hooks.md`
+    + `standards/react/refs/testing.md`, and **nothing else** — none of the
+    other `standards/react/refs/*.md` load.
   - **+ prose** (and no sub-ref for it) → the SKILL.md floor plus the refs the
     domain's `_INDEX.md` keyword table matches against the prose, **unioned**
     with the pattern-free refs and the refs whose file patterns match the touched files. Zero matched
@@ -258,6 +264,13 @@ manual flow. The text below is verbatim.
     both prose and `--<domain>:<ref>` name the same domain, load the SKILL.md
     plus the **union** of the named refs and the prose-matched refs — both are
     explicit selections, and the full shelf stays suppressed.)
+- **Shared Apple shelf** — `--ios` and `--macos` also load `apple`, which
+  holds the rules both platforms share. A bare platform flag adds `apple` by
+  the bare-flag rule above; `--ios:all` / `--macos:all` add the full `apple`
+  shelf; a bare platform flag narrowed by its own sub-refs
+  (`--macos --macos:distribution`) adds only `standards/apple/SKILL.md`. A
+  sub-ref flag alone (`--ios:testing`) adds nothing, and any `--apple…` flag
+  you name yourself replaces the automatic add.
 - **Sub-ref flag alone** (`--react:hooks` with NO bare `--react` present) →
   `standards/<domain>/refs/<ref>.md` only; the domain SKILL.md does **NOT** load.
   Pair it with the bare domain flag to add the SKILL.md floor:

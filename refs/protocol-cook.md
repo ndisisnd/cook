@@ -19,7 +19,7 @@ python3 scripts/cook_run.py --project <dir> [--path <file> ...] [--task "<summar
 - An unknown flag exits 1 and prints the valid flags on stderr. Report that message; do not guess a flag.
 - `--explain` adds an `explain` object that says why each file loaded. Use it only when asked why.
 
-Stdout is one JSON envelope: `mode`, `status` (`hit|miss|stale|skip|needs_llm`), `fingerprint`, `payload` (`path`, `bytes`, `sections`), `manifest_path`, `sections`, `degraded`, `dropped_for_budget`, `needs_llm`, `platform_ambiguous`.
+Stdout is one JSON envelope: `mode`, `status` (`hit|miss|stale|skip|needs_llm`), `fingerprint`, `payload` (`path`, `bytes`), `manifest_path`, `sections` (`header`, `rel`, `bytes` per section), `degraded`, `dropped_for_budget`, `needs_llm`, `platform_ambiguous`.
 
 ## needs_llm
 

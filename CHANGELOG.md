@@ -6,6 +6,20 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-17
 
+### [16] — Asking for iOS or macOS loads the shared Apple rules, a cached rule set no longer ignores the task, and dropped minor rules are archived
+
+Three loading fixes and a cleanup. An agent that asks for iOS or macOS rules by name now also gets the shared Apple rules, as it already did when cook chose automatically. A saved rule set is rebuilt when the task names something it lacks, so a task that says "React" no longer reuses a TypeScript-only set saved for the same files. The docs now list the current rule files, and the 388 minor rules dropped in this release are kept in `archive/v1.6.0/` for reference (not installed).
+
+Spec: v1.6.0-plan Phase 5 and decision F1 (workspace/update/v1.6.0-plan.md)
+
+- `scripts/cook_route.py`: Changed — `CO_SHELVES`: `--ios`/`--macos` co-load `apple` (bare, `:all`, or SKILL only with a ref flag); an explicit `--apple` turns it off; `--explain` names the co-load
+- `scripts/cook_cache.py`: Changed — flag-run cache key bumped
+- `scripts/cook_run.py`: Changed — on a cache hit, the task text is checked against the vocab; missing shelves or refs mark the entry stale with a `stale_reason`; envelope `payload` is now `path` and `bytes` only (duplicate `sections` dropped)
+- `scripts/check_index_routes.py`: Changed — docstring names current refs
+- `FLAG-LIST.md`: Changed — regenerated from disk; `--apple`, `--ai` added; `--architecture`, `--performance`, `--debug` and deleted refs removed
+- `ARCHITECTURE.md`, `README.md`, `llms.txt`, `refs/protocol-cook.md`, `refs/protocol-manual.md`: Changed — Apple shelf, seven concern refs, envelope, cache-hit check, current shelf descriptions
+- `archive/v1.6.0/<shelf>/minor.md` (13): Added — approved Minor drops with their original text and line
+
 ### [15] — Web stack 0.2.0: tools now enforce accessibility, test hygiene and suppression rules
 
 Web projects that use cook's stack now get 19 more checks from tools instead of from written rules: accessibility basics, Testing Library and Vitest habits, decorators, and how lint warnings may be silenced. The stack's written rules drop from 25 to 17 and about a third of their size. Curated `export *` index files are now allowed, and the test sample no longer breaks the stack's own rule against stubbing `fetch`.

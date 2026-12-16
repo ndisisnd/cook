@@ -53,6 +53,12 @@ Explicit mode (protocol-explicit.md "Path list"; no P0):
     refs whose index keywords occur in the prose. Bare, no prose, no files
     -> every ref of the shelf, reported as a `no_file_signals` fallback.
   * `<d>:<ref>` with no bare `<d>` -> that ref only.
+  * Co-loaded shelves (CO_SHELVES): a bare or `:all` flag of a platform shelf
+    also loads its shared shelf the same way, unless that shelf is flagged
+    itself. `--ios` / `--macos` add `apple` (bare); `--ios:all` adds
+    `apple:all`; `--ios --ios:<ref>` adds only `apple/SKILL.md`. Auto mode
+    needs no rule here: the vocab routes the `ios` and `macos` tags to
+    `domain:apple` too.
 """
 from __future__ import annotations
 
@@ -65,6 +71,9 @@ SCAN_FILES = 200
 SCAN_EXTS = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"}
 
 COOK_ROOT = Path(__file__).resolve().parent.parent
+
+# Explicit mode: platform shelf -> the shared shelf it always needs.
+CO_SHELVES = {"ios": "apple", "macos": "apple"}
 
 
 # ------------------------------------------------------------------ globbing
@@ -334,6 +343,12 @@ def _explicit(flags: list[str], prose: str, paths: list[str], hits: dict | None 
                 glob_part.append(rel("global", f))
         else:
             dom.setdefault(f, {"bare": False, "subs": set(), "all": False})["bare"] = True
+    for d, shared in CO_SHELVES.items():
+        if d in dom and shared not in dom and (dom[d]["bare"] or dom[d]["all"]):
+            # `--ios --ios:testing` narrows the platform shelf: the shared shelf
+            # then adds its SKILL.md floor only.
+            dom[shared] = {"bare": dom[d]["bare"], "subs": set(), "all": dom[d]["all"],
+                           "floor_only": bool(dom[d]["subs"]) and not dom[d]["all"]}
     out: list[str] = []
     fallback: list[str] = []
     skill = [p for p in glob_part if p.endswith("/SKILL.md")]
@@ -345,7 +360,9 @@ def _explicit(flags: list[str], prose: str, paths: list[str], hits: dict | None 
             refs = refs_of(d)
         elif info["bare"]:
             out.append(rel(d))
-            if info["subs"]:
+            if info.get("floor_only"):
+                refs = []
+            elif info["subs"]:
                 refs = sorted(info["subs"] | (set(domain_refs_auto(d, [], prose))
                                               if prose else set()))
             elif prose or paths:
@@ -486,6 +503,13 @@ def explain(skills: list[str], *, flags: list[str], text: str, paths: list[str],
                 why.append("flag --global (whole global shelf)")
             elif d == "global":
                 why.append(f"flag --{ref} (concern ref)")
+            elif d not in names and f"{d}:all" not in names and not subs.get(d):
+                by = sorted(x for x, sh in CO_SHELVES.items() if sh == d and
+                            (x in names or f"{x}:all" in names))
+                why.append(f"shared shelf co-loaded by flag --{'/--'.join(by)}"
+                           + ("" if ref is None else
+                              " (" + "; ".join(index_reasons(d, ref, paths, text, bare=True,
+                                                            hits=hits) or ["full shelf"]) + ")"))
             elif ref is None:
                 why.append(f"flag --{d} (shelf floor)")
             else:
@@ -529,7 +553,11 @@ def explain(skills: list[str], *, flags: list[str], text: str, paths: list[str],
             if names:
                 if subs.get(d):
                     why = f"shelf suppressed: only the named --{d}:<ref> flags load"
-                elif d in names:
+                elif d not in names and any(sh == d and x in names and subs.get(x)
+                                            for x, sh in CO_SHELVES.items()):
+                    why = ("shared shelf loads its SKILL.md floor only: the platform "
+                           "flag is narrowed by --<platform>:<ref> flags")
+                elif d in names or any(sh == d and x in names for x, sh in CO_SHELVES.items()):
                     why = _bare_drop_reason(d, r, bool(text))
                 else:
                     why = "no flag names it"

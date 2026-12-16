@@ -18,15 +18,17 @@ Only the directives that cook actually loads from:
     — the explicit "Load …" directives in every domain index. `<SKILLS>`
     resolves to the `standards/` root.
   * Bare ``<name>.md`` siblings listed on the SAME line as a qualified
-    `<SKILLS>/.../refs/…` target — the comma-listed refs (e.g. the database
-    index's `postgresql-checklist.md`, `sql-gotchas.md`).
-  * Backtick ``refs/<name>.md`` tokens — the global index's Concern Match table,
-    which omits the `<SKILLS>/` prefix; resolved relative to the index's folder.
+    `<SKILLS>/.../refs/…` target — the comma-listed refs (e.g. the ios
+    index's `background-and-notifications.md`, `privacy-and-accounts.md`).
+  * Backtick ``refs/<name>.md`` tokens — the global index's concern shelf list
+    (`refs/api-design.md` … `refs/ai.md`), which omits the `<SKILLS>/` prefix;
+    resolved relative to the index's folder.
+  * Each name on a `Core refs (auto mode):` line (a ref of the shelf, or
+    `global/<concern>`).
 
-Deliberately NOT treated as route targets: the archived/provenance tables in the
-flutter & nextjs indexes. Their left-column source paths (`flutter-bloc-…/SKILL.md`)
-are multi-segment archived paths cook never loads, so they are skipped by
-construction — only `refs/<name>.md`, bare siblings, and `<SKILLS>/…` tokens match.
+Multi-segment source paths that are not `<SKILLS>/…` tokens (old provenance
+notes such as `flutter-bloc-…/SKILL.md`) are skipped by construction: only
+`refs/<name>.md`, bare siblings, and `<SKILLS>/…` tokens match.
 """
 from __future__ import annotations
 
