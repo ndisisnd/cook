@@ -1,44 +1,39 @@
 ---
-last_reviewed: 2026-10-18
+last_reviewed: 2026-12-16
 ---
 
 # Tooling
 
-Use this ref when configuring the CSS toolchain: Stylelint, Prettier, PostCSS/Lightning CSS, autoprefixer/browser targets, or Sass/SCSS conventions and native nesting.
+Setup for the checks named in `SKILL.md`, the build pipeline and Sass.
 
-## Stylelint
-
-Extend `stylelint-config-standard` (+ `-scss`), add `stylelint-order`. Run in CI and pre-commit; `--fix` handles ordering and notation.
+## Major — The check kit
 
 ```jsonc
+// .stylelintrc.json (Stylelint 18)
 {
+  "extends": ["stylelint-config-standard"],
+  "plugins": ["@double-great/stylelint-a11y", "stylelint-plugin-use-baseline"],
   "rules": {
-    "no-descending-specificity": true,
-    "declaration-no-important": [true, { "severity": "warning" }],
-    "selector-max-specificity": "0,4,1",
+    "a11y/no-outline-none": true,
+    "a11y/media-prefers-reduced-motion": true,
+    "plugin/use-baseline": [true, { "available": "widely", "severity": "warning" }],
     "selector-max-id": 0,
-    "color-function-notation": "modern"
+    "selector-no-qualifying-type": true,
+    "selector-max-specificity": "0,4,1",
+    "selector-max-compound-selectors": 3,
+    "declaration-no-important": [true, { "severity": "warning" }],
+    "declaration-property-value-disallowed-list": { "transition": ["/\\ball\\b/"] }
   },
   "overrides": [{ "files": ["**/reset.css", "**/base.css"], "rules": { "selector-max-specificity": null } }]
 }
 ```
 
-- The `,1` type allowance is deliberate: element selectors in reset/base (`0,0,1`) would fail a `0,x,0` cap. Reset/base files are also exempted via `overrides`.
-- Prettier owns formatting; Stylelint owns rules. Do not enable Stylelint stylistic rules that overlap Prettier.
+- **Run Stylelint in CI and pre-commit with this config.** `stylelint-config-standard` already rejects vendor prefixes and legacy colour notation. The `,1` in `selector-max-specificity` is deliberate: element selectors in reset and base (`0,0,1`) would fail a `0,x,0` cap, and those files are also exempted through `overrides`.
+- **Drive prefixing and lowering from one `browserslist`** (`"baseline widely available"`) through Lightning CSS or PostCSS, and never hand-write vendor prefixes. Widen it (`baseline widely available with downstream`) only for a known audience need.
+- **For Tailwind, enable `eslint-plugin-better-tailwindcss`** with at least `no-concatenated-classes`, `no-conflicting-classes`, `enforce-canonical-classes` and `enforce-consistent-class-order`; Stylelint never sees class strings.
+- **Run axe (`@axe-core/playwright`) on rendered pages** for contrast, a zoom-blocking viewport meta tag and target size, plus a Playwright check at a 320px viewport for reflow.
 
-## Build pipeline
+## Major — Sass and nesting
 
-- **PostCSS** (`autoprefixer` + `postcss-preset-env`) or **Lightning CSS** (Rust, used by Vite/Parcel; prefixing, minification, lowering in one pass). Prefer Lightning CSS in new Vite/Bun setups.
-- Drive both from a single `browserslist` — never hand-write vendor prefixes: `"browserslist": ["baseline widely available"]`. Widen it (for example `baseline widely available with downstream`) only for a known audience need.
-
-## Native nesting vs Sass
-
-- CSS nests natively (`&`, nested `@media`); you may not need Sass.
-- Native nesting differs slightly from Sass in selector matching. Keep nesting ≤ 3 levels; deep nesting inflates specificity.
-
-### Sass/SCSS (when used)
-
-- Use `@use` / `@forward`, never the deprecated `@import`.
-- Use Sass only for what native CSS lacks: `@each`/`@for`, maps, complex mixins, math. Use custom properties, not `$variables`, for anything themeable → `refs/theming.md`.
-- Avoid the `&__element` BEM-via-nesting trap; it hides real specificity.
-- Prefer `math.div()` over the deprecated `/` division; run the Sass migrator for legacy `@import` codebases.
+- **In Sass, use `@use` / `@forward`, never the deprecated `@import`, and `math.div()` instead of `/` division.** Build with `sass --fatal-deprecation=import,slash-div` and run the Sass migrator on legacy `@import` code.
+- **CSS nests natively (`&`, nested `@media`), so you may not need Sass; keep nesting at most 3 levels deep** in either; native nesting matches selectors slightly differently from Sass, and deep nesting inflates specificity.

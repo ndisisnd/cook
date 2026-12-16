@@ -87,11 +87,8 @@ FILES=(
   standards/global/refs/security.md
   standards/graphql/SKILL.md
   standards/graphql/_INDEX.md
-  standards/graphql/refs/conventions.md
-  standards/graphql/refs/performance.md
   standards/graphql/refs/schema-design.md
   standards/graphql/refs/security.md
-  standards/graphql/refs/testing.md
   standards/graphql/refs/tooling.md
   standards/ios/SKILL.md
   standards/ios/_INDEX.md

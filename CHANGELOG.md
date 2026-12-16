@@ -6,6 +6,21 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-17
 
+### [9] — CSS and GraphQL rules shrink by 63%, CSS gains accessibility basics, and nine GraphQL facts are fixed
+
+Agents styling interfaces or building GraphQL APIs now read about 9,600 tokens of rules instead of 25,700. CSS has Critical rules for the first time: visible focus, never blocking zoom, contrast and not colour alone, motion gated per animation, untrusted input kept out of CSS, and no string-built Tailwind classes. GraphQL gives authorization, batching, breaking changes and introspection one home each, and fixes a backwards nullability rule and a plugin that does not exist. On a new hidden-bug test the rewrite finds as many planted bugs as today's rules with a payload half the size.
+
+Spec: v1.6.0-plan Phase 2.4 (workspace/update/v1.6.0-plan.md)
+
+- `standards/css/SKILL.md`: Changed — v1.6.0 format with Critical accessibility and security rules
+  - Fixed — reduced motion is gated per animation (the blanket `0.01ms` reset is gone); `dvh` is not a performance risk; Baseline tiers per web-features 3.50 (`light-dark()`, `text-wrap: balance` now Widely)
+- `standards/css/refs/*.md` (8): Changed — trimmed; Tailwind 4.3 facts; Stylelint 16+ has no stylistic rules; obscurity-based "security" rules removed
+- `standards/graphql/SKILL.md`: Changed — v1.6.0 format; one home each for authorization, DataLoader, breaking changes, introspection
+  - Fixed — making an output field non-null is safe (the breaking direction is non-null to nullable); `ApolloServerPluginPersistedQueryManifest` does not exist (safelists live in GraphOS Router or Yoga); automatic persisted queries are not a security control; `loadMany` batches; raw IDs need per-lookup authorization, not encoding; `require-id-when-available` is now `require-selections`; GraphQL Armor replaces the dead limit packages
+- `standards/graphql/refs/schema-design.md`, `security.md`, `tooling.md`: Changed — trimmed
+- `standards/graphql/refs/conventions.md`, `performance.md`, `testing.md`: Removed — merged into the files above
+- `standards/css/_INDEX.md`, `standards/graphql/_INDEX.md`, `install.sh`: Changed — narrower GraphQL file globs; routes and file list
+
 ### [8] — Swift rules shrink by 55%, and three rules that never loaded now do
 
 Agents writing Swift now read about 4,800 tokens of rules instead of 10,700. The first Critical rule is that `@unchecked Sendable` needs a lock and a comment. Rules on cancellation, blocking work and retain cycles moved into the main file, because the files they lived in never loaded automatically. Eight facts are corrected. On a new hidden-bug test, the rewrite finds as many planted bugs as today's rules (11.5 of 12 on average, against 11) with fewer false alarms.
