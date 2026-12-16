@@ -21,70 +21,52 @@ metadata:
       - redis
       - ttl
       - eviction
-  targets: "PostgreSQL 16+ (17/18 features flagged) · Redis 7.2+ / Valkey 8+"
-  last_reviewed: 2026-10-18
+  targets: "PostgreSQL 15+ (current: 19; 17/18/19-only features flagged) · Redis 7.2+ / Valkey 8+"
+  last_reviewed: 2026-12-17
 ---
 
 # Database Standards
 
-Targets: PostgreSQL 16+ (17/18-only features are flagged) · Redis 7.2+ / Valkey 8+.
-Supabase-specific rules (`auth.uid()`, `service_role`, Supavisor) live in `supabase`.
+This shelf covers PostgreSQL schemas, migrations and queries, and Redis or Valkey caching. Supabase-specific rules (grants, `auth.uid()`, keys, the Supabase CLI) live in `supabase`.
 
-## Priority: P0 — PostgreSQL Correctness
+Targets: PostgreSQL 15+ (current: 19; the floor becomes PostgreSQL 16+ when 15 reaches end of life on 2027-11-11), Redis 7.2+ and Valkey 8+.
 
-### Schema & Access
+## Tools first
 
-- Isolate persistence behind repositories or database services; do not scatter raw database access across handlers.
-- Enforce integrity in the database: primary keys, foreign keys, `NOT NULL`, `CHECK`, `UNIQUE`.
-- Use `timestamptz`, `text`, `numeric` or integer minor units for money, and `GENERATED ALWAYS AS IDENTITY` or UUIDs for keys (see [postgresql-anti-patterns](refs/postgresql-anti-patterns.md)).
+Lint every migration SQL file with Squawk (config in `refs/tooling.md`) and fix what it reports. On live tables it enforces `lock_timeout` and `statement_timeout`, `CONCURRENTLY` index builds, `NOT VALID` constraints, no volatile defaults, and no in-place column type changes. The rules below still apply, because Squawk cannot see ORM schema files or know which columns deployed code still reads.
 
-### Migrations
+## Critical — Migrations
 
-- Use explicit, version-controlled migrations for every schema change. ORM schema sync is dev-only:
-  - TypeORM: never `synchronize: true` outside local dev.
-  - Prisma: `prisma migrate deploy` in CI/prod; `migrate dev` and `db push` are dev-only.
-  - Drizzle: `drizzle-kit generate` + `migrate` for shared environments; `drizzle-kit push` is prototyping-only.
-- Destructive or renaming changes use expand-contract — the recipe is [postgresql-implementation](refs/postgresql-implementation.md).
-- On live tables, set `lock_timeout`, build indexes `CONCURRENTLY`, and add constraints `NOT VALID` then `VALIDATE` — see the migration section of [postgresql-checklist](refs/postgresql-checklist.md).
-- Generated ORM migrations do not capture Row-Level Security. Write RLS as explicit SQL.
+- **Make every schema change an explicit, version-controlled migration, and keep ORM schema sync for local development only.** TypeORM: never `synchronize: true` outside local dev. Prisma: run `prisma migrate deploy` in CI and production; `migrate dev` and `db push` are dev-only. Drizzle: use `drizzle-kit generate` and `migrate` for shared environments; `drizzle-kit push` is for prototyping only. Sync and push can drop columns, and their data, without asking.
+- **Never rename or drop anything that deployed code still reads; use expand-contract for destructive or renaming changes.** Old and new app versions run side by side during a deploy. The recipe is in `refs/migrations.md`.
+- **Write Row-Level Security as explicit SQL in the migration.** Generated ORM migrations do not capture RLS policies.
 
-### Queries & Performance
+## Critical — Connections and roles
 
-- Paginate every list query (keyset for deep pages).
-- Index every hot filter, join, foreign-key, and RLS-predicate column.
-- Use short transactions for multi-step mutations. Prevent N+1 with joins or batching.
-- Project only the columns you need; no `SELECT *` in application queries.
-- Behind a transaction-mode pooler (PgBouncer, Supavisor), do not rely on session state — see the pooling section of [postgresql-best-practices](refs/postgresql-best-practices.md).
+- **Behind a transaction-mode pooler (PgBouncer `pool_mode = transaction`, Supavisor), do not rely on session state.** Each transaction can run on a different server connection, so a session `SET` leaks to other clients, and session advisory locks, `LISTEN`, SQL `PREPARE` and temp tables break. The fixes are in `refs/postgresql.md`.
+- **Never let the app connect as the table owner, a superuser, or a role with `BYPASSRLS`.** Those roles skip RLS policies, so tenant isolation silently does nothing. Use a dedicated app role with separate credentials per environment, and run `ALTER TABLE ... FORCE ROW LEVEL SECURITY` if the owner role must also serve app traffic.
 
-## Priority: P0 — Redis Safety
+## Major — Schema
 
-### Data Design
+- **Enforce integrity in the database: primary keys, foreign keys, `NOT NULL`, `CHECK`, `UNIQUE`.**
+- **Use `timestamptz`, `text`, `numeric` or integer minor units for money, and `GENERATED ALWAYS AS IDENTITY` or UUIDs for keys.** Generate UUIDs with `uuidv7()` on PG18+ (time-ordered, index-friendly) or `gen_random_uuid()` before 18, and do not add `uuid-ossp`. Keep `jsonb` for genuinely dynamic data, not stable relational data.
 
-- Redis/Valkey is a cache, queue, or coordination layer — never the sole source of truth for critical business data.
-- Namespace keys with colons (`app:user:123`). Every non-permanent key needs a TTL; add TTL jitter on high-volume keys.
-- Prefer hashes for field-addressable objects over large JSON blobs.
+## Major — Queries and transactions
 
-### Commands & Operations
+- **Paginate every list query, with keyset pagination for deep pages.**
+- **Index every foreign-key column and every column used in hot filters, joins and RLS predicates.** Postgres does not index foreign keys for you.
+- **Use `NOT EXISTS` instead of `NOT IN` when the subquery or list can contain `NULL`.** `val NOT IN (1, NULL)` is never true, so the query silently returns no rows.
+- **Filter timestamps with a half-open range, not `BETWEEN`.** Write `created_at >= '2026-01-01' AND created_at < '2026-02-01'`; `BETWEEN` includes both ends and double-counts boundary rows.
+- **Never repeat the target table in the `FROM` of an `UPDATE ... FROM`.** The repeat is a second, unrelated copy of the table, so the update hits every row. Join only the other tables, correlate in `WHERE`, and make sure each target row matches at most one `FROM` row, or Postgres picks one unpredictably.
+- **Keep transactions short, and never make network calls inside one.** A payment, email or HTTP call inside one holds locks and blocks vacuum while it waits. Commit as soon as the unit of work is done, and set `idle_in_transaction_session_timeout` (and `transaction_timeout` on PG17+).
 
-- Never use `KEYS` in production; use `SCAN`. Use `UNLINK` for large keys. Bound every range read.
-- Use pipelines for bulk work; Redis Functions (`FCALL`) or Lua for atomic multi-step logic.
-- In production use ACL users, TLS, and disabled dangerous commands.
+## Major — Redis and Valkey
 
-## Anti-Patterns
-
-- Session-level `SET`, advisory locks, or SQL `PREPARE` through a transaction-mode pooler.
-
-## References
-
-Load only what the task requires:
-
-PostgreSQL:
-- [postgresql-implementation](refs/postgresql-implementation.md) — expand-contract migration recipe
-- [postgresql-best-practices](refs/postgresql-best-practices.md) — indexing, pooling, RLS, partitioning, locking, diagnostics, PG17/18
-- [postgresql-checklist](refs/postgresql-checklist.md) — review checklist incl. safe migrations
-- [postgresql-anti-patterns](refs/postgresql-anti-patterns.md) — types, constructs, operations to avoid
-- [sql-gotchas](refs/sql-gotchas.md) — `UPDATE ... FROM`, timezone, `NULL`, `ILIKE`, `JSONB`
-
-Redis / Valkey:
-- [redis-best-practices](refs/redis-best-practices.md) — caching, memory, commands, clients, security, licensing
-- [redis-checklist](refs/redis-checklist.md) — Redis setup and cache review checklist
+- **Use Redis or Valkey as a cache, queue or coordination layer, never as the only store of critical business data.**
+- **Give every non-permanent key a TTL, and add TTL jitter on high-volume keys.** Namespace keys with colons (`app:user:123`).
+- **Use cache-aside and delete the key on write.** On a miss, load from the database and set the key with a TTL. On a write, update the database and then delete the key; never update the cache and the database as two non-atomic steps.
+- **Never run `KEYS` in production; use `SCAN`.** Delete large keys with `UNLINK`, and bound every range read (`LRANGE`, `ZRANGE`, `HGETALL`, `SMEMBERS`) on a collection that can grow.
+- **Make multi-step updates atomic with Redis Functions (`FCALL`), `MULTI`/`EXEC` or a Lua script**, not a read-modify-write from the app. Use pipelines for bulk work.
+- **Reuse one long-lived client per process, with connect and command timeouts, exponential-backoff retries and an `error` listener.** `ioredis` and `node-redis` multiplex rather than pool, so never connect per request. Open dedicated connections only for blocking commands (`BLPOP`, `XREAD BLOCK`) and Pub/Sub subscribers. Without an `error` listener, a dropped connection crashes the Node process.
+- **In production, use ACL users, TLS, and disabled dangerous commands, and never expose the Redis port publicly.** Block commands per ACL user, for example `ACL SETUSER app ... -flushall -flushdb -config -keys -debug`.
+- **Treat a move between Redis and Valkey, or an upgrade from Redis 7.2 to 7.4 or 8, as a licensing decision and flag it.** Redis up to 7.2.4 and Valkey are BSD-3-Clause; Redis 7.4 is RSALv2/SSPLv1, and Redis 8+ adds AGPLv3 as a third option.

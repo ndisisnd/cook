@@ -1,0 +1,6 @@
+/* expect: lint property-disallowed-list */
+.close {
+  position: absolute;
+  top: 0;
+  left: 0;
+}

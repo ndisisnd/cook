@@ -1,0 +1,11 @@
+# cook python stack 0.1.0. Installed by copy; this project owns its copy.
+id: testclient-needs-with
+language: python
+severity: error
+message: 'TestClient outside "with" skips the lifespan, so lifespan dependencies never start. Write "with TestClient(app) as client:" (in a fixture that yields it).'
+files: ["tests/**/*.py"]
+rule:
+  kind: call
+  has: { field: function, regex: '^TestClient$' }
+  not:
+    inside: { kind: with_clause, stopBy: end }

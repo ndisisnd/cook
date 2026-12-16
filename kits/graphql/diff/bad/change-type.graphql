@@ -1,0 +1,16 @@
+# expect: diff Field User.email changed type from String! to Int!
+type Query {
+  user(id: ID!): User
+  users(filter: UserFilter): [User!]!
+}
+
+input UserFilter {
+  role: String
+}
+
+type User {
+  id: ID!
+  name: String!
+  email: Int!
+  bio: String
+}

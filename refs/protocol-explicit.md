@@ -1,6 +1,6 @@
 # Cook Protocol: explicit args grammar
 
-`cook_run.py --args '<text after /cook>'` applies this grammar for you. The model does not read this file on the normal path. Read it only to split `/cook` args by hand into `--flag` and `--prose` (Codex without the script, humans, debugging). The script also picks the files each flag loads; those rules are in [`protocol-manual.md`](protocol-manual.md).
+`cook_run.py --args '<text after /cook>'` applies this grammar for you. The model does not read this file on the normal path. Read it only to split `/cook` args by hand into `--flag` and `--prose` (humans and debugging). The script also picks the files each flag loads; those rules are in [`protocol-manual.md`](protocol-manual.md).
 
 Explicit args are the whole load surface: no automatic P0, no auto-matching, and `fallback` is suppressed.
 

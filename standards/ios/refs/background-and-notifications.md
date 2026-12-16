@@ -1,66 +1,32 @@
 ---
-last_reviewed: 2026-10-23
+last_reviewed: 2026-12-16
 ---
 
-# iOS Background Work & Notifications
+# iOS Background Work and Notifications
 
-Scope: background execution, transfers, push, local notifications, Live Activities, widgets, App Intents.
+Depth for background tasks, transfers, push, Live Activities, widgets and App Intents.
 
-## Background Tasks
+## Critical — Background tasks
 
-- The system decides when (and whether) background tasks run. Design every task to be skippable and idempotent.
-- Pick the right kind:
-  - `BGAppRefreshTask` — short refresh (about 30 s). SwiftUI: `.backgroundTask(.appRefresh("id"))`.
-  - `BGProcessingTask` — minutes of deferrable work; set `requiresExternalPower` / `requiresNetworkConnectivity` when true.
-  - `BGContinuedProcessingTask` (iOS 26+) — user-started work (export, upload) that continues after the user leaves, with system progress UI. Report progress or the system ends it.
-  - Background `URLSession` — uploads and downloads that must finish while the app is suspended.
-- List every identifier in `BGTaskSchedulerPermittedIdentifiers`. Register handlers before `didFinishLaunching` returns.
-- Set an `expirationHandler` that cancels work and saves partial progress. Always call `setTaskCompleted(success:)`.
-- Reschedule the next refresh inside the handler.
-- Never use `beginBackgroundTask` as a general background mechanism. It buys seconds to finish work started in the foreground.
+- **Set an `expirationHandler` that cancels the work and saves partial progress, and always call `setTaskCompleted(success:)`.** The system decides when and whether a task runs, so make every task skippable and idempotent.
+- **List every identifier in `BGTaskSchedulerPermittedIdentifiers`, register handlers before `didFinishLaunching` returns, and reschedule the next refresh inside the handler.**
 
-## Background URLSession
+## Major — Background tasks and transfers
 
-- `URLSessionConfiguration.background(withIdentifier:)`; file-based upload/download tasks only.
-- Store the completion handler from `application(_:handleEventsForBackgroundURLSession:completionHandler:)` and call it after `urlSessionDidFinishEvents`.
-- Recreate the session with the same identifier at launch to receive events.
+- **Pick the right kind: `BGAppRefreshTask` for a refresh of about 30 seconds (`.backgroundTask(.appRefresh("id"))`), `BGProcessingTask` for minutes of deferrable work (set `requiresExternalPower` and `requiresNetworkConnectivity` when true), and `BGContinuedProcessingTask` (iOS 26+) for user-started work that shows system progress UI and must report progress.**
+- **Never use `beginBackgroundTask` as a general background mechanism; it buys seconds to finish work started in the foreground.**
+- **A background `URLSession` (`URLSessionConfiguration.background(withIdentifier:)`) runs file-based upload and download tasks only.** Recreate it with the same identifier at launch, store the completion handler from `handleEventsForBackgroundURLSession`, and call it after `urlSessionDidFinishEvents`.
 
-## Notification Permission
+## Major — Push and notifications
 
-- Ask in context: after the user enables a feature that needs it, never on first launch.
-- Prefer `.provisional` authorization for low-stakes updates: delivers quietly with no prompt.
-- On denial, show an in-app explanation with a link to `UIApplication.openNotificationSettingsURLString`. Never re-prompt in a loop.
-- Set `UNUserNotificationCenter.current().delegate` before launch finishes, or taps on notifications that launched the app are lost.
+- **Set `UNUserNotificationCenter.current().delegate` before launch finishes, or taps on notifications that launched the app are lost.**
+- **Authenticate APNs with a token-based `.p8` key (key ID and team ID), not certificates, and send the device token to the server on every launch,** since it changes on reinstall, restore and OS updates.
+- **Set `apns-push-type` on every request (`alert`, `background`, `liveactivity`) and `apns-priority: 5` for background pushes.** Silent pushes (`content-available: 1`) are throttled and never guaranteed, so never use them for correctness-critical sync.
+- **Keep payloads under 4 KB by sending IDs, not content; fetch content in the app or a Notification Service Extension.** Group with `threadIdentifier`, add actions with `UNNotificationCategory`, and route notification deep links through the shared URL parser.
 
-## APNs (Remote Push)
+## Major — Live Activities, widgets and App Intents
 
-- Server auth: token-based (`.p8` key + key ID + team ID). Not certificates.
-- Send the device token to the server on every launch. Tokens change on reinstall, restore, and OS updates.
-- Set `apns-push-type` on every request (`alert`, `background`, `liveactivity`, …). Use `apns-priority: 5` for background pushes.
-- Silent pushes (`content-available: 1`) are throttled and never guaranteed. Do not use them for correctness-critical sync.
-- Payload limit 4 KB. Send IDs, not content; fetch content in the app or in a Notification Service Extension.
-- Notification Service Extension (`mutable-content: 1`) to decrypt or attach media; it has a short time budget, so always deliver the best-attempt content.
-- `interruptionLevel`: `.timeSensitive` needs the capability and user setting; `.critical` needs an Apple entitlement. Do not abuse either.
-- Group with `threadIdentifier`; add actions with `UNNotificationCategory`. Deep links from notifications use the shared URL parser.
-
-## Live Activities (ActivityKit)
-
-- `NSSupportsLiveActivities = YES` in the app's `Info.plist`. Check `ActivityAuthorizationInfo().areActivitiesEnabled` before starting.
-- Content state stays small (4 KB limit). Send the full state with every update.
-- Update from the server with `apns-push-type: liveactivity`. Push-to-start (iOS 17.2+) starts activities remotely.
-- An activity lives at most 8 hours, then stays on the Lock Screen up to 4 more hours after it ends. Always end activities explicitly with a final state.
-- Frequent updates (sports, rides) need `NSSupportsLiveActivitiesFrequentUpdates` and still face a system budget.
-
-## Widgets (WidgetKit)
-
-- Widgets render snapshots from a timeline; they do not run code continuously. Provide `placeholder`, `getSnapshot`, and a timeline with a sensible reload policy.
-- The reload budget is limited (roughly dozens per day). Call `WidgetCenter.shared.reloadTimelines(ofKind:)` after data changes in the app instead of short timelines.
-- Share data through an App Group container (`UserDefaults(suiteName:)` or a shared SwiftData/SQLite store). Never network-fetch inside the view.
-- Interactive widgets (iOS 17+) use `Button`/`Toggle` with an `AppIntent`. Control widgets (iOS 18+) use `ControlWidget`.
-- Support every family you declare, including Lock Screen accessory families and tinted/clear rendering modes.
-
-## App Intents
-
-- Expose key actions as `AppIntent`s and publish them with an `AppShortcutsProvider` (Siri, Spotlight, Shortcuts, Action button).
-- Model content as `AppEntity` with an `EntityQuery`; keep the intent logic in shared code used by the app, widgets, and controls.
-- Intents that change data return a result dialog and respect authentication (`authenticationPolicy`).
+- **Set `NSSupportsLiveActivities = YES` and check `ActivityAuthorizationInfo().areActivitiesEnabled` before starting an activity.** Keep content state under 4 KB and send the full state with every update; server updates use `apns-push-type: liveactivity` (push-to-start since iOS 17.2), and frequent updates need `NSSupportsLiveActivitiesFrequentUpdates` and still face a budget.
+- **Widgets render snapshots from a timeline and do not run code continuously: provide `placeholder`, `getSnapshot` and a timeline with a sensible reload policy.** The reload budget is limited, so call `WidgetCenter.shared.reloadTimelines(ofKind:)` after data changes instead of using short timelines.
+- **Share widget data through an App Group container (`UserDefaults(suiteName:)` or a shared SwiftData or SQLite store), and never network-fetch inside the widget view.** Interactive widgets (iOS 17+) use `Button` or `Toggle` with an `AppIntent`, control widgets (iOS 18+) use `ControlWidget`, and every declared family works, including Lock Screen accessory families and tinted or clear rendering.
+- **Expose key actions as `AppIntent`s through an `AppShortcutsProvider`, and model content as `AppEntity` with an `EntityQuery`, keeping intent logic in code shared by the app, widgets and controls.** Intents that change data return a result dialog and respect `authenticationPolicy`.

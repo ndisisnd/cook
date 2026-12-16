@@ -4,6 +4,240 @@ All notable changes to this project are documented here, newest first.
 
 ---
 
+## 2026-12-17
+
+### [21] — cook v1.6.0: half the rules, the same catch rate, and tools that enforce the rest
+
+This release packages the v1.6.0 compression. Agents read about 40% less per task and the blind test still catches all 36 planted bugs. About 70 rules now live in lint and build checks, with tool kits for seven libraries, web stack 0.2.0 and a new Python stack. cook now targets Claude Code only.
+
+Spec: v1.6.0-plan Phase 6 (workspace/update/v1.6.0-plan.md)
+
+- `RELEASES.md`: Added — v1.6.0 release notes in plain English
+- `README.md`: Changed — release banner for v1.6.0
+
+### [20] — Two rules restored or tightened after the final quality checks
+
+The final checks found two places where the compressed rules nudged agents the wrong way. The rule against TypeScript syntax that Node.js cannot run directly is back in the always-loaded TypeScript file, because the tool kit that enforces it only helps projects that run it. The Supabase advice to read roles through a privileged helper now says that is only for the one case that needs it; otherwise a plain helper is safer.
+
+Spec: v1.6.0-plan Phase 6 (workspace/update/v1.6.0-plan.md)
+
+- `standards/typescript/SKILL.md`: Changed — restores "write only syntax that type stripping can erase" (runtime `namespace`, constructor parameter properties, `import x = require()`); the blind eval missed parameter properties without it
+- `standards/supabase/refs/rls.md`: Changed — `security definer` role helpers only when a policy would otherwise recurse; otherwise an invoker helper or inline `exists`
+
+### [19] — Tool kits for Node.js, TypeScript, Next.js, GraphQL and CSS, and 64 rules move from prose to tools
+
+Five more rule libraries now come with a ready-to-copy tool setup and samples that prove each check fires. Lint and build checks now enforce 64 rules that agents used to read as text: floating promises, sync file calls and `process.exit` in Node.js; unsafe TypeScript; Next.js image and font rules plus build-time checks; GraphQL naming and breaking-change detection; and CSS browser-support, accessibility and logical-property checks. Building the kits corrected two facts: `graphql-inspector diff` has no `--fail-on-breaking` flag (it fails on breaking changes by default), and `next build` only catches synchronous `params` when props use the generated `PageProps` type.
+
+Spec: v1.6.0-plan Phase 4 (workspace/update/v1.6.0-plan.md)
+
+- `kits/_lib.mjs`, `kits/nodejs/`, `kits/nextjs/`, `kits/graphql/`, `kits/css/`: Added — configs, good/bad samples and `check.mjs` (nodejs 17/17, nextjs 4/4 lint + 3/3 build, graphql 7/7 lint + 7/7 diff, css 14/14)
+- `standards/typescript/SKILL.md`, `refs/tooling.md`: Changed — 16 rules now enforced by typescript-eslint `strictTypeChecked`
+- `standards/nodejs/SKILL.md`, `refs/tooling.md`: Changed — 5 rules enforced by eslint-plugin-n and typescript-eslint
+- `standards/nextjs/SKILL.md`, `refs/app-router.md`, `refs/styling-and-optimization.md`, `refs/tooling.md`: Changed — 6 rules enforced by `eslint-config-next` and `next build`; run `next typegen` before type-aware lint
+  - Fixed — type props with `PageProps`/`LayoutProps` so `next build` catches unawaited `params`
+- `standards/graphql/SKILL.md`, `refs/tooling.md`: Changed — 18 rules enforced by graphql-eslint and graphql-inspector; operation rules moved out of the schema block; `input-name` needs `caseSensitiveInputType: false`
+  - Fixed — `graphql-inspector diff` fails on breaking changes by default; `--fail-on-breaking` does not exist
+- `standards/css/SKILL.md`, `refs/architecture.md`, `refs/layout.md`, `refs/theming.md`, `refs/tooling.md`: Changed — 19 rules enforced by Stylelint 18, use-baseline, a11y and Sass fatal deprecations
+
+### [18] — First Python stack (0.1.0): tools enforce the Python rules, with proof
+
+Python projects get a tool-enforced setup for scripts, data work, web APIs and AI calls. Ruff, the ty type checker, ast-grep and pytest catch every one of 55 planted mistakes in the bad samples; without the stack's settings, 37 of them would pass silently. Install guards refuse unsafe library versions and the abandoned `python-jose`. The written rules shrink to about 780 tokens loaded on every task. It cannot be used from Heph until Heph understands Python stacks (new manifest fields, listed in the report).
+
+Spec: v1.3.0-plan Phase 3a; v1.6.0-plan Phase 3 (workspace/update/)
+
+- `stacks/python/stack.json`: Added — manifest with `language: "python"`, `commands.install` (`uv sync --locked`), `audit`, `testByTag`, `protectedFiles`, `gitignore`
+- `stacks/python/pyproject.toml`, `conftest.py`, `sgconfig.yml`, `ast-grep/rules/*.yml` (12): Added — Ruff banned-API list with "use instead" messages, ty all-errors, pytest 9 strict native config, coverage 80%, uv cooldown and security-floor constraints
+- `stacks/python/SKILL.md`, `refs/api.md`, `refs/data.md`, `refs/ai.md`, `MIGRATION.md`: Added — only the rules no tool checks; AI facts checked against current Claude API docs
+- `stacks/python/fixtures/`, `test.mjs`: Added — one good project, 60 bad samples, 4 refused installs; all pass
+
+### [17] — Tool kits for Swift, Apple and database migrations, with proof they work
+
+Three rule libraries now come with a ready-to-copy tool setup and a small sample that proves each check fires. SwiftLint catches unsafe Swift and outdated SwiftUI; a release-check script blocks Mac builds that ship debugging access or switch off hardened runtime; Squawk blocks database migrations that would lock a busy table. Seven written rules moved into these tools. Building the kits also exposed one wrong fact: `now()` as a column default does not rewrite the table. The Dart/Flutter kit is written but unproven, because the Dart SDK is not installed here, so its rules stay as prose.
+
+Spec: v1.6.0-plan Phase 4 (workspace/update/v1.6.0-plan.md)
+
+- `kits/swift/`, `kits/apple/`, `kits/database/`: Added — good/bad samples and `check.py`; SwiftLint 0.65 custom rules (reasonless disables, `PreviewProvider`, `ObservableObject`, `NavigationView`, fixed font sizes, unlabelled controls), Swift 6 data-race check, release `.xcconfig` and signing check, Squawk 2.75.0 (`squawk-cli` via npx)
+- `kits/dart/`: Added — `analysis_options.yaml` and samples, unproven (skips without the Dart SDK)
+- `standards/database/refs/tooling.md`: Added — the Squawk kit; loads on `.squawk.toml`
+- `standards/database/SKILL.md`, `refs/migrations.md`, `_INDEX.md`: Changed — lock timeout, `CONCURRENTLY`, `NOT VALID`, volatile defaults and type changes now enforced by Squawk
+  - Fixed — `now()` is stable, not volatile; examples now `gen_random_uuid()` and `clock_timestamp()`
+- `standards/swift/refs/tooling.md`: Changed — reasonless-disable rule; `swiftc -typecheck` does not report data races
+- `standards/apple/SKILL.md`, `refs/tooling.md`: Changed — `#Preview` rule enforced by the kit; release script fixed to fail on `get-task-allow`
+- `standards/supabase/refs/tooling.md`: Changed — points to the Squawk kit
+- `install.sh`: Changed — file list (kits are not installed)
+
+### [16] — Asking for iOS or macOS loads the shared Apple rules, a cached rule set no longer ignores the task, and dropped minor rules are archived
+
+Three loading fixes and a cleanup. An agent that asks for iOS or macOS rules by name now also gets the shared Apple rules, as it already did when cook chose automatically. A saved rule set is rebuilt when the task names something it lacks, so a task that says "React" no longer reuses a TypeScript-only set saved for the same files. The docs now list the current rule files, and the 388 minor rules dropped in this release are kept in `archive/v1.6.0/` for reference (not installed).
+
+Spec: v1.6.0-plan Phase 5 and decision F1 (workspace/update/v1.6.0-plan.md)
+
+- `scripts/cook_route.py`: Changed — `CO_SHELVES`: `--ios`/`--macos` co-load `apple` (bare, `:all`, or SKILL only with a ref flag); an explicit `--apple` turns it off; `--explain` names the co-load
+- `scripts/cook_cache.py`: Changed — flag-run cache key bumped
+- `scripts/cook_run.py`: Changed — on a cache hit, the task text is checked against the vocab; missing shelves or refs mark the entry stale with a `stale_reason`; envelope `payload` is now `path` and `bytes` only (duplicate `sections` dropped)
+- `scripts/check_index_routes.py`: Changed — docstring names current refs
+- `FLAG-LIST.md`: Changed — regenerated from disk; `--apple`, `--ai` added; `--architecture`, `--performance`, `--debug` and deleted refs removed
+- `ARCHITECTURE.md`, `README.md`, `llms.txt`, `refs/protocol-cook.md`, `refs/protocol-manual.md`: Changed — Apple shelf, seven concern refs, envelope, cache-hit check, current shelf descriptions
+- `archive/v1.6.0/<shelf>/minor.md` (13): Added — approved Minor drops with their original text and line
+
+### [15] — Web stack 0.2.0: tools now enforce accessibility, test hygiene and suppression rules
+
+Web projects that use cook's stack now get 19 more checks from tools instead of from written rules: accessibility basics, Testing Library and Vitest habits, decorators, and how lint warnings may be silenced. The stack's written rules drop from 25 to 17 and about a third of their size. Curated `export *` index files are now allowed, and the test sample no longer breaks the stack's own rule against stubbing `fetch`.
+
+Spec: v1.6.0-plan Phase 3 (workspace/update/v1.6.0-plan.md)
+
+- `stacks/web/eslint.config.js`: Changed — testing-library 7.16.3, `eslint-plugin-jsx-a11y-x` 0.2.1, `@vitest/eslint-plugin`, eslint-comments; unused disables and inline configs are errors; next-line disables with a reason only; `no-unsafe-type-assertion` off in tests; seven selector bans including decorators; `export *` allowed in `index.ts` barrels only
+- `stacks/web/SKILL.md`: Changed — rules 2, 4, 16, 18, 19, 20 removed (tool-enforced); renumbered 1–17
+  - Fixed — accessibility lint does support ESLint 10 (through the `jsx-a11y-x` fork)
+- `stacks/web/MIGRATION.md`: Changed — 0.2.0 section with old-to-new numbering; stale accessibility and Oxlint notes fixed
+- `stacks/web/fixtures/`: Changed — 19 new bad fixtures; good `index.ts` barrel and typed-mock pair; `fetch-user.test.ts` uses MSW 3
+- `stacks/web/stack.json`, `test.mjs`, `tsconfig.json`, `vitest.config.ts`: Changed — version 0.2.0; `msw` dev dependency; harness names unused-disable reports
+
+### [14] — cook is now built for Claude Code only
+
+cook no longer installs itself for Codex or writes into Codex's settings. The installer, the docs and the run protocol now describe one harness, Claude Code, which keeps the setup simpler and the instructions shorter. Copies already on a machine under `~/.agents/skills/cook` or in `~/.codex/config.toml` are left untouched; remove them by hand if you no longer want them.
+
+Spec: user request 2026-12-17 (Claude Code only)
+
+- `agents/openai.yaml`: Removed — Codex agent manifest
+- `install.sh`: Changed — Codex paths, symlink, config writer and `COOK_NO_CODEX` removed
+- `README.md`, `SECURITY.md`, `ARCHITECTURE.md`, `llms.txt`: Changed — Claude Code only
+- `refs/protocol-manual.md`, `refs/protocol-explicit.md`, `scripts/cook_run.py`: Changed — Codex wording removed
+- `.gitignore`: Changed — Codex entries removed
+
+### [13] — A shared Apple library replaces duplicated iOS and macOS rules, and the Apple rules shrink by half
+
+Rules that apply to every Apple platform (Keychain, permissions, privacy manifest, signing, app lifecycle, Observation, localization, accessibility, Liquid Glass) used to be written twice, once for iOS and once for macOS. They now live once in a new `apple` library, which loads with either platform. The three libraries total about 12,500 tokens instead of 25,500. On a new hidden-bug test both today's rules and the rewrite find all 12 planted bugs in every run; the rewrite does it with a payload 38% smaller.
+
+Spec: v1.6.0-plan Phase 2.5 (workspace/update/v1.6.0-plan.md)
+
+- `standards/apple/SKILL.md`, `_INDEX.md`, `refs/tooling.md`: Added — shared Critical/Major rules for iOS and macOS; tooling holds the future release-settings and CI signing kit
+  - Fixed — `@State` is a macro in Xcode 27 (lazy, once per view lifetime; default value plus `init` assignment is a compile error)
+- `standards/ios/SKILL.md`, `refs/background-and-notifications.md`, `refs/distribution.md`, `refs/testing.md`: Changed — v1.6.0 format; iOS-only rules
+  - Fixed — from April 2027 uploads need the iOS 27 SDK and the minimum target rises to iOS 15 (no macOS SDK floor is listed); Flutter scene support is 3.41+, Expo turns it on in SDK 58
+- `standards/ios/refs/navigation-and-ui.md`, `privacy-and-accounts.md`: Added — merge the lifecycle, UI and iOS-only privacy refs
+- `standards/ios/refs/app-lifecycle-and-navigation.md`, `privacy-and-permissions.md`, `ui-and-accessibility.md`: Removed — merged
+- `standards/macos/SKILL.md`, `refs/sandbox-and-tcc.md`, `refs/distribution.md`, `refs/windows-and-scenes.md`: Changed — v1.6.0 format; undo merged into windows; Mac Dynamic Type stated plainly
+- `standards/macos/refs/architecture-and-state.md`, `hig-conventions.md`, `localization.md`, `performance-accessibility.md`: Removed — moved to `apple` or `windows-and-scenes`
+- `vocab/tag-vocabulary.json`: Changed — `ios` and `macos` also load `apple`; new `apple` tag for "Apple platforms"
+- `standards/ios/_INDEX.md`, `standards/macos/_INDEX.md`, `install.sh`: Changed — routes and file list
+
+### [12] — Shared, TypeScript and Node.js rules shrink by 51%, and the shared security floor grows
+
+Every code task loads the shared rules, so this cut reaches every agent. The shared, TypeScript and Node.js libraries drop from about 22,400 tokens to 10,900. The always-loaded file now holds the security rules agents most often break: log injection, output encoding, SSRF and open redirects, safe randomness and certificate checks. A new short file covers apps that call AI models, and it loads only when the task mentions them. On a new hidden-bug test for a Node.js API the rewrite finds all 12 planted bugs in both runs, with a payload a third smaller.
+
+Spec: v1.6.0-plan Phase 2.2 (workspace/update/v1.6.0-plan.md)
+
+- `standards/global/SKILL.md`: Changed — v1.6.0 format; absorbs log injection, output encoding, SSRF and open redirect, the wider injection rule, CSPRNG, certificate verification, root-cause fixing and N+1
+  - Fixed — return the same 404 for "missing" and "not yours" (a 403 leaks existence)
+- `standards/global/refs/api-design.md`, `auth.md`, `crypto.md`, `security.md`, `cicd.md`, `error-handling.md`: Changed — trimmed; one home for the status-code table; audit logging (OWASP A09); OpenAPI 3.1+; `actions/setup-node@v7`
+- `standards/global/refs/ai.md`: Added — rules for apps that call AI models (loads on the new `ai` tag)
+- `standards/global/refs/architecture.md`, `debug.md`, `performance.md`: Removed — kept rules moved into `global/SKILL.md`
+- `standards/typescript/SKILL.md`, `refs/security.md`, `refs/testing.md`, `refs/tooling.md`: Changed — v1.6.0 format; TS 7.0 stable with no API, 7.1 RC; Zod 4 `z.treeifyError`; `RegExp.escape`
+- `standards/nodejs/SKILL.md`, `refs/runtime-safety.md`, `refs/tooling.md`: Changed — v1.6.0 format; Node 26 permission model and removals; shutdown ref now routes for server files
+- `standards/nodejs/refs/async-errors.md`, `testing.md`: Removed — merged
+- `vocab/tag-vocabulary.json`: Changed — new `ai` tag; `architecture`, `data-model`, `performance` and `debug` route nowhere (their refs are gone); `dartz`, `Isolate`, `ReceivePort` and `WidgetKeys` no longer load Flutter on pure Dart
+- `standards/{global,typescript,nodejs}/_INDEX.md`, `install.sh`: Changed — routes and file list
+
+### [11] — React and Next.js rules shrink by 51%, and Next.js facts move to 16.5
+
+Agents writing React or Next.js now read about 11,200 tokens of rules instead of 23,000. A plain React task now loads one file of about 1,700 tokens instead of four files of about 5,000. The Next.js shelf collapses from 14 files to 8, with one home each for caching, Server Actions, the proxy and the security patch floor. On the hidden-bug test both still find all 12 planted bugs in every run, with payloads 33–47% smaller.
+
+Spec: v1.6.0-plan Phase 2.3 (workspace/update/v1.6.0-plan.md)
+
+- `standards/react/SKILL.md`: Changed — v1.6.0 format; absorbs the critical hooks, performance and security rules (Effect Events, `postMessage` origin, parallel fetches, storage `try/catch`); the "Core refs" auto-load is gone; curated `export *` barrels stay allowed
+- `standards/react/refs/*.md` (7): Changed — trimmed to what tools cannot check; DOMPurify hardening
+- `standards/nextjs/SKILL.md`: Changed — v1.6.0 format; Server Actions are public endpoints, the proxy is not authorization, no user data in shared caches
+  - Fixed — patch floor is now 16.5.2 (or 15.5.31); Docker base `node:26-alpine`; `'use cache: remote'` survives redeploys from 16.5; App Router errors use `catchError` (16.3); `recommended-latest` hooks preset removed
+- `standards/nextjs/refs/rendering-and-caching.md`: Changed — the only revalidation table
+- `standards/nextjs/refs/*.md` (6 others): Changed — trimmed; Pages Router is a short stub; narrower route globs
+- `standards/nextjs/refs/architecture.md`, `data-fetching.md`, `i18n.md`, `server-actions.md`, `server-components.md`, `state-management.md`: Removed — merged
+- `standards/react/_INDEX.md`, `standards/nextjs/_INDEX.md`, `install.sh`: Changed — routes and file list
+
+### [10] — Dart and Flutter rules shrink by 73% and stop teaching two bugs
+
+Agents writing Dart or Flutter now read about 7,150 tokens of rules instead of 26,900. The old rules taught two bugs: putting a secret key in `--dart-define`, and a token-refresh interceptor that freezes the app. Both are corrected. Error handling now uses a sealed `Result` type instead of the abandoned `dartz` package, project-specific house style is generalized, and the most common agent failure (deprecated APIs) gets a table with `dart fix` notes. On a new hidden-bug test the rewrite finds as many planted bugs as today's rules with a payload 62% smaller, and without the eight house-style complaints per review.
+
+Spec: v1.6.0-plan Phase 2.6 (workspace/update/v1.6.0-plan.md)
+
+- `standards/flutter/SKILL.md`: Changed — v1.6.0 format; absorbs design-system, error-handling, security and isolate rules; adds `mounted` after `await`, `ListView` in `Column`, deprecated-API table, golden tests, background push handler
+  - Fixed — `--dart-define` and bundled `.env` values are not secret; `spacing` arrived in Flutter 3.27; `dio_certificate_pinning` does not exist (pin SPKI in `validateCertificate`); Flutter 3.50 `material_ui` migration
+- `standards/flutter/refs/networking.md`: Changed — correct token refresh (separate `Dio`, retry flag, `reject` on failure); no-op request "security headers" removed
+- `standards/flutter/refs/*.md` (other 7): Changed — trimmed; CI samples and extra routers and state libraries cut to a few lines; mocktail and `MockBloc` facts fixed
+- `standards/flutter/refs/concurrency.md`, `dependency-injection.md`, `design-system.md`, `error-handling.md`, `security.md`: Removed — merged
+- `standards/dart/SKILL.md`, `refs/testing.md`, `refs/tooling.md`: Changed — v1.6.0 format; tooling is the lint kit (lints 6.1, flutter_lints 6.0, `prefer_const_*` on, analyzer `plugins:`, DCM removed); Dart 3.13 parameter and `new` changes; tall formatter from 3.7
+- `standards/dart/_INDEX.md`, `standards/flutter/_INDEX.md`, `install.sh`: Changed — routes and file list
+
+### [9] — CSS and GraphQL rules shrink by 63%, CSS gains accessibility basics, and nine GraphQL facts are fixed
+
+Agents styling interfaces or building GraphQL APIs now read about 9,600 tokens of rules instead of 25,700. CSS has Critical rules for the first time: visible focus, never blocking zoom, contrast and not colour alone, motion gated per animation, untrusted input kept out of CSS, and no string-built Tailwind classes. GraphQL gives authorization, batching, breaking changes and introspection one home each, and fixes a backwards nullability rule and a plugin that does not exist. On a new hidden-bug test the rewrite finds as many planted bugs as today's rules with a payload half the size.
+
+Spec: v1.6.0-plan Phase 2.4 (workspace/update/v1.6.0-plan.md)
+
+- `standards/css/SKILL.md`: Changed — v1.6.0 format with Critical accessibility and security rules
+  - Fixed — reduced motion is gated per animation (the blanket `0.01ms` reset is gone); `dvh` is not a performance risk; Baseline tiers per web-features 3.50 (`light-dark()`, `text-wrap: balance` now Widely)
+- `standards/css/refs/*.md` (8): Changed — trimmed; Tailwind 4.3 facts; Stylelint 16+ has no stylistic rules; obscurity-based "security" rules removed
+- `standards/graphql/SKILL.md`: Changed — v1.6.0 format; one home each for authorization, DataLoader, breaking changes, introspection
+  - Fixed — making an output field non-null is safe (the breaking direction is non-null to nullable); `ApolloServerPluginPersistedQueryManifest` does not exist (safelists live in GraphOS Router or Yoga); automatic persisted queries are not a security control; `loadMany` batches; raw IDs need per-lookup authorization, not encoding; `require-id-when-available` is now `require-selections`; GraphQL Armor replaces the dead limit packages
+- `standards/graphql/refs/schema-design.md`, `security.md`, `tooling.md`: Changed — trimmed
+- `standards/graphql/refs/conventions.md`, `performance.md`, `testing.md`: Removed — merged into the files above
+- `standards/css/_INDEX.md`, `standards/graphql/_INDEX.md`, `install.sh`: Changed — narrower GraphQL file globs; routes and file list
+
+### [8] — Swift rules shrink by 55%, and three rules that never loaded now do
+
+Agents writing Swift now read about 4,800 tokens of rules instead of 10,700. The first Critical rule is that `@unchecked Sendable` needs a lock and a comment. Rules on cancellation, blocking work and retain cycles moved into the main file, because the files they lived in never loaded automatically. Eight facts are corrected. On a new hidden-bug test, the rewrite finds as many planted bugs as today's rules (11.5 of 12 on average, against 11) with fewer false alarms.
+
+Spec: v1.6.0-plan Phase 2.5 (workspace/update/v1.6.0-plan.md)
+
+- `standards/swift/SKILL.md`: Changed — v1.6.0 format: Tools first, Critical (`@unchecked Sendable` first), Major; absorbs the kept rules of three deleted refs
+- `standards/swift/refs/tooling.md`: Changed — now the tool kit description: `.swiftlint.yml` with custom rules (`@unchecked Sendable`, `print`, `os_unfair_lock`), per-group warnings-as-errors via `.treatWarning` (SE-0480, tools 6.2) and `SWIFT_WARNINGS_AS_ERRORS_GROUPS`, Thread Sanitizer, Outskirts
+  - Fixed — Periphery is archived (fork: Outskirts); `trailing_comma` is on by default; `unused_import` is an analyzer rule
+- `standards/swift/refs/concurrency.md`, `interop.md`, `testing.md`: Changed — trimmed to depth the main file lacks
+  - Fixed — `InferIsolatedConformances` is implied by MainActor-default isolation; exit tests do not run on iOS, tvOS, watchOS or visionOS
+- `standards/swift/refs/language-conventions.md`, `memory-management.md`, `performance.md`: Removed — kept rules moved into `SKILL.md`
+- `standards/swift/_INDEX.md`, `install.sh`: Changed — routes and file list
+- Follow-up: FLAG-LIST.md and ARCHITECTURE.md refreshed in the v1.6.0 docs pass
+
+### [7] — Database rules shrink by 45%, with nine wrong facts fixed
+
+Agents working on PostgreSQL or Redis now read about 3,200 tokens of rules instead of 5,800. The real traps stay: unsafe ORM sync, locking migrations, connection-pooler state, and app roles that skip row-level security. Textbook and operations material is gone, and nine facts are corrected against the PostgreSQL docs. The Supabase hidden-bug test still finds all 12 planted bugs with a 35% smaller payload.
+
+Spec: v1.6.0-plan Phase 2.1 (workspace/update/v1.6.0-plan.md)
+
+- `standards/database/SKILL.md`: Changed — v1.6.0 format: Critical (migrations, connections and roles), Major (schema, queries and transactions, Redis and Valkey); targets PostgreSQL 15+ (current 19)
+- `standards/database/refs/migrations.md`: Added — safe live-table migrations and the expand-contract recipe
+- `standards/database/refs/postgresql.md`: Added — pooling detail, RLS outside Supabase (`security_invoker` views, `FORCE ROW LEVEL SECURITY`), hardening, SQL traps, PostgreSQL 17–19 features
+  - Fixed — `DETACH PARTITION` locks the parent (use `CONCURRENTLY`); a `lower()` index does not serve `ILIKE`; the real `UPDATE … FROM` trap is a self-join; GIN serves `@>`, not `->>`; Prisma `pgbouncer=true` scoped to PgBouncer < 1.21 and port 6543
+- `standards/database/refs/postgresql-*.md` (4), `redis-*.md` (2), `sql-gotchas.md`: Removed — merged into the files above
+- `standards/database/_INDEX.md`, `install.sh`: Changed — routes and file list
+- Follow-up: `FLAG-LIST.md` and `ARCHITECTURE.md` still list the old refs; refreshed in the v1.6.0 docs pass
+
+### [6] — Supabase rules are half the size, with three wrong facts fixed and two security gaps closed
+
+Agents working on Supabase now read about 5,900 tokens of rules instead of 10,700. Each rule appears once, Critical rules come first, and agents are told to run Supabase's own security checker before anything else. Three wrong facts are fixed, two missing security rules are added, and nothing was removed without approval.
+
+Spec: v1.6.0-plan Phase 2.1 (workspace/update/v1.6.0-plan.md)
+
+- `standards/supabase/SKILL.md`: Changed — rewritten in the v1.6.0 format: "Tools first" (`supabase db advisors`, `db lint`), then Critical (grants and RLS, keys and admin access, database functions) and Major (policies, clients and Edge Functions, workflow); anti-pattern list and per-rule "Signal" lines removed
+  - Fixed — `WITH CHECK` reason (an UPDATE with no `WITH CHECK` reuses `USING`; the real bug is `with check (true)`); Realtime `DELETE` events are not filtered by RLS
+  - Added — views need `security_invoker = true`; `SECURITY DEFINER` functions need `revoke execute … from public, anon, authenticated`
+- `standards/supabase/refs/rls.md`: Changed — one canonical table migration, views, the recursion-safe role helper (moved from `database-functions.md`), grant details, restrictive policies
+- `standards/supabase/refs/edge-functions.md`, `keys-and-clients.md`, `migrations.md`: Changed — keep only what the main file lacks (auth-mode table, `SUPABASE_SECRET_KEYS` shape, key table, two-client example, CLI v3 commands, storage example); removed the v2-only `--linked --yes` advice
+- `standards/supabase/refs/tooling.md`: Added — the check commands, what each advisor lint covers, and a pgTAP test for policies missing `to`
+- `standards/supabase/refs/checklist.md`, `refs/database-functions.md`: Removed — duplicates of the main file (the checklist had no route)
+- `standards/supabase/_INDEX.md`, `vocab/tag-vocabulary.json`: Changed — routes for the new tooling ref and view/definer keywords
+- `install.sh`: Changed — regenerated file list
+
+### [5] — Every rule file now says when it was last checked
+
+The Dart, Flutter and GraphQL rule files now carry the same review dates as the rest of cook, so the freshness check passes again and clearly shows these three libraries as out of date. This is the groundwork step of the v1.6.0 compression release; no rule changed.
+
+Spec: v1.6.0-plan Phase 0 (workspace/update/v1.6.0-plan.md)
+
+- `standards/dart/SKILL.md`, `standards/flutter/SKILL.md`, `standards/graphql/SKILL.md`: Added — `metadata.targets` (marked stale, with the v1.6.0 phase that rewrites it) and `metadata.last_reviewed` (date of the file's last git change, not a new review)
+- `standards/dart/refs/*.md` (2), `standards/flutter/refs/*.md` (13), `standards/graphql/refs/*.md` (6): Added — frontmatter with `last_reviewed` set to each file's last git change date
+- Follow-up: `scripts/check_freshness.py` now passes and warns on 24 stale files; the v1.6.0 Phase 2 rewrites bump these dates
+
 ## 2026-12-15
 
 ### [4] — Web rules stop teaching outdated Next.js, CSS, TypeScript and Node.js defaults

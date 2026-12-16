@@ -1,0 +1,8 @@
+# expect: lint @graphql-eslint/naming-convention
+
+query UserById($user_id: ID!) {
+  user(id: $user_id) {
+    id
+    firstName
+  }
+}

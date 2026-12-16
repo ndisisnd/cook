@@ -1,0 +1,4 @@
+// expect: sass slash-div
+.grid {
+  gap: (2rem / 3);
+}

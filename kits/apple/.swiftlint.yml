@@ -1,0 +1,9 @@
+# Apple kit: copy of the config in standards/apple/refs/tooling.md (keep the two in step).
+opt_in_rules: [accessibility_label_for_image, accessibility_trait_for_button, private_swiftui_state]
+custom_rules:
+  preview_provider: { regex: '\bPreviewProvider\b', message: "Use #Preview." }
+  legacy_observation: { regex: '\bObservableObject\b|@(StateObject|EnvironmentObject|ObservedObject|Published)\b', message: "Use @Observable." }
+  navigation_view: { regex: '\bNavigationView\b|NavigationLink\(isActive:', message: "Use NavigationStack." }
+  string_format: { regex: 'String\(format:', message: "Use FormatStyle." }
+  fixed_font_size: { regex: '\.font\(\.system\(size:', message: "Use a text style." }
+  ui_test_sleep: { regex: '\b(sleep|usleep)\(', included: '.*UITests/.*', message: "Use waitForExistence." }

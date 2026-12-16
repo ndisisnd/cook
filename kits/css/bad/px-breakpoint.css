@@ -1,0 +1,6 @@
+/* expect: lint media-feature-name-unit-allowed-list */
+@media (width >= 768px) {
+  .sidebar {
+    display: none;
+  }
+}

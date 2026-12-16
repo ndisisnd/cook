@@ -17,8 +17,8 @@ __Optimising the vibe in vibecoding.__
 
 <p>
 <a href="LICENSE.md"><img src="https://badgen.net/badge/license/MIT/blue" alt="License"></a>
-<img src="https://badgen.net/badge/domains/13/8B5CF6" alt="domains">
-<img src="https://badgen.net/badge/concerns/9/orange" alt="concerns">
+<img src="https://badgen.net/badge/domains/14/8B5CF6" alt="domains">
+<img src="https://badgen.net/badge/concerns/7/orange" alt="concerns">
 <a href="https://github.com/ndisisnd/cook/commits/main"><img src="https://badgen.net/github/last-commit/ndisisnd/cook" alt="last commit"></a>
 </p>
 
@@ -39,11 +39,11 @@ With little to zero software engineering knowledge, expertise, and skills, you c
 
 </div>
 
-<!-- mkpub:release v1.2.0 -->
+<!-- mkpub:release v1.6.0 -->
 > [!NOTE]
-> **🚀 New in v1.2.0 · One script call per task, smaller payloads, and slices for subagents**
+> **🚀 New in v1.6.0 · Half the rules, the same catch rate, and tools that enforce the rest**
 >
-> cook now runs in one script call, reads about 3 KB of protocol per call, and loads only the rules your files touch. A bare `--<domain>` flag no longer loads the full shelf; use `--<domain>:all` for that. Re-run the installer to pick it up.
+> Your agent now reads about 40% less per task, and still catches every planted bug in cook's blind test (36 of 36). About 70 rules moved from text into lint and build checks, with copy-ready tool kits for seven languages, web stack 0.2.0 and a new Python stack. cook now targets Claude Code only. Re-run the installer to pick it up.
 > Update with `curl -fsSL https://raw.githubusercontent.com/ndisisnd/cook/main/install.sh | bash` · [Release notes](RELEASES.md)
 <!-- /mkpub:release -->
 
@@ -69,14 +69,6 @@ COOK_DIR=/path/to/destination bash install.sh
 
 **Requirements:** `curl`, `tar`, `python3`
 
-### OpenAI Codex CLI
-
-cook is a plain Agent Skill, so one install serves both agents. The installer symlinks `~/.agents/skills/cook` → `~/.claude/skills/cook`, which is where Codex looks for user skills. One copy on disk, one source of truth, nothing to keep in sync.
-
-In Codex you can call it explicitly with `$cook`, pick it from the `/skills` list, or simply describe your task and let Codex select it implicitly from the skill description. The `/cook` slash syntax is Claude Code-only.
-
-Flags and prose arguments behave identically in both agents. `$cook --react fix re-renders` in Codex does exactly what `/cook --react fix re-renders` does in Claude Code — the arguments are passed through as plain text and cook parses them itself, rather than relying on the harness.
-
 ## How it Works
 
 ```mermaid
@@ -96,7 +88,7 @@ flowchart TD
 Your coding agent runs **one script call**, `scripts/cook_run.py`. The script does every stage below in a single process, so the agent reads a short protocol and makes one tool call instead of five or six.
 
 1. **Ask your coding agent to invoke `/cook`:** `cook` will check file paths, prose descriptions, git context.
-2. **Build a fingerprint:** the raw signals are hashed and checked against the cache. A match skips classification entirely — straight to the stored payload.
+2. **Build a fingerprint:** the raw signals (files, frameworks) are hashed and checked against the cache. A match goes straight to the stored payload, unless the task text names a shelf the cached payload lacks (for example "React" on a lone `.ts` file); then the entry is rebuilt for this task.
 3. **Classify intent:** if it's a miss, `cook` matches the signals against the tag vocabulary, then routes to the relevant domain and concern standards. Only when nothing resolves does the script stop with `needs_llm: true`; the agent then picks canonical tags and calls `cook_run.py --resume <fingerprint> --tags <list>` (the only two-call path).
 4. **Load global rules**: Global rules are always loaded first (e.g. SOLID principles, DRY, security) — no exceptions, regardless of cache state.
 5. **Load concern rules**: Concern rules are cross-cutting rules like security, error handling, performance, and API design. 
@@ -104,7 +96,7 @@ Your coding agent runs **one script call**, `scripts/cook_run.py`. The script do
 7. **Cache the result**: The routing decision and the finished payload are written to cache so the next identical surface hits instantly. 
 8. **Compile and output**: A Python compiler stitches all the loaded rule files into one markdown blob for your agent to ingest. The agent receives a small JSON envelope with the payload path. `cook` ends here!
 
-The agent's protocol text is small: `SKILL.md` (about 1 KB of instructions) plus `refs/protocol-cook.md` when `/cook` carries args. The old step-by-step flow stays in [`refs/protocol-manual.md`](refs/protocol-manual.md) for Codex and for humans who want to run each stage by hand.
+The agent's protocol text is small: `SKILL.md` (about 1 KB of instructions) plus `refs/protocol-cook.md` when `/cook` carries args. The old step-by-step flow stays in [`refs/protocol-manual.md`](refs/protocol-manual.md) for humans who want to run each stage by hand.
 
 ### Usage
 
@@ -116,11 +108,11 @@ _Refer to [FLAG_LIST.md](FLAG-LIST.md) for the full list of flags_
 
 The `--flag` namespace is derived from `vocab/tag-vocabulary.json` and may grow as the vocabulary grows. Treat this list as a snapshot; the vocab file is the source of truth.
 
-**Shelf (1):** `--global` — loads `standards/global/SKILL.md` + all 9 concern refs (P0 + full concern set). Use when you want the global floor without auto-detection.
+**Shelf (1):** `--global` — loads `standards/global/SKILL.md` + all 7 concern refs (P0 + full concern set). Use when you want the global floor without auto-detection.
 
-**Concerns (9):** `--security`, `--auth`, `--crypto`, `--performance`, `--architecture`, `--api-design`, `--error-handling`, `--debug`, `--cicd` — each loads one ref from `standards/global/refs/`; no P0.
+**Concerns (7):** `--security`, `--auth`, `--crypto`, `--api-design`, `--error-handling`, `--cicd`, `--ai` — each loads one ref from `standards/global/refs/`; no P0. Architecture, performance and debugging rules now live in the always-loaded `standards/global/SKILL.md`.
 
-**Domains (13):** `--react`, `--nextjs`, `--css`, `--flutter`, `--dart`, `--swift`, `--ios`, `--macos`, `--typescript`, `--nodejs`, `--database`, `--supabase`, `--graphql` — loads the domain `SKILL.md` plus every ref with no file pattern in its `_INDEX.md` (always loads) and the refs whose file pattern matches the files the task touches (`--path`, else the git diff). With no file signals it loads the full shelf and the envelope says `fallback_reason: "no_file_signals"`. With prose, keyword matches are added.
+**Domains (14):** `--react`, `--nextjs`, `--css`, `--flutter`, `--dart`, `--swift`, `--apple`, `--ios`, `--macos`, `--typescript`, `--nodejs`, `--database`, `--supabase`, `--graphql` — loads the domain `SKILL.md` plus every ref with no file pattern in its `_INDEX.md` (always loads) and the refs whose file pattern matches the files the task touches (`--path`, else the git diff). With no file signals it loads the full shelf and the envelope says `fallback_reason: "no_file_signals"`. With prose, keyword matches are added. `--ios` and `--macos` also load the shared `--apple` shelf the same way (`--ios:all` adds the full `apple` shelf).
 
 **Full shelf:** `--<domain>:all` (for example `--react:all`) loads the `SKILL.md` and every ref of that domain, whatever the files.
 
@@ -132,7 +124,7 @@ Your agent does not parse these flags. It passes the text after `/cook` to `cook
 
 Add `--explain` to `cook_run.py` to see the reason for every file. The envelope gains an `explain` object: for each loaded file, the route tag and matched alias, the `_INDEX.md` file pattern or keyword, or the flag that loaded it; for each file in the same shelf that did not load, why not. Nothing else in the envelope changes.
 
-In auto mode a shelf can name core refs in its `_INDEX.md` (`Core refs (auto mode): ...`). They load whenever the domain routes, with no keyword needed: react loads hooks, performance and security; typescript loads `global/error-handling`.
+In auto mode a shelf can name core refs in its `_INDEX.md` (`Core refs (auto mode): ...`). They load whenever the domain routes, with no keyword needed: typescript loads `global/error-handling`. React has no core refs since v1.6.0; its critical hook, performance and security rules live in `react/SKILL.md`.
 
 A pipeline compiles one payload and hands subagents its path. A subagent reads only the sections it needs with `python3 scripts/cook_compile.py slice --payload <path> --section "<header|rel>"`; the envelope `sections` list gives the names and sizes. See `refs/payload-reuse.md`.
 
@@ -145,9 +137,10 @@ python3 scripts/cook_run.py --project . --task "add a POST /orders route" --expl
 | Invocation | What loads |
 |---|---|
 | `/cook` | Auto-detect from git + manifests; loads global P0 + matched concerns + matched domains |
-| `/cook --global` | `standards/global/SKILL.md` + all 9 concern refs; no auto-detection |
+| `/cook --global` | `standards/global/SKILL.md` + all 7 concern refs; no auto-detection |
 | `/cook --security` | `standards/global/refs/security.md` only; no P0 |
 | `/cook --react --nextjs` | Both shelves in full; no P0 |
+| `/cook --ios` | `standards/ios/SKILL.md` + `standards/apple/SKILL.md` + the refs the files match; no P0 |
 | `/cook --react:hooks` | `standards/react/refs/hooks.md` only; no SKILL.md, no P0 |
 | `/cook --react --react:hooks` | `standards/react/SKILL.md` + `standards/react/refs/hooks.md` only |
 | `/cook --react fix re-renders in the dashboard` | `standards/react/SKILL.md` + only the refs the LLM picks from `react/_INDEX.md`; no P0, no cache |
@@ -175,20 +168,21 @@ When enabled, each successful fire appends one record — the intent, the raw pr
 
 | Standards | What's covered | 
 | --- | --- |
-| Global | Universal rules loaded on every task: architecture, API design, error handling, security, auth, cryptography, performance, debugging, and CI/CD. The security rules (injection, XSS, CSP, SSRF, uploads, MCP/LLM output, supply chain) and the `crypto` concern (AEAD, key rotation, TLS) ship in the public install, reviewed against OWASP, NIST and IETF guidance. Targets OWASP Top 10 2025 and NIST SP 800-63B-4 |
+| Global | Universal rules loaded on every task, and the one home for cross-language security: untrusted input, injection, output encoding, secrets, logging, access control, error handling and change quality. Concern refs add depth for API design, error handling, security (XSS, CSP, SSRF, uploads, supply chain), auth, cryptography (AEAD, key rotation, TLS), CI/CD, and AI features (prompts, tool calls, agents, RAG, MCP servers). Reviewed against OWASP, NIST and IETF guidance; targets OWASP Top 10 2025 and NIST SP 800-63B-4 |
 | CSS | Deliberately lightweight, principle-driven presentation-layer standards — CSS is styles, not correctness-critical, so the SKILL favours judgment and consistency over rigid rules: six battle-tested principles (keep specificity low, scope by default, tokenize, lay out with Flexbox/Grid, use the platform, compose over override) plus a minimal accessibility/security floor. Depth lives in on-demand refs: architecture (`@layer`, methodology, `@scope`), layout (Grid/subgrid/container queries/logical properties), theming (custom properties, `oklch()`/`light-dark()`), performance (compositor animation, `content-visibility`, fonts), accessibility, tooling (Stylelint/PostCSS/Sass), security, and Baseline Widely Available features, and a **TailwindCSS** sub-standard (v4 `@theme`, `cn()`/`tailwind-merge`, `cva`). Co-loads with the framework shelves |
-| Dart | Language correctness, sealed/record/pattern matching, async, naming conventions, tooling (build_runner, dart format), and testing (mocktail, fake_async) |
-| Database | PostgreSQL 16-18 schema design, safe expand-contract migrations (`lock_timeout`, `NOT VALID`, `CONCURRENTLY`), query optimisation, indexing, RLS, and Redis caching strategy (TTL, eviction, pipeline safety) |
-| Flutter | Widget best practices, state management (Bloc/Riverpod/GetX), navigation (GoRouter), architecture (feature-domain), networking (Dio), error handling (Either/dartz), and DI (GetIt) |
-| GraphQL | Schema design, resolver patterns, security (depth/complexity limits), performance (DataLoader, N+1 prevention), testing, and tooling (codegen, graphql-eslint) |
-| iOS | Native iOS/iPadOS app development: SwiftUI app and scene lifecycle (iOS 27 SDK UIScene and launch-screen mandates), NavigationStack and sheets, iPad and iPhone Duo adaptivity, Dynamic Type/VoiceOver/Liquid Glass, background tasks, APNs, Live Activities and widgets, permissions/ATT/privacy manifests, Keychain, Sign in with Apple and passkeys, account deletion, signing/TestFlight/App Review, and XCUITest. iOS-only (not macOS) |
-| macOS | Native macOS 26+ app development (Xcode 27): SwiftUI/AppKit structure, scenes/windows/menu-bar apps, App Sandbox and TCC, code-signing/notarization, distribution (Sparkle, MAS), Observation state, persistence (SwiftData/Core Data), localization, performance/accessibility, and HIG conventions. macOS-only (not iOS) |
-| Next.js | Next.js 16.4 App Router and Pages Router: Server/Client Components, data fetching, Cache Components and caching, `proxy.ts`, Server Actions, security, performance, and testing |
-| Node.js | Node.js 24 LTS runtime safety: event loop, streams, backpressure, graceful shutdown, async error handling, native TypeScript execution, `--env-file`, permission model, `node:` imports, and logging |
+| Dart | Dart 3.14 language correctness: null safety, sealed classes, records and patterns, class modifiers, async and naming, plus an `analysis_options.yaml` lint kit (`lints` 6.1, `flutter_lints` 6.0) and testing (mocktail, fake_async) |
+| Database | PostgreSQL 15+ (19 current): transaction-mode pooler traps, RLS outside Supabase, hardening, SQL traps, safe expand-contract migrations (`lock_timeout`, `NOT VALID`, `CONCURRENTLY`), and Redis/Valkey caching and invalidation |
+| Flutter | Flutter 3.50: widgets and lifecycle, security, error handling with a sealed `Result` type, state management (BLoC/Cubit/Riverpod), navigation (go_router, auto_route), networking (Dio), notifications, localization, CI/CD, and widget, bloc and golden tests. Uses the project's own design tokens and helpers rather than named house-style classes |
+| GraphQL | Authorization on every resolver, nullability, DataLoader batching, operation limits, schema evolution, inputs and payloads, plus a tooling kit (graphql-eslint, graphql-inspector, codegen) |
+| Apple | Rules shared by iOS, iPadOS and macOS apps (Xcode 27): SDK baseline, SwiftUI app structure and Observation state, Keychain, permissions and privacy manifests, sign-in and transport security, signing secrets, Liquid Glass, accessibility, localization and formatting, SwiftData/Core Data, plus release and CI signing checks. Loads with every iOS or macOS task |
+| iOS | Native iOS/iPadOS app development: scene lifecycle and the iOS 27 SDK rules, navigation and sheets, iPad and foldable adaptivity, UI components, background work, push, Live Activities and widgets, tracking and accounts, App Store distribution, and UI testing. iOS-only; shared Apple rules live in Apple |
+| macOS | Native macOS app development: Apple-silicon architectures, AppKit bridging, scenes, windows, menus and menu bar apps, App Sandbox and TCC, hardened runtime, Developer ID signing and notarization, Mac App Store and Sparkle distribution, XPC and login items. macOS-only; shared Apple rules live in Apple |
+| Next.js | Next.js 16.5 App Router and Pages Router: Server/Client Components, data fetching, Cache Components and caching, `proxy.ts`, Server Actions, security, performance, and testing |
+| Node.js | Node.js 26 LTS runtime safety: event loop, streams, backpressure, graceful shutdown, async error handling, native TypeScript execution, `--env-file`, permission model, `node:` imports, and logging |
 | React | React 19.3 and React Compiler: component patterns, hooks (`useEffectEvent`), state management (Zustand/Redux/TanStack Query), performance, security (XSS/CSP), testing (RTL/MSW/Vitest), and tooling (Vite 8) |
-| Supabase | RLS policies (auth.uid/auth.jwt), anon vs service_role key boundary, Edge Functions (Deno, verify_jwt), Postgres functions (SECURITY DEFINER/INVOKER), and migration workflow |
-| Swift | Swift 6.2+ language correctness: optionals, error handling, strict concurrency (actors, Sendable, @MainActor), value types, protocols/generics (some/any), ARC, naming, access control, plus testing (Swift Testing), tooling (SwiftLint/swift-format/SPM), performance, and C/Obj-C interop |
-| TypeScript | TypeScript 6.x (7.x-compatible): type safety, narrowing, generics, modules, tsconfig and ESLint tooling, jest/vitest setup, and input validation patterns |
+| Supabase | Table grants and RLS policies, publishable vs secret key boundaries (legacy anon/service_role retire early 2027), Postgres and Edge Functions, Storage, Realtime, the CLI v3 migration workflow, and the checks that enforce them (`supabase db advisors`, `db lint`, database tests) |
+| Swift | Swift 6.2+ language correctness: optionals, error handling, strict concurrency (actors, Sendable, @MainActor), value types, protocols/generics (some/any), ARC, naming, access control, plus testing (Swift Testing), a tooling kit (SwiftLint, swift-format, per-group warnings-as-errors), and C/Obj-C interop |
+| TypeScript | TypeScript 7.x (6.x API kept for tools): type safety, narrowing, modules, parsing untrusted data (Zod 4), tsconfig and ESLint tooling, and Vitest setup |
 
 ## Stacks
 

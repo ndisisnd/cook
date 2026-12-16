@@ -1,0 +1,4 @@
+/* expect: lint selector-max-compound-selectors */
+.page .main .list .item {
+  display: block;
+}

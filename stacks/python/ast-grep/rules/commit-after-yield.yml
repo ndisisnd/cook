@@ -1,0 +1,16 @@
+# cook python stack 0.1.0. Installed by copy; this project owns its copy.
+id: commit-after-yield
+language: python
+severity: error
+message: 'Code after yield in a dependency runs after the response is sent, so a failed commit still returns 200. Commit in the endpoint or service before returning; the dependency only opens, rolls back and closes.'
+rule:
+  kind: expression_statement
+  has:
+    stopBy: end
+    any:
+      - pattern: await $S.commit()
+      - pattern: $S.commit()
+  follows:
+    stopBy: end
+    kind: expression_statement
+    has: { kind: yield, stopBy: end }

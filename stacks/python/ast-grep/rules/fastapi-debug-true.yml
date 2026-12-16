@@ -1,0 +1,15 @@
+# cook python stack 0.1.0. Installed by copy; this project owns its copy.
+id: fastapi-debug-true
+language: python
+severity: error
+message: 'debug=True returns tracebacks to clients. Read debug from settings (default False).'
+rule:
+  kind: keyword_argument
+  all:
+    - has: { field: name, regex: ^debug$ }
+    - has: { field: value, kind: "true" }
+  inside:
+    kind: argument_list
+    inside:
+      kind: call
+      has: { field: function, regex: '^(fastapi\.)?FastAPI$' }

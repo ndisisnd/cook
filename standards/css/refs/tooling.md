@@ -1,44 +1,52 @@
 ---
-last_reviewed: 2026-10-18
+last_reviewed: 2026-12-17
 ---
 
 # Tooling
 
-Use this ref when configuring the CSS toolchain: Stylelint, Prettier, PostCSS/Lightning CSS, autoprefixer/browser targets, or Sass/SCSS conventions and native nesting.
+The CSS kit (Stylelint and Sass config), the build pipeline and Sass.
 
-## Stylelint
+## Major — The CSS kit
 
-Extend `stylelint-config-standard` (+ `-scss`), add `stylelint-order`. Run in CI and pre-commit; `--fix` handles ordering and notation.
+Copy this as `.stylelintrc.json` and add `stylelint@^18.2.0`, `stylelint-config-standard@^41.1.0`, `@double-great/stylelint-a11y@^3.8.4`, `stylelint-plugin-use-baseline@^1.5.0` and, for Sass, `sass@^1.109.0` (versions at the time of `last_reviewed`):
 
-```jsonc
+```json
 {
+  "extends": ["stylelint-config-standard"],
+  "plugins": ["@double-great/stylelint-a11y", "stylelint-plugin-use-baseline"],
   "rules": {
-    "no-descending-specificity": true,
-    "declaration-no-important": [true, { "severity": "warning" }],
-    "selector-max-specificity": "0,4,1",
+    "a11y/no-outline-none": true,
+    "a11y/media-prefers-reduced-motion": true,
+    "plugin/use-baseline": [true, { "available": "widely" }],
     "selector-max-id": 0,
-    "color-function-notation": "modern"
+    "selector-no-qualifying-type": true,
+    "selector-max-specificity": "0,4,1",
+    "selector-max-compound-selectors": 3,
+    "declaration-no-important": [true, { "severity": "warning" }],
+    "color-no-hex": true,
+    "media-feature-name-unit-allowed-list": { "/width$/": ["rem", "em"] },
+    "property-disallowed-list": [
+      "/^(margin|padding)-(top|right|bottom|left)$/", "top", "right", "bottom", "left",
+      "/^border-(top|bottom)-(left|right)-radius$/"
+    ],
+    "declaration-property-value-disallowed-list": {
+      "transition": ["/\\ball\\b/"],
+      "text-align": ["left", "right"]
+    }
   },
-  "overrides": [{ "files": ["**/reset.css", "**/base.css"], "rules": { "selector-max-specificity": null } }]
+  "overrides": [
+    { "files": ["**/reset.css", "**/base.css"], "rules": { "selector-max-specificity": null } },
+    { "files": ["**/tokens.css"], "rules": { "color-no-hex": null } }
+  ]
 }
 ```
 
-- The `,1` type allowance is deliberate: element selectors in reset/base (`0,0,1`) would fail a `0,x,0` cap. Reset/base files are also exempted via `overrides`.
-- Prettier owns formatting; Stylelint owns rules. Do not enable Stylelint stylistic rules that overlap Prettier.
+- **Run `stylelint --max-warnings 0 "**/*.css"` in CI and pre-commit with this config.** `stylelint-config-standard` already rejects vendor prefixes and legacy colour notation; `plugin/use-baseline` carries the Baseline tiers, so update the plugin instead of keeping a tier list. Physical properties (`margin-left`, `top`, `text-align: left`) and hex outside `tokens.css` are rejected. The kit's proof lives in the cook repo at `kits/css/` (`node kits/css/check.mjs`). The `,1` in `selector-max-specificity` is deliberate: element selectors in reset and base (`0,0,1`) would fail a `0,x,0` cap, and those files are also exempted through `overrides`.
+- **Drive prefixing and lowering from one `browserslist`** (`"baseline widely available"`) through Lightning CSS or PostCSS, and never hand-write vendor prefixes. Widen it (`baseline widely available with downstream`) only for a known audience need.
+- **For Tailwind, enable `eslint-plugin-better-tailwindcss`** with at least `no-concatenated-classes`, `no-conflicting-classes`, `enforce-canonical-classes` and `enforce-consistent-class-order`; Stylelint never sees class strings.
+- **Run axe (`@axe-core/playwright`) on rendered pages** for contrast, a zoom-blocking viewport meta tag and target size, plus a Playwright check at a 320px viewport for reflow.
 
-## Build pipeline
+## Major — Sass and nesting
 
-- **PostCSS** (`autoprefixer` + `postcss-preset-env`) or **Lightning CSS** (Rust, used by Vite/Parcel; prefixing, minification, lowering in one pass). Prefer Lightning CSS in new Vite/Bun setups.
-- Drive both from a single `browserslist` — never hand-write vendor prefixes: `"browserslist": ["baseline widely available"]`. Widen it (for example `baseline widely available with downstream`) only for a known audience need.
-
-## Native nesting vs Sass
-
-- CSS nests natively (`&`, nested `@media`); you may not need Sass.
-- Native nesting differs slightly from Sass in selector matching. Keep nesting ≤ 3 levels; deep nesting inflates specificity.
-
-### Sass/SCSS (when used)
-
-- Use `@use` / `@forward`, never the deprecated `@import`.
-- Use Sass only for what native CSS lacks: `@each`/`@for`, maps, complex mixins, math. Use custom properties, not `$variables`, for anything themeable → `refs/theming.md`.
-- Avoid the `&__element` BEM-via-nesting trap; it hides real specificity.
-- Prefer `math.div()` over the deprecated `/` division; run the Sass migrator for legacy `@import` codebases.
+- **Build Sass with `sass --fatal-deprecation=import,slash-div`**, which fails on `@import` (use `@use` / `@forward`) and on `/` division (use `math.div()`); run the Sass migrator (`npx sass-migrator module`) on legacy `@import` code.
+- **CSS nests natively (`&`, nested `@media`), so you may not need Sass; keep nesting at most 3 levels deep** in either; native nesting matches selectors slightly differently from Sass, and deep nesting inflates specificity.

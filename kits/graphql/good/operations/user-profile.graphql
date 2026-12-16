@@ -1,0 +1,7 @@
+query UserProfile($userId: ID!) {
+  user(id: $userId) {
+    id
+    firstName
+    status
+  }
+}

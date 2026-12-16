@@ -492,7 +492,8 @@ def fingerprint(signals: dict, flags=None) -> str:
         # v1.2.0 P5: a bare domain flag now selects refs from `files`; entries
         # built under the old full-shelf rule must not be served. Explicit-flags
         # keys only; auto-mode keys stay byte-identical.
-        basis["flag_rules"] = 2
+        # v1.6.0: 3 — `--ios` / `--macos` co-load the shared `apple` shelf.
+        basis["flag_rules"] = 3
     return hashlib.sha256(json.dumps(basis, sort_keys=True).encode("utf-8")).hexdigest()[:16]
 
 

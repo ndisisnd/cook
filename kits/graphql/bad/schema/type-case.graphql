@@ -1,0 +1,15 @@
+# expect: lint @graphql-eslint/naming-convention
+
+"""
+A saved address.
+"""
+type user_address {
+  id: ID!
+}
+
+extend type Query {
+  """
+  Addresses of the viewer.
+  """
+  addresses: [user_address!]!
+}

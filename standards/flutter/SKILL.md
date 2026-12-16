@@ -1,7 +1,9 @@
 ---
 name: flutter
-description: Universal Flutter coding standards. Use when writing or reviewing any Flutter/Dart UI code — widgets, state management, navigation, architecture, performance, or testing.
+description: Universal Flutter coding standards. Use when writing or reviewing Flutter app code (a project whose pubspec.yaml depends on flutter) — widgets, lifecycle, security, error handling, state management, navigation, architecture, performance, or testing.
 metadata:
+  targets: "Flutter 3.50 · Dart 3.14 · flutter_lints 6.0"
+  last_reviewed: 2026-12-16
   triggers:
     files:
       - '**/*.dart'
@@ -17,126 +19,72 @@ metadata:
 
 # Flutter Standards
 
-## P0 — Design System Enforcement (CRITICAL)
+Rules for Flutter app code: widget lifecycle, secrets, deprecated APIs, errors and building widgets. Dart language rules live in the `dart` shelf, which loads alongside this one.
 
-Zero tolerance for hardcoded design values.
+## Tools first
 
-Before any UI work, identify the project's Theme Archetype by checking `main.dart`:
-- **Theme-Driven**: `VThemeData(...).toThemeData()` → use `Theme.of(context).textTheme`
-- **Token-Driven**: Use static tokens (`VTypography.*`) only when no global theme bridge exists or when defining the theme itself
+Run `flutter analyze` and `dart fix --apply`, and fix everything they report before reading on. `flutter_lints` 6 checks `BuildContext` use across async gaps, but the `prefer_const_*` lints must be enabled by hand. The lint config is in `dart/refs/tooling.md`; until that kit ships, the lint-checked rules below stay.
 
-**Rules:**
-- **Colors**: Use tokens (`VColors.*`, `AppColors.*`). Never `Color(0xFF...)` or `Colors.red`.
-- **Spacing**: Use tokens (`VSpacing.*`). Never magic numbers like `16` or `24`.
-- **Typography**: Prefer `Theme.of(context).textTheme.*` for adaptive UI. Use `VTypography.*` only for theme definitions. Never inline `TextStyle`.
-- **Borders**: Use tokens (`VBorders.*`). Never raw `BorderRadius.circular(n)`.
-- **Components**: Use DLS widgets (`VButton`) over raw Material widgets (`ElevatedButton`) when available.
+## Critical — Async gaps and widget lifecycle
 
-Detail → `refs/design-system.md`
+- **Check `context.mounted` before using a `BuildContext` after an `await`**, and return early when it is false.
+- **Check `mounted` before calling `setState` after an `await`.** The widget may have been disposed while it waited, and `setState` then throws.
+- **Dispose the controllers, streams and subscriptions a `State` creates in `dispose()`**: `TextEditingController`, `AnimationController`, `ScrollController`, `FocusNode` and `StreamSubscription`. The lints miss most of these.
 
-## P0 — Error Handling (CRITICAL)
+## Critical — Secrets and tokens
 
-- **Repositories return `Either<Failure, T>`** — no exceptions propagate to UI or BLoC.
-- **Catch in Infrastructure only** — convert `DioException` / external errors to typed `Left(Failure)`.
-- **Fold in BLoC** — `.fold(failure, success)` to emit states. No try/catch in BLoC.
-- **Typed failures** — `@freezed` union failures (e.g., `UnauthorizedFailure`). Never `Left('string')`.
-- **Crashlytics routing** — all `catch` blocks route via `AppLogger.error(...)` for observability.
-- **`on Type catch`** — never bare `catch` without `on`.
+- **Store tokens and PII only in `flutter_secure_storage`, never in `shared_preferences`**, which writes plain text to disk.
+- **Never put a secret API key in the app**: not in Dart code, not in `--dart-define` or `--dart-define-from-file` values, and not in a bundled `.env` file. All of them can be read from the compiled app, and `--obfuscate` does not hide them. Keep secrets and sensitive logic on a backend that the app calls with the user's token; only publishable keys belong in the app.
 
-Detail → `refs/error-handling.md`
+## Critical — Deprecated APIs
 
-## P1 — Widgets (OPERATIONAL)
+Agents still write APIs that Flutter has deprecated. Never write the left column in new code; a version in brackets is when the deprecation began, so check the project's Flutter version first. `dart fix --apply` migrates existing code, except the rows marked "by hand".
 
-- **State**: Use `StatelessWidget` by default. `StatefulWidget` only for local state/controllers.
-- **Composition**: Extract UI into small, atomic `const` widgets.
-- **Theming**: Use `Theme.of(context)`. No hardcoded colors.
-- **Layout**: Use `Flex` + `Gap`/`SizedBox`.
-- **Widget Keys**: All interactive elements must use keys from `widget_keys.dart`.
-- **File Size**: If a UI file exceeds ~80 lines, extract sub-widgets into private classes.
-- **Specialized**:
-  - `SelectionArea`: For multi-widget text selection.
-  - `InteractiveViewer`: For zoom/pan.
-  - `ListWheelScrollView`: For pickers.
-  - `IntrinsicWidth/Height`: Avoid unless strictly required; for overlays prefer `Stack + FractionallySizedBox`.
-- **Large Lists**: Always use `ListView.builder`.
+| Deprecated | Use instead |
+|---|---|
+| `WillPopScope` | `PopScope` with `canPop` and `onPopInvokedWithResult` (by hand) |
+| `MaterialState`, `MaterialStateProperty` | `WidgetState`, `WidgetStateProperty` |
+| `color.withOpacity(0.5)` | `color.withValues(alpha: 0.5)` |
+| `Color.value`; `.red`, `.green`, `.blue`, `.opacity` | `toARGB32()`; `.r`, `.g`, `.b`, `.a`, which are doubles from 0 to 1 (by hand) |
+| `textScaleFactor`, `MediaQuery.textScaleFactorOf` | `TextScaler`, `MediaQuery.textScalerOf` |
+| `ColorScheme` `background`, `onBackground`, `surfaceVariant` | `surface`, `onSurface`, `surfaceContainerHighest` |
+| `ButtonBar` | `OverflowBar` |
+| `Radio` `groupValue` and `onChanged` (Flutter 3.35) | a `RadioGroup` ancestor (by hand) |
+| `package:flutter/material.dart`, `cupertino.dart` (Flutter 3.50) | `package:material_ui`, `package:cupertino_ui`, via `dart fix --apply --code=migrate_design_widgets` |
+
+## Major — Errors
+
+- **Repositories return a sealed `Result` (the pattern in Flutter's architecture guide) and never throw to the UI or the bloc.** Catch `DioException` and other external exceptions in the data (infrastructure) layer only, never rethrow them to the UI, and convert them to typed, domain-specific failures (sealed classes or Freezed unions). Handle the result with an exhaustive `switch` instead of try/catch in the bloc. Never use string failures, and do not add `dartz` `Either`.
 
 ```dart
-class AppButton extends StatelessWidget {
-  final String label;
-  final VoidCallback onPressed;
-  const AppButton({super.key, required this.label, required this.onPressed});
+sealed class Result<T> { const Result(); }
+final class Ok<T> extends Result<T> { const Ok(this.value); final T value; }
+final class Error<T> extends Result<T> { const Error(this.error); final Exception error; }
 
-  @override
-  Widget build(BuildContext context) =>
-      ElevatedButton(onPressed: onPressed, child: Text(label));
+switch (await repository.fetchOrders()) {
+  case Ok(:final value): emit(OrdersLoaded(value));
+  case Error(:final error): emit(OrdersFailed(error));
 }
 ```
 
-## P1 — Idiomatic Flutter (OPERATIONAL)
+- **Log errors with stable, low-cardinality message templates**, and pass variable data as metadata or context.
 
-- **Async Gaps**: Check `if (context.mounted)` before using `BuildContext` after `await`.
-- **Composition**: Extract complex UI into small widgets. Avoid deep nesting or large helper methods.
-- **Spacing**:
-  - Prefer `spacing` parameter on `Row`/`Column` (Flutter 3.10+) over inserting gaps between children.
-  - Fallback: Use `Gap(n)` or `SizedBox` only when `spacing` cannot express the layout.
-  - Empty UI: Use `const SizedBox.shrink()`.
-  - Simple gaps: Prefer `Gap(n)` or `SizedBox` over `Padding`.
-- **Container**: Use `ColoredBox`/`Padding`/`DecoratedBox` instead of `Container` where possible.
-- **Themes**: Use extensions for `Theme.of(context)` access.
-- **No `_buildXxx()` helpers**: Extract to `const StatelessWidget` for proper rebuild control.
+## Major — Building widgets
 
-## P1 — Performance (OPERATIONAL)
+- **Keep `build()` free of heavy work and side effects**: no network calls, sorting, filtering or parsing. Create the future of a `FutureBuilder` once (in `initState` or the state layer), never inline in `build()`, or every rebuild fires it again.
+- **Move CPU-heavy work, such as decoding JSON larger than about 1 MB, off the main isolate: call `Isolate.run(() => parse(data))` for a one-off task.** It takes a closure, and every captured value must be sendable; the one-argument limit applies only to `compute` and `Isolate.spawn`. For continuous background processing, use `Isolate.spawn` with ports, and close the ports and kill worker isolates when they are no longer needed. On the web, `compute` runs on the main thread.
+- **Build long lists with `ListView.builder`, never with a `Column` of mapped children, and wrap any scrollable inside a `Column` in `Expanded`.** A `ListView` in a `Column` without a bounded height throws at layout.
+- **Give list items a stable `ValueKey` built from their ID.**
+- **Mark static widgets `const`, and limit rebuilds of heavy subtrees** with a `buildWhen` predicate on `BlocBuilder` or with `context.select`; never call `setState` at the root of a screen.
+- **Use `spacing` on `Row` and `Column` instead of gap widgets between children**, but only on Flutter 3.27 or later (not Flutter 3.10+, as older notes claim).
+- **Wrap complex, independently animating subtrees in a `RepaintBoundary`.**
+- **Decode network images at display size** with `cacheWidth` and `cacheHeight` (or `memCacheWidth` with `CachedNetworkImage`).
+- **Use the project's theme and design tokens for colors, text styles, spacing and radii.** Find them first (`ThemeData`, `ColorScheme`, theme extensions or token classes), and use static token classes directly only when defining the theme itself or when no global theme exists. Never write `Color(0xFF...)`, `Colors.*`, an inline `TextStyle` or magic spacing numbers in UI code, and read text styles from `Theme.of(context).textTheme` so dark mode and text scaling work.
+- **In a localized app, never hardcode a user-facing string.** Use the project's translation keys (`refs/localization.md`).
+- **Keep server and shared state in the project's state layer** (BLoC, Riverpod or similar), not in `setState`, and do not drive a controller from widget code when a state object owns it.
 
-- **Rebuilds**: Use `const` widgets and `buildWhen` / `select` for granular updates.
-- **Lists**: Always use `ListView.builder` for item recycling.
-- **Heavy Tasks**: Use `compute()` or `Isolates` for parsing/logic.
-- **Repaints**: Use `RepaintBoundary` for complex animations. Debug with `debugRepaintRainbowEnabled`.
-- **Images**: Use `CachedNetworkImage` + `memCacheWidth`. Use `precachePicture` for SVGs. Always set `maxWidth`/`maxHeight`.
-- **Keys**: Provide `ValueKey` for list items and stable IDs.
-- **Resource Cleanup**: Dispose controllers/streams in `dispose()`.
-- **Pagination**: Default to 20 items per page for network lists.
-- **Build Purity**: Keep `build()` free of heavy work; move logic to BLoC/Application.
+## Major — Security hardening
 
-```dart
-BlocBuilder<UserBloc, UserState>(
-  buildWhen: (p, c) => p.id != c.id,
-  builder: (context, state) => Text(state.name),
-)
-```
-
-## Anti-Patterns
-
-- **No hardcoded colors/spacing**: `Color(0xFF...)`, `Colors.red`, `SizedBox(height: 10)` are forbidden.
-- **No inline `TextStyle`**: Use `theme.textTheme.*` or design tokens.
-- **No setState for server state**: Server or shared state belongs in BLoC.
-- **No widget file over 80 lines without extraction**.
-- **No inline Key strings**: All keys must be constants defined in `widget_keys.dart`.
-- **No `_buildXxx()` helper methods**: Extract to `const StatelessWidget` private class.
-- **No manual widget repetition**: When 3+ sibling widgets differ only in data, map over a list.
-- **No BuildContext after await without mounted check**.
-- **No root `setState()`**: Use `BlocBuilder` with `buildWhen` or `context.select()`.
-- **No heavy work in `build()`**: Move sorting/filtering/heavy logic to BLoC or `compute()`.
-- **No non-`const` leaf nodes**: Apply `const` to all static widgets.
-- **No large `Column` lists**: Use `ListView.builder`.
-- **No try/catch in BLoC**: BLoC receives `Either` and folds.
-- **No plain string failures**: Define typed `@freezed` Failure subclasses.
-- **No silent catch blocks**: Always log and propagate.
-- **No direct controller access in widget**: Use BLoC or Signals to decouple UI from state.
-
-## References
-
-Load only what the current task requires:
-
-- [state-management](refs/state-management.md) — BLoC/Cubit, Riverpod, or GetX state; files matching `**_bloc.dart`, `**_cubit.dart`, `**_provider.dart`, `**_notifier.dart`, `**_controller.dart`; keywords: Bloc, Cubit, Riverpod, GetX, Obx, AsyncValue, ref.watch
-- [navigation](refs/navigation.md) — routing with go_router, auto_route, or GetX; files matching `**/*router*.dart`, `**/app_pages.dart`, `**/main.dart`; keywords: GoRouter, AutoRoute, GetPage, Navigator, deep link, redirect
-- [architecture](refs/architecture.md) — feature-based or layer-based clean architecture; files under `lib/features/**`, `lib/domain/**`, `lib/infrastructure/**`, `lib/application/**`; keywords: feature, domain, infrastructure, DTO, mapper, Either
-- [networking](refs/networking.md) — Dio/Retrofit HTTP clients and interceptors; files under `**/data_sources/**`, `**/api/**`; keywords: Dio, Retrofit, RestClient, Interceptor, token refresh
-- [error-handling](refs/error-handling.md) — Either/Failure detail and API error mapping; files under `lib/domain/**`, `lib/infrastructure/**`; keywords: Either, fold, Left, Right, Failure, dartz
-- [dependency-injection](refs/dependency-injection.md) — get_it + injectable setup; files matching `**/injection.dart`, `**/locator.dart`; keywords: GetIt, injectable, singleton, module
-- [design-system](refs/design-system.md) — DLS token usage, modular and monolithic patterns; files under `**/theme/**`, `**/*_theme.dart`, `**/*_colors.dart`; keywords: ThemeData, ColorScheme, AppColors, design token
-- [localization](refs/localization.md) — easy_localization with CSV/JSON; files under `**/translations/*.json`, `**/langs/*.csv`; keywords: localization, tr(), easy_localization
-- [notifications](refs/notifications.md) — FCM + flutter_local_notifications; files matching `**/*notification*.dart`; keywords: FCM, FirebaseMessaging, push
-- [security](refs/security.md) — OWASP Mobile, secure storage, pinning, obfuscation; files under `lib/infrastructure/**`, `pubspec.yaml`; keywords: secure_storage, pinning, jailbreak, OWASP, PII
-- [concurrency](refs/concurrency.md) — isolates and compute() for heavy tasks; files matching `**/*isolate*.dart`, `**/*worker*.dart`; keywords: Isolate, compute, ReceivePort, background
-- [cicd](refs/cicd.md) — GitHub Actions and Fastlane pipelines; files under `.github/workflows/**.yml`, `fastlane/**`; keywords: ci, cd, pipeline, deploy, workflow
-- [testing](refs/testing.md) — unit, widget, integration, robot pattern, mocking, bloc tests, widget keys; files under `**/test/**.dart`, `**/integration_test/**.dart`, `**/robots/**.dart`; keywords: test, patrol, robot, blocTest, mocktail, WidgetKeys
+- **Mask PII (email, phone, tokens) in all logs, crash reports and analytics events.**
+- **Pin certificates only in high-security apps, and pin the SPKI SHA-256 hash with a backup pin**, never a single pin. With Dio, check the pin in `IOHttpClientAdapter.validateCertificate`.
+- **Add root and jailbreak detection in financial or other sensitive apps**, as one risk signal, not as a guarantee.

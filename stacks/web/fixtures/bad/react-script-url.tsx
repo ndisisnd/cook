@@ -1,4 +1,4 @@
-// expect: lint @eslint-react/dom-no-script-url
+// expect: lint @eslint-react/dom-no-script-url + lint jsx-a11y-x/anchor-is-valid
 import type { ReactNode } from 'react';
 
 export function Bad(): ReactNode {

@@ -41,7 +41,7 @@ See [`refs/telemetry.md`](refs/telemetry.md).
 
 | Flag | Loads |
 |---|---|
-| `--global` | `standards/global/SKILL.md` + all 9 concern refs (P0 + full concern set) |
+| `--global` | `standards/global/SKILL.md` + all 7 concern refs (P0 + full concern set) |
 
 ---
 
@@ -51,14 +51,12 @@ Each concern flag loads a single ref from `standards/global/refs/`. No P0 SKILL.
 
 | Flag | Loads |
 |---|---|
+| `--ai` | `standards/global/refs/ai.md` |
 | `--api-design` | `standards/global/refs/api-design.md` |
-| `--architecture` | `standards/global/refs/architecture.md` |
 | `--auth` | `standards/global/refs/auth.md` |
 | `--cicd` | `standards/global/refs/cicd.md` |
 | `--crypto` | `standards/global/refs/crypto.md` |
-| `--debug` | `standards/global/refs/debug.md` |
 | `--error-handling` | `standards/global/refs/error-handling.md` |
-| `--performance` | `standards/global/refs/performance.md` |
 | `--security` | `standards/global/refs/security.md` |
 
 ---
@@ -71,7 +69,16 @@ With no file signals it falls back to the full shelf and the envelope carries `f
 With prose, the refs matched by the prose keywords are added.  
 `--<domain>:all` loads the full shelf: `standards/<domain>/SKILL.md` + all refs. Use it when you want every ref regardless of the files.  
 A sub-ref flag (`--<domain>:<ref>`) **alone** loads only that one ref — no SKILL.md.  
-Pairing a bare domain flag with one or more of its **own** sub-ref flags loads the SKILL.md floor + **only** the named refs (the full shelf is suppressed): `--react --react:hooks` → `standards/react/SKILL.md` + `standards/react/refs/hooks.md` only.
+Pairing a bare domain flag with one or more of its **own** sub-ref flags loads the SKILL.md floor + **only** the named refs (the full shelf is suppressed): `--react --react:hooks` → `standards/react/SKILL.md` + `standards/react/refs/hooks.md` only.  
+`--ios` and `--macos` also load the shared `apple` shelf (signing, privacy manifests, Keychain, SwiftUI state, accessibility, localization) the same way: a bare platform flag adds `apple` as a bare flag, `--ios:all` or `--macos:all` adds `--apple:all`. A sub-ref flag alone (`--ios:testing`) adds nothing. Naming an `--apple` flag yourself turns the automatic add off.
+
+### `--apple`
+
+| Flag | Loads |
+|---|---|
+| `--apple` | `standards/apple/SKILL.md` + refs without file patterns + refs matched by the touched files (full shelf if there are no file signals) |
+| `--apple:all` | `standards/apple/SKILL.md` + all refs |
+| `--apple:tooling` | `standards/apple/refs/tooling.md` |
 
 ### `--css`
 
@@ -103,13 +110,8 @@ Pairing a bare domain flag with one or more of its **own** sub-ref flags loads t
 |---|---|
 | `--database` | `standards/database/SKILL.md` + refs without file patterns + refs matched by the touched files (full shelf if there are no file signals) |
 | `--database:all` | `standards/database/SKILL.md` + all refs |
-| `--database:postgresql-anti-patterns` | `standards/database/refs/postgresql-anti-patterns.md` |
-| `--database:postgresql-best-practices` | `standards/database/refs/postgresql-best-practices.md` |
-| `--database:postgresql-checklist` | `standards/database/refs/postgresql-checklist.md` |
-| `--database:postgresql-implementation` | `standards/database/refs/postgresql-implementation.md` |
-| `--database:redis-best-practices` | `standards/database/refs/redis-best-practices.md` |
-| `--database:redis-checklist` | `standards/database/refs/redis-checklist.md` |
-| `--database:sql-gotchas` | `standards/database/refs/sql-gotchas.md` |
+| `--database:migrations` | `standards/database/refs/migrations.md` |
+| `--database:postgresql` | `standards/database/refs/postgresql.md` |
 
 ### `--flutter`
 
@@ -119,15 +121,10 @@ Pairing a bare domain flag with one or more of its **own** sub-ref flags loads t
 | `--flutter:all` | `standards/flutter/SKILL.md` + all refs |
 | `--flutter:architecture` | `standards/flutter/refs/architecture.md` |
 | `--flutter:cicd` | `standards/flutter/refs/cicd.md` |
-| `--flutter:concurrency` | `standards/flutter/refs/concurrency.md` |
-| `--flutter:dependency-injection` | `standards/flutter/refs/dependency-injection.md` |
-| `--flutter:design-system` | `standards/flutter/refs/design-system.md` |
-| `--flutter:error-handling` | `standards/flutter/refs/error-handling.md` |
 | `--flutter:localization` | `standards/flutter/refs/localization.md` |
 | `--flutter:navigation` | `standards/flutter/refs/navigation.md` |
 | `--flutter:networking` | `standards/flutter/refs/networking.md` |
 | `--flutter:notifications` | `standards/flutter/refs/notifications.md` |
-| `--flutter:security` | `standards/flutter/refs/security.md` |
 | `--flutter:state-management` | `standards/flutter/refs/state-management.md` |
 | `--flutter:testing` | `standards/flutter/refs/testing.md` |
 
@@ -137,37 +134,29 @@ Pairing a bare domain flag with one or more of its **own** sub-ref flags loads t
 |---|---|
 | `--graphql` | `standards/graphql/SKILL.md` + refs without file patterns + refs matched by the touched files (full shelf if there are no file signals) |
 | `--graphql:all` | `standards/graphql/SKILL.md` + all refs |
-| `--graphql:conventions` | `standards/graphql/refs/conventions.md` |
-| `--graphql:performance` | `standards/graphql/refs/performance.md` |
 | `--graphql:schema-design` | `standards/graphql/refs/schema-design.md` |
 | `--graphql:security` | `standards/graphql/refs/security.md` |
-| `--graphql:testing` | `standards/graphql/refs/testing.md` |
 | `--graphql:tooling` | `standards/graphql/refs/tooling.md` |
 
 ### `--ios`
 
 | Flag | Loads |
 |---|---|
-| `--ios` | `standards/ios/SKILL.md` + refs without file patterns + refs matched by the touched files (full shelf if there are no file signals) |
-| `--ios:all` | `standards/ios/SKILL.md` + all refs |
-| `--ios:app-lifecycle-and-navigation` | `standards/ios/refs/app-lifecycle-and-navigation.md` |
+| `--ios` | `standards/ios/SKILL.md` + refs without file patterns + refs matched by the touched files (full shelf if there are no file signals) + the shared `apple` shelf the same way |
+| `--ios:all` | `standards/ios/SKILL.md` + all refs + the full `apple` shelf |
 | `--ios:background-and-notifications` | `standards/ios/refs/background-and-notifications.md` |
 | `--ios:distribution` | `standards/ios/refs/distribution.md` |
-| `--ios:privacy-and-permissions` | `standards/ios/refs/privacy-and-permissions.md` |
+| `--ios:navigation-and-ui` | `standards/ios/refs/navigation-and-ui.md` |
+| `--ios:privacy-and-accounts` | `standards/ios/refs/privacy-and-accounts.md` |
 | `--ios:testing` | `standards/ios/refs/testing.md` |
-| `--ios:ui-and-accessibility` | `standards/ios/refs/ui-and-accessibility.md` |
 
 ### `--macos`
 
 | Flag | Loads |
 |---|---|
-| `--macos` | `standards/macos/SKILL.md` + refs without file patterns + refs matched by the touched files (full shelf if there are no file signals) |
-| `--macos:all` | `standards/macos/SKILL.md` + all refs |
-| `--macos:architecture-and-state` | `standards/macos/refs/architecture-and-state.md` |
+| `--macos` | `standards/macos/SKILL.md` + refs without file patterns + refs matched by the touched files (full shelf if there are no file signals) + the shared `apple` shelf the same way |
+| `--macos:all` | `standards/macos/SKILL.md` + all refs + the full `apple` shelf |
 | `--macos:distribution` | `standards/macos/refs/distribution.md` |
-| `--macos:hig-conventions` | `standards/macos/refs/hig-conventions.md` |
-| `--macos:localization` | `standards/macos/refs/localization.md` |
-| `--macos:performance-accessibility` | `standards/macos/refs/performance-accessibility.md` |
 | `--macos:sandbox-and-tcc` | `standards/macos/refs/sandbox-and-tcc.md` |
 | `--macos:windows-and-scenes` | `standards/macos/refs/windows-and-scenes.md` |
 
@@ -178,15 +167,9 @@ Pairing a bare domain flag with one or more of its **own** sub-ref flags loads t
 | `--nextjs` | `standards/nextjs/SKILL.md` + refs without file patterns + refs matched by the touched files (full shelf if there are no file signals) |
 | `--nextjs:all` | `standards/nextjs/SKILL.md` + all refs |
 | `--nextjs:app-router` | `standards/nextjs/refs/app-router.md` |
-| `--nextjs:architecture` | `standards/nextjs/refs/architecture.md` |
-| `--nextjs:data-fetching` | `standards/nextjs/refs/data-fetching.md` |
-| `--nextjs:i18n` | `standards/nextjs/refs/i18n.md` |
 | `--nextjs:pages-router` | `standards/nextjs/refs/pages-router.md` |
 | `--nextjs:rendering-and-caching` | `standards/nextjs/refs/rendering-and-caching.md` |
 | `--nextjs:security` | `standards/nextjs/refs/security.md` |
-| `--nextjs:server-actions` | `standards/nextjs/refs/server-actions.md` |
-| `--nextjs:server-components` | `standards/nextjs/refs/server-components.md` |
-| `--nextjs:state-management` | `standards/nextjs/refs/state-management.md` |
 | `--nextjs:styling-and-optimization` | `standards/nextjs/refs/styling-and-optimization.md` |
 | `--nextjs:testing` | `standards/nextjs/refs/testing.md` |
 | `--nextjs:tooling` | `standards/nextjs/refs/tooling.md` |
@@ -197,9 +180,7 @@ Pairing a bare domain flag with one or more of its **own** sub-ref flags loads t
 |---|---|
 | `--nodejs` | `standards/nodejs/SKILL.md` + refs without file patterns + refs matched by the touched files (full shelf if there are no file signals) |
 | `--nodejs:all` | `standards/nodejs/SKILL.md` + all refs |
-| `--nodejs:async-errors` | `standards/nodejs/refs/async-errors.md` |
 | `--nodejs:runtime-safety` | `standards/nodejs/refs/runtime-safety.md` |
-| `--nodejs:testing` | `standards/nodejs/refs/testing.md` |
 | `--nodejs:tooling` | `standards/nodejs/refs/tooling.md` |
 
 ### `--react`
@@ -222,12 +203,11 @@ Pairing a bare domain flag with one or more of its **own** sub-ref flags loads t
 |---|---|
 | `--supabase` | `standards/supabase/SKILL.md` + refs without file patterns + refs matched by the touched files (full shelf if there are no file signals) |
 | `--supabase:all` | `standards/supabase/SKILL.md` + all refs |
-| `--supabase:checklist` | `standards/supabase/refs/checklist.md` |
-| `--supabase:database-functions` | `standards/supabase/refs/database-functions.md` |
 | `--supabase:edge-functions` | `standards/supabase/refs/edge-functions.md` |
 | `--supabase:keys-and-clients` | `standards/supabase/refs/keys-and-clients.md` |
 | `--supabase:migrations` | `standards/supabase/refs/migrations.md` |
 | `--supabase:rls` | `standards/supabase/refs/rls.md` |
+| `--supabase:tooling` | `standards/supabase/refs/tooling.md` |
 
 ### `--swift`
 
@@ -237,9 +217,6 @@ Pairing a bare domain flag with one or more of its **own** sub-ref flags loads t
 | `--swift:all` | `standards/swift/SKILL.md` + all refs |
 | `--swift:concurrency` | `standards/swift/refs/concurrency.md` |
 | `--swift:interop` | `standards/swift/refs/interop.md` |
-| `--swift:language-conventions` | `standards/swift/refs/language-conventions.md` |
-| `--swift:memory-management` | `standards/swift/refs/memory-management.md` |
-| `--swift:performance` | `standards/swift/refs/performance.md` |
 | `--swift:testing` | `standards/swift/refs/testing.md` |
 | `--swift:tooling` | `standards/swift/refs/tooling.md` |
 

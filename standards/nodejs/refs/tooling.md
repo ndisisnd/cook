@@ -1,36 +1,56 @@
 ---
-last_reviewed: 2026-10-18
+last_reviewed: 2026-12-17
 ---
 
 # Node.js Tooling
 
-CI topology lives in `global/refs/cicd.md`; secret policy in `global/refs/security.md`.
+The Node kit (lint and type-check config), modules, Node 26 changes and the permission model. CI topology lives in `global/refs/cicd.md`.
 
-## Runtime And Package Manager Pinning
+## Major — The Node kit
 
-- Pin a maintained LTS Node for production via `engines.node`, `.nvmrc`, `.node-version`, Volta/asdf/mise, Docker base image, or CI setup. Keep Docker and CI aligned with the repo pin. Signal: `.nvmrc` says one major, Docker/CI another.
-- Pin the package manager with `packageManager` or the repo's toolchain config. Corepack is not bundled from Node 25 on: install it explicitly (`npm install -g corepack`) in CI and Docker, or use the package manager's own pinning. Signal: pnpm/yarn repo with no committed version, or a Node 25+ image assuming `corepack enable` works.
+Copy this as `eslint.config.js`, use the Node tsconfig from `typescript/refs/tooling.md`, and add the dev dependencies (pinned at the time of `last_reviewed`): `eslint@^10.17.0`, `@eslint/js@^10.0.1`, `typescript-eslint@^8.76.0`, `eslint-plugin-n@^18.6.0`, `globals@^17.15.0`, `@types/node@^26.6.12`, plus the TypeScript 7 alias from `typescript/refs/tooling.md`.
 
-## Frozen Installs
+```js
+import js from '@eslint/js';
+import { defineConfig, globalIgnores } from 'eslint/config';
+import n from 'eslint-plugin-n';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
 
-- Immutable installs in CI and production (`npm ci`, `pnpm install --frozen-lockfile`, `yarn install --immutable`) with the committed lockfile. No `npm install` in Dockerfiles or CI without a documented reason.
+export default defineConfig([
+  globalIgnores(['dist', 'coverage']),
+  js.configs.recommended,
+  tseslint.configs.strictTypeChecked,
+  n.configs['flat/recommended-module'],
+  {
+    languageOptions: {
+      globals: globals.node,
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: {
+      // `void p` does not handle a rejection: attach .catch() or use a helper that does.
+      '@typescript-eslint/no-floating-promises': ['error', { ignoreVoid: false }],
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      'no-eval': 'error',
+      'n/no-sync': ['error', { allowAtRootLevel: true }],
+      'n/no-process-exit': 'error',
+      'n/prefer-node-protocol': 'error',
+      // tsc owns these (noUnusedLocals, noFallthroughCasesInSwitch, module resolution).
+      '@typescript-eslint/no-unused-vars': 'off',
+      'no-fallthrough': 'off',
+      'n/no-missing-import': 'off',
+    },
+  },
+  { files: ['**/*.{js,mjs,cjs}'], extends: [tseslint.configs.disableTypeChecked] },
+]);
+```
 
-## Environment Boot Validation
+- **Run `tsc --noEmit` then `eslint --max-warnings 0 .` in CI and before every commit.** The kit's proof lives in the cook repo at `kits/nodejs/` (`node kits/nodejs/check.mjs`).
+- **Route deliberate fire-and-forget calls through one helper that attaches `.catch()`** (`fireAndForget(p, log)`), because the kit counts `void p` as unhandled.
+- **The shutdown deadline is the one legitimate `process.exit()`;** mark it with `// eslint-disable-next-line n/no-process-exit -- shutdown deadline`. `n/no-sync` allows sync calls at module top level, so boot-time reads still pass.
 
-- Validate required env vars at boot, before accepting traffic or running jobs; fail fast, with no insecure defaults for production secrets. Signal: required env first read lazily in a handler or job body.
-- `.env` is local development only; never commit it.
-- Load with `node --env-file=.env` (`--env-file-if-exists` when optional) or `process.loadEnvFile()`; no `dotenv` needed.
-- Validate with a schema, e.g. Zod 4: `z.object({ DATABASE_URL: z.url() }).parse(process.env)`.
+## Major — Modules and runtime changes
 
-## Structured Logging
-
-- Structured logs with levels and request/job context for long-lived services; stay vendor-neutral (`pino`, `winston`) unless the repo has a standard.
-- No `console.log` in production request paths; CLIs, migrations, and scripts may write to stdout/stderr.
-- Never log secrets, raw tokens, or full authorization headers.
-- No blocking transports on hot paths. Signal: sync file or network logging during request handling.
-
-## Permission Model And Modules
-
-- **Permission model.** Run scripts, build steps, and tools that need limited access with `--permission` plus explicit `--allow-fs-read` / `--allow-fs-write` grants. It limits mistakes by trusted code; it is not a sandbox for untrusted code.
-- **Module system.** Prefer ESM for new packages. CommonJS code can `require()` a synchronous ES module (no top-level `await`), so a CJS consumer no longer forces a dual build. Do not mix `require` and `import` inside one ESM file; keep CJS interop at a clear boundary. Signal: `require()` in an ESM package, or `createRequire` used to dodge an ESM dependency.
-- **Built-ins.** Use the `node:` prefix for core modules and global `fetch` before adding an HTTP client.
+- **Prefer ESM for new packages.** CommonJS can `require()` a synchronous ES module (stable since Node 25.4); a module with top-level `await` throws `ERR_REQUIRE_ASYNC_MODULE`. Do not mix `require` and `import` inside one ESM file; keep CJS interop at a clear boundary.
+- **Node 26 removed `res.writeHeader()` (use `writeHead()`) and warns on `module.register()` (use `module.registerHooks()`).** Replace both when you touch the code.
+- **The permission model limits mistakes by trusted code; it is not a sandbox for untrusted code.** Under `--permission`, file system, network (since Node 25), child processes, workers, native addons and WASI are denied unless granted with `--allow-fs-read`, `--allow-fs-write`, `--allow-net`, `--allow-child-process`, `--allow-worker`, `--allow-addons` or `--allow-wasi` (or the `permission` object in `node.config.json`). Start with `--permission-audit` (Node 25.8+), which logs violations without blocking them.

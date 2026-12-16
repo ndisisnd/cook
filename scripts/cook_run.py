@@ -5,7 +5,7 @@ One process does what the protocol used to do in five or six bash calls:
 lookup -> (hit: stored payload) -> classify -> derive skills -> compile with
 --manifest -> write --payload -> telemetry record. Stdlib only, no subprocess:
 it imports cook_cache, cook_compile, cook_route and cook_telemetry as modules.
-Every old subcommand still works on its own (Codex fallback, debugging).
+Every old subcommand still works on its own (humans and debugging).
 
 Usage
 -----
@@ -41,7 +41,7 @@ Usage
 
 Output: one compact JSON envelope on stdout:
   mode, status (hit|miss|stale|skip|needs_llm), fingerprint,
-  payload {path, bytes, sections}, manifest_path, sections [{header, rel,
+  payload {path, bytes}, manifest_path, sections [{header, rel,
   bytes}] (one per payload section, from the manifest; feed a header or rel to
   `cook_compile.py slice`), degraded,
   dropped_for_budget, needs_llm, platform_ambiguous,
@@ -142,7 +142,7 @@ def envelope(*, mode, status, fp, payload, manifest, degraded, dropped,
 
 
 def from_compile(comp: dict) -> dict:
-    return {"path": comp["path"], "bytes": comp["bytes"], "sections": comp["sections"]}
+    return {"path": comp["path"], "bytes": comp["bytes"]}
 
 
 def record_telemetry(project: Path, intent: str, prompt: str, skills, mode: str,
@@ -168,6 +168,17 @@ def derive_auto(cl: dict, signals: dict, task: str, p0: bool):
     return (cook_route.skill_list_auto(routes, signals["files"], task, p0=p0,
                                            hits=signals.get("content_hits")),
             "low", True)
+
+
+def task_gap(ctx: dict, signals: dict, cached) -> list[str]:
+    """Skill files the task text derives that the cached auto entry lacks.
+    Empty when the task resolves no domain (the model would pick; keep the hit)."""
+    cl = cook_cache.do_classify(ctx["task"], signals)
+    if cl["needs_llm"]:
+        return []
+    skills, _conf, _fb = derive_auto(cl, signals, ctx["task"], p0=True)
+    have = set(cached)
+    return [s for s in skills if s not in have]
 
 
 def do_compile(skills, out: Path, budget):
@@ -290,11 +301,21 @@ def run(ctx: dict, resume_tags=None, resume_fp: str | None = None) -> dict:
                               signals=signals)
     status, fp = lk["status"], lk["fingerprint"]
 
+    # The auto-mode key holds the touched files, not the task text. A cached entry
+    # built for another task on the same files can lack a shelf or ref this task
+    # names ("Our React app ..." on a lone .ts file). Serve the hit only when it
+    # already holds every file this task derives; otherwise re-derive (stale).
+    if status == "hit" and not flags and ctx["task"].strip():
+        gap = task_gap(ctx, signals, lk["routing"].get("skills", []))
+        if gap:
+            status = "stale"
+            lk["stale_reason"] = ("the task text needs files the cached entry lacks: "
+                                  + ", ".join(gap))
+
     if status == "hit" and lk["compile_needed"] is False:
         p = lk["payload"]
         env = envelope(mode=ctx["mode"], status="hit", fp=fp,
-                       payload={"path": p["path"], "bytes": p["bytes"],
-                                "sections": p["sections"]},
+                       payload={"path": p["path"], "bytes": p["bytes"]},
                        manifest=manifest_of(p["path"]), degraded=p["degraded"],
                        dropped=p["metadata"].get("dropped_for_budget", []),
                        skills=lk["routing"]["skills"] if ctx["show_skills"] else None,

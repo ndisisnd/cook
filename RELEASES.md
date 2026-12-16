@@ -2,6 +2,38 @@
 
 What's new for you, release by release.
 
+## v1.6.0 — 2026-12-17
+
+> cook is about half the size and just as sharp. Your agent reads about 40% less per task (6,100 tokens on average, from 10,200), and the blind test still catches all 36 planted bugs. Rules a tool can check now live in tools: lint and build checks enforce about 70 rules that used to be text. cook now targets Claude Code only.
+
+### ✨ New
+
+- A shared Apple library. Rules that apply to both iOS and macOS (Keychain, permissions, privacy manifest, signing, lifecycle, accessibility) now live once and load with either platform.
+- Tool kits for seven libraries: Node.js, TypeScript, Next.js, GraphQL, CSS, Swift/Apple and database migrations. Each is copy-ready config plus samples that prove every check fires. A Dart/Flutter kit is included but not yet proven.
+- Web stack 0.2.0: 19 more checks enforced by tools (accessibility, Testing Library and Vitest habits, decorators, how lint warnings may be silenced). Curated `export *` index files are allowed.
+- Python stack 0.1.0: Ruff, ty, ast-grep and pytest catch all 55 planted mistakes in its samples, and install guards refuse unsafe library versions. Heph needs a small update before it can use it.
+- Rules for apps that call AI models, loaded only when the task mentions them.
+
+### 📈 Improved
+
+- Every rule library was rewritten to one format: tools first, then Critical rules, then Major ones. Minor rules were removed and archived in `archive/v1.6.0/` (not installed).
+- The rule library shrank from about 150,700 tokens to about 66,000. On the 10 routing test cases, what your agent receives fell 40%.
+- About 20 wrong or outdated facts were fixed, including two that taught bugs: a secret key in Flutter build settings, and a token refresh that freezes the app. Next.js moves to the 16.5 patch floor, Node.js to 26, TypeScript to 7.
+- The shared rules that load on every task now carry the security rules agents most often break: log injection, output encoding, SSRF and open redirects, safe randomness and certificate checks.
+- Quality held: every rewritten library matched or beat the old rules on its own blind test, and a follow-the-rules experiment held its break rate (3 to 4 of about 140 checks) with 36% fewer tokens per task.
+
+### Behaviour change
+
+- `--ios` and `--macos` now also load the shared Apple rules. Pass `--apple` yourself to choose its scope.
+- `--architecture`, `--performance` and `--debug` are gone; their rules are in the always-loaded shared file. `--ai` is new.
+- A saved rule set is rebuilt when the task names something it lacks, so a task that says "React" no longer reuses a TypeScript-only set.
+- cook no longer installs for Codex. Existing copies under `~/.agents/skills/cook` or in `~/.codex/config.toml` are left alone; remove them by hand if you like.
+
+### Not in this release
+
+- Skipping React rules that the web stack already enforces (no reliable way yet to detect the stack).
+- Proof for the Dart/Flutter kit (needs the Dart SDK on the test machine).
+
 ## v1.2.0 — 2026-10-24
 
 > cook is now cheaper to run. Each task takes one script call instead of four to six, your agent reads about a third of the instructions it read before, and the standards it receives are 18% smaller. Quality held: the blind test that checks cook still catches every planted defect scored 36 of 36.

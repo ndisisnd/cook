@@ -1,0 +1,13 @@
+# expect: lint @graphql-eslint/naming-convention
+
+"""
+Caps requests per minute.
+"""
+directive @RateLimit(max: Int!) on FIELD_DEFINITION
+
+extend type Query {
+  """
+  Health check.
+  """
+  ping: String @RateLimit(max: 5)
+}

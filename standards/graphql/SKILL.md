@@ -1,13 +1,13 @@
 ---
 name: graphql
-description: GraphQL schema design standards and resolver conventions. Use when writing or reviewing any GraphQL schema, resolver, or operation — naming, nullability, types, input objects, mutations, queries, and operation structure.
+description: GraphQL schema design standards and resolver conventions. Use when writing or reviewing any GraphQL schema, resolver, server setup or operation — authorization, nullability, DataLoader batching, operation limits, schema evolution, inputs and payloads.
 metadata:
+  targets: "GraphQL spec September 2025 · graphql-js 17.1 (16.x still common) · Apollo Server 6 · graphql-eslint 5 · GraphQL Armor 3.2 · DataLoader 2.2"
+  last_reviewed: 2026-12-17
   triggers:
     files:
       - '**/*.graphql'
       - '**/*.gql'
-      - '**/schema.ts'
-      - '**/schema.js'
       - '**/resolvers/**/*.ts'
       - '**/resolvers/**/*.js'
       - '**/typeDefs.ts'
@@ -26,113 +26,46 @@ metadata:
       - DataLoader
 ---
 
-# GraphQL Standards
+# GraphQL
 
-> Source: [GraphQL Best Practices](https://graphql.org/learn/best-practices/) · [Apollo Naming Conventions](https://www.apollographql.com/docs/graphos/schema-design/guides/naming-conventions) · [GraphQL Schema Design](https://graphql.org/learn/schema-design/)
+This shelf covers GraphQL schemas, resolvers, server setup and client operations. REST and general API design live in `global/refs/api-design.md`; TypeScript and Node.js rules live in their own shelves.
 
-## Priority: P0 — Schema Correctness
+## Tools first
 
-### Nullability
+Run graphql-eslint (`schema-recommended` on the schema, `operations-recommended` on client operations) and `graphql-inspector diff <deployed> <new>` in CI with the GraphQL kit; fix everything they report before reading on. They check naming, descriptions, deprecation reasons, mutation input names, `id` selection, and which schema changes break clients (the diff exits non-zero on any breaking change). They do not check authorization, batching, nullability judgment or operation limits, so the rules below still apply. Setup: `refs/tooling.md`.
 
-The GraphQL spec makes every field nullable by default. A wrong `!` is not just inaccurate — when a non-null field resolver returns `null`, GraphQL propagates the null **upward** through the response tree, wiping out the nearest nullable parent. One bad guarantee can null out an entire object from the client's response ([graphql.org](https://graphql.org/learn/schema-design/#nullability)).
+## Critical — Authorization and per-request state
 
-- Mark a field non-null (`!`) only when the server can **guarantee** it will never be null — not just "usually non-null".
-- Mutation payload root fields (`user`, `order`) must be nullable — the mutation may fail and return errors instead of data.
-- List elements and the list itself have separate nullability: `[User!]!` means a non-null list of non-null users.
-- `ID!` is always non-null — if you have an ID, it exists.
+- **Authorize every object lookup, not only the root field.** `Query.order(id)`, `node(id)`, nested fields and every mutation must go through a service or model layer that checks the viewer against that specific object (`OrderService.findForViewer(id, viewer)`); never load by ID straight from the database in a resolver. For role rules on whole fields, use a schema directive (`@auth(requires: ADMIN)`) applied by a transformer that wraps every resolver, never an `if (!context.user)` copied into each one. Encoding IDs (base64 global IDs) is not protection: enumeration is stopped only by these checks.
+- **Report a forbidden object exactly like a missing one.** Return `null` from a query for a not-found or unauthorised resource, and a `NOT_FOUND` user error from a mutation; never a detailed permission error that reveals whether the resource exists, which is an information disclosure. Only a missing or invalid session, or a role the whole operation requires, is a top-level error with `extensions.code` (`UNAUTHENTICATED`, `FORBIDDEN`).
+- **Build per-request state in `context`.** Create the context for each request with the fully hydrated viewer (not a raw token) and new DataLoader instances. Never keep the user or a loader in a module-level variable: a shared loader cache serves one user's data to another.
 
-### Scalars & Custom Types
+## Critical — Operation limits
 
-- Use built-in scalars: `String`, `Int`, `Float`, `Boolean`, `ID`.
-- Add custom scalars for domain types: `DateTime`, `Date`, `URL`, `EmailAddress`, `JSON`.
-- `DON'T` use `String` for dates, emails, or URLs — custom scalars carry semantic meaning, enable server-side validation, and surface intent in generated client types.
+- **Reject expensive operations before execution.** On any publicly accessible endpoint, set a query depth limit (5–7 covers real clients; apply a stricter limit such as 3 to nested list fields, because list nesting makes data grow exponentially), a cost (complexity) limit (cost analysis catches shallow but wide queries that depth limiting misses), and caps on aliases, tokens and operations per batch request. graphql-js has no built-in depth limit. Use `@escape.tech/graphql-armor` (Yoga, Envelop, Apollo Server 4 and 5) or equivalent validation rules; `graphql-depth-limit` and `graphql-cost-analysis` are unmaintained. Depth: `refs/security.md`.
 
-See `refs/schema-design.md` for custom scalar declaration examples.
+## Critical — Data correctness
 
-### Mutation Shape
+- **Mark a field non-null only when the server can guarantee a value.** A `null` in a non-null field propagates up and wipes out the nearest nullable parent, so a field backed by another service, a permission check or a lookup that can miss must be nullable. Mutation payload fields (`user`, `order`) are nullable because the mutation can fail. List and element nullability are separate; a list of entities is usually `[User!]!`, not `[User]`.
+- **Batch functions return one result per key, in key order.** DataLoader pairs `result[i]` with `keys[i]`, so returning rows in database order silently gives users the wrong records. Map rows back to keys (`keys.map((k) => byId.get(k) ?? null)`) and return `null` or an `Error` for a missing key, never a shorter array.
+- **Fetch every foreign-key field through a DataLoader.** A direct database call in `Post.author` runs once per post (N+1) and still passes small tests. When a list query has already fetched the entities, `.prime(key, value)` the loader with them. `.loadMany()` batches just like `.load()` but returns an `Error` in place of each failed key, so check every result.
 
-Every mutation must take a **single `input` argument** typed as an Input object and return a **`Payload` type** — never a naked entity, never `Boolean` ([Apollo](https://www.apollographql.com/docs/graphos/schema-design/guides/naming-conventions)).
+## Critical — Schema evolution
 
-See `refs/schema-design.md` for input/payload design rationale and full examples.
+- **Never remove or rename a field in one step.** Add the replacement, mark the old field `@deprecated(reason: "Use displayName.")`, monitor its usage per operation in production during the deprecation period, and remove it only when usage reaches zero. A shipped mobile app keeps sending old operations for months.
+- **Treat a new enum value as a client-breaking change even though the schema diff passes it.** `graphql-inspector diff` only warns on it, and clients with exhaustive switches break, so check client code before adding one.
 
-### Global Object Identification
+## Major — Schema shape
 
-Implement the `Node` interface ([graphql.org](https://graphql.org/learn/global-object-identification/)) for any type that clients need to refetch individually. The `id` field must be **globally unique across all types** — base64-encode the type and database ID (`base64("User:123")`), never expose raw database IDs. Without this, Apollo Client and Relay cannot correctly normalise their caches.
+- **Use custom scalars for domain values** (`DateTime`, `Date`, `URL`, `EmailAddress`, `JSON`), not `String`, so the server validates them and generated client types say what they hold. Never use `Float` for money; use an integer of minor units or a `Money` type with a decimal string and a currency.
+- **Every mutation takes one `input` argument and returns a payload type**, never inline scalar arguments, a bare entity or `Boolean` (which has no way to include error details). Adding a field to an input or payload type does not break clients; adding an argument does. Expected failures (validation, not found) go in the payload's `userErrors`; unexpected failures are top-level errors.
+- **Use a `@oneOf` input object when exactly one field may be set** (find a user by `id` or by `email`) instead of several nullable arguments checked by hand.
+- **Return a connection for lists that can grow.** A list that can grow returns a Relay connection (`edges`, `pageInfo`, `first`/`after`), never a raw array or `page`/`offset` arguments, because large lists without pagination become unbounded queries; only a small, bounded list may stay `[Item!]!`. Depth: `refs/schema-design.md`.
+- **Keep resolvers thin.** A resolver passes arguments and context to a service or model layer that holds data access and business logic.
 
-### No Breaking Changes
+## Major — Production server
 
-GraphQL is designed to be versionless — evolve the schema forward additively. Removing or renaming a field breaks every client using it with no warning ([graphql.org](https://graphql.org/learn/best-practices/#versioning)).
-
-- **Never remove a field** without first marking it `@deprecated` and confirming zero usage via field-level observability.
-- **Never rename a field** — add the new name, deprecate the old one, remove only after migration.
-- **Never make a nullable field non-null** — existing clients don't send the value; they will fail validation.
-- **Never add a required argument** to an existing field — existing queries don't include it.
-- Adding new nullable fields, new types, and new enum values are safe.
-
-See `refs/schema-design.md` for the full breaking vs non-breaking change table and deprecation workflow.
-
----
-
-## Priority: P0 — Security & Performance
-
-### Query Depth & Complexity Limits
-
-Without execution limits, a single deeply nested or deliberately wide query can exhaust the database and crash the server. Enforce both limits **before execution** as validation rules — rejected queries never touch the data layer ([graphql.org](https://graphql.org/learn/security/)).
-
-- Depth limit of **5–7** covers most real-world query patterns.
-- Apply a stricter limit (e.g., 3) to nested list fields — list nesting causes data to grow exponentially.
-- Cost analysis catches shallow-but-wide queries that depth limiting misses.
-
-See `refs/security.md` for validation-rule setup, rate limiting, introspection, persisted queries, and field-level security.
-
-### Authorization
-
-**Authorization belongs in the business logic layer, not in resolvers.** Scattering `if (!context.user)` checks across individual resolvers guarantees that some field will be missed ([graphql.org](https://graphql.org/learn/authorization/)).
-
-- Pass a fully hydrated `user` object in `context`, not a raw token.
-- Return `null` for not-found or unauthorised resources — never throw a permission error that reveals whether the resource exists (existence leakage is an information disclosure).
-- For field-level authorization, use a schema transformer or plugin (`@auth` directive) that wraps resolvers — never manual `if` checks per field.
-
-### DataLoader (N+1 Prevention)
-
-Every field resolver that fetches by a foreign key **must** use DataLoader. Without it, a query for 100 posts and their authors fires 101 database queries. At scale this collapses response times and saturates connection pools.
-
-**Critical rule:** create a **new DataLoader instance per request**. A shared loader caches data across requests — it will serve one user's data to another ([graphql-js.org](https://www.graphql-js.org/docs/n1-dataloader/)).
-
-- Batch functions **must return results in the same order as input keys** — DataLoader maps `result[i]` to `keys[i]`; wrong order silently corrupts data.
-- Return `null` for missing entries, never a shorter array.
-- Use `.prime(key, value)` to pre-populate the cache when you already fetched the data in a list query.
-
-See `refs/performance.md` for the full DataLoader setup, HTTP caching, and query execution patterns.
-
----
-
-## Anti-Patterns
-
-- Inline scalar arguments on mutations instead of a single `Input` type
-- Returning a naked entity or `Boolean` from a mutation instead of a `Payload` type
-- Using `String` for dates, emails, or URLs — use custom scalars
-- Non-null (`!`) on fields that could realistically be null
-- Nullable list elements `[User]` — almost always want `[User!]!`
-- `data`, `result`, `response` as field names — too generic
-- Authorization checks (`if (!context.user)`) inside individual resolvers
-- Field resolvers that fetch related entities with direct DB calls instead of DataLoader
-- Sharing a DataLoader instance across requests — leaks data between users
-- Removing or renaming fields without first adding `@deprecated`
-- Making a nullable field non-null or adding a required argument — breaking changes
-- No query depth or complexity limits on a publicly accessible endpoint
-- Introspection enabled in production for first-party-only APIs
-- `type` or `I` prefixes on types and interfaces
-
----
-
-## References
-
-Load only what the current task requires:
-
-- [schema-design](refs/schema-design.md) — designing mutations, custom scalars, global object identification, pagination, error handling patterns, or evolving an existing schema
-- [conventions](refs/conventions.md) — naming conventions, query/subscription shape, interfaces and unions, SDL descriptions, and resolver thinness
-- [security](refs/security.md) — server configuration, auth middleware, depth/complexity limits, introspection, rate limiting, or field-level security
-- [performance](refs/performance.md) — DataLoader setup, N+1 investigation, HTTP caching, or query execution optimisation
-- [testing](refs/testing.md) — writing or reviewing resolver tests, schema snapshot tests, or integration tests
-- [tooling](refs/tooling.md) — setting up graphql-codegen, graphql-eslint, schema registry, or CI schema checks
+- **Turn introspection off in production for APIs that serve only your own clients, and hide field suggestions** ("Did you mean …?"); keep introspection on in development and staging for tooling. Apollo Server turns introspection off when `NODE_ENV=production` unless the code sets `introspection: true`; hide suggestions with `validationOptions: { hideSuggestions: true }` on Apollo Server 6 (`hideSchemaDetailsFromClientErrors: true` on 4.11 and 5).
+- **Keep stack traces and internals out of production responses.** Apollo Server omits stack traces when `NODE_ENV=production`; never set `includeStacktraceInErrorResponses: true` there, and audit the schema for fields that expose internal service names, hostnames or file paths.
+- **Only a trusted-documents safelist blocks arbitrary operations.** Automatic persisted queries (APQ) are a cache and accept any operation a client sends, so they are not a security control. For an API that serves only your own clients, register each build's operations and reject unknown ones in production; Apollo Server has no built-in safelist. Depth: `refs/security.md`.
+- **Serve cacheable query operations over GET with a `Cache-Control` header, so HTTP caching works** (never `public` for per-user data); mutations stay POST.

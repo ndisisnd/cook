@@ -1,13 +1,14 @@
 {
   "name": "web",
-  "version": "0.1.1",
-  "last_reviewed": "2026-12-14",
+  "version": "0.2.0",
+  "last_reviewed": "2026-12-17",
   "targets": {
     "typescript": "7.0.x",
     "vitest": "5.x",
     "react": "19.3.x",
     "vite": "8.x",
-    "linter": "eslint 10.x + typescript-eslint 8.x"
+    "linter": "eslint 10.x + typescript-eslint 8.x",
+    "msw": "3.x"
   },
   "files": [
     {
@@ -45,7 +46,12 @@
     "typescript-eslint": "^8.75.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "@eslint-react/eslint-plugin": "^5.30.9",
-    "globals": "^17.15.0"
+    "globals": "^17.15.0",
+    "msw": "^3.0.11",
+    "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
+    "@vitest/eslint-plugin": "^1.6.28",
+    "eslint-plugin-jsx-a11y-x": "~0.2.1",
+    "eslint-plugin-testing-library": "^7.16.3"
   },
   "testFiles": [
     "src/**/*.test.ts",

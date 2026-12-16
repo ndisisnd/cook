@@ -98,7 +98,9 @@ for (const line of tc.out.split('\n')) {
 const lint = run(`${stack.commands.lint} --format json`, bad);
 let results = [];
 try { results = JSON.parse(lint.stdout); } catch { fail(`lint did not return JSON:\n${lint.out.slice(0, 2000)}`); }
-for (const r of results) for (const m of r.messages) add(r.filePath, `lint ${m.ruleId ?? `fatal: ${m.message}`}`);
+// ESLint reports unused disable directives (reportUnusedDisableDirectives) without a rule id.
+const lintId = (m) => m.ruleId ?? (m.message.startsWith('Unused eslint-disable directive') ? 'unused-disable-directive' : `fatal: ${m.message}`);
+for (const r of results) for (const m of r.messages) add(r.filePath, `lint ${lintId(m)}`);
 
 const badOne = lintOne('src/no-eval.ts', bad);
 if (badOne.code === 0 || !badOne.out.includes('no-eval')) fail('lintFile did not fail on bad/no-eval.ts');

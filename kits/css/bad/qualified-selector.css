@@ -1,0 +1,4 @@
+/* expect: lint selector-no-qualifying-type */
+div.card {
+  display: grid;
+}

@@ -1,0 +1,4 @@
+/* expect: lint plugin/use-baseline */
+.tip {
+  position-anchor: --trigger;
+}

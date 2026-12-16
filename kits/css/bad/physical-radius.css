@@ -1,0 +1,4 @@
+/* expect: lint property-disallowed-list */
+.tab {
+  border-top-left-radius: 4px;
+}
