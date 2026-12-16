@@ -6,6 +6,15 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-17
 
+### [22] — Tidy-up: no false "auto-generated" labels, and the old Codex folder stays hidden
+
+Four rule index files claimed a script generated them, which could stop someone from fixing them by hand. No such script exists, so the label is gone. A leftover Codex settings folder reappeared after Codex support was removed; git now ignores it again.
+
+Spec: v1.6.1-plan (workspace/update/v1.6.1-plan.md)
+
+- `standards/{dart,flutter,graphql,supabase}/_INDEX.md`: Changed — removed the false "AUTO-GENERATED … do not edit manually" header
+- `.gitignore`: Changed — ignores `.codex/`
+
 ### [21] — cook v1.6.0: half the rules, the same catch rate, and tools that enforce the rest
 
 This release packages the v1.6.0 compression. Agents read about 40% less per task and the blind test still catches all 36 planted bugs. About 70 rules now live in lint and build checks, with tool kits for seven libraries, web stack 0.2.0 and a new Python stack. cook now targets Claude Code only.

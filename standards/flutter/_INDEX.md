@@ -1,4 +1,3 @@
-<!-- AUTO-GENERATED from SKILL.md frontmatters — do not edit manually -->
 # flutter Skills Index
 
 ## File Match (auto-check against the file you are editing)

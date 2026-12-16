@@ -54,3 +54,6 @@ build/
 *.pem
 *.key
 .tokensave
+
+# Leftover Codex settings (Codex support removed in v1.6.0)
+.codex/
