@@ -6,6 +6,20 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-17
 
+### [10] — Dart and Flutter rules shrink by 73% and stop teaching two bugs
+
+Agents writing Dart or Flutter now read about 7,150 tokens of rules instead of 26,900. The old rules taught two bugs: putting a secret key in `--dart-define`, and a token-refresh interceptor that freezes the app. Both are corrected. Error handling now uses a sealed `Result` type instead of the abandoned `dartz` package, project-specific house style is generalized, and the most common agent failure (deprecated APIs) gets a table with `dart fix` notes. On a new hidden-bug test the rewrite finds as many planted bugs as today's rules with a payload 62% smaller, and without the eight house-style complaints per review.
+
+Spec: v1.6.0-plan Phase 2.6 (workspace/update/v1.6.0-plan.md)
+
+- `standards/flutter/SKILL.md`: Changed — v1.6.0 format; absorbs design-system, error-handling, security and isolate rules; adds `mounted` after `await`, `ListView` in `Column`, deprecated-API table, golden tests, background push handler
+  - Fixed — `--dart-define` and bundled `.env` values are not secret; `spacing` arrived in Flutter 3.27; `dio_certificate_pinning` does not exist (pin SPKI in `validateCertificate`); Flutter 3.50 `material_ui` migration
+- `standards/flutter/refs/networking.md`: Changed — correct token refresh (separate `Dio`, retry flag, `reject` on failure); no-op request "security headers" removed
+- `standards/flutter/refs/*.md` (other 7): Changed — trimmed; CI samples and extra routers and state libraries cut to a few lines; mocktail and `MockBloc` facts fixed
+- `standards/flutter/refs/concurrency.md`, `dependency-injection.md`, `design-system.md`, `error-handling.md`, `security.md`: Removed — merged
+- `standards/dart/SKILL.md`, `refs/testing.md`, `refs/tooling.md`: Changed — v1.6.0 format; tooling is the lint kit (lints 6.1, flutter_lints 6.0, `prefer_const_*` on, analyzer `plugins:`, DCM removed); Dart 3.13 parameter and `new` changes; tall formatter from 3.7
+- `standards/dart/_INDEX.md`, `standards/flutter/_INDEX.md`, `install.sh`: Changed — routes and file list
+
 ### [9] — CSS and GraphQL rules shrink by 63%, CSS gains accessibility basics, and nine GraphQL facts are fixed
 
 Agents styling interfaces or building GraphQL APIs now read about 9,600 tokens of rules instead of 25,700. CSS has Critical rules for the first time: visible focus, never blocking zoom, contrast and not colour alone, motion gated per animation, untrusted input kept out of CSS, and no string-built Tailwind classes. GraphQL gives authorization, batching, breaking changes and introspection one home each, and fixes a backwards nullability rule and a plugin that does not exist. On a new hidden-bug test the rewrite finds as many planted bugs as today's rules with a payload half the size.

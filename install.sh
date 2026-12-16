@@ -63,15 +63,10 @@ FILES=(
   standards/flutter/_INDEX.md
   standards/flutter/refs/architecture.md
   standards/flutter/refs/cicd.md
-  standards/flutter/refs/concurrency.md
-  standards/flutter/refs/dependency-injection.md
-  standards/flutter/refs/design-system.md
-  standards/flutter/refs/error-handling.md
   standards/flutter/refs/localization.md
   standards/flutter/refs/navigation.md
   standards/flutter/refs/networking.md
   standards/flutter/refs/notifications.md
-  standards/flutter/refs/security.md
   standards/flutter/refs/state-management.md
   standards/flutter/refs/testing.md
   standards/global/SKILL.md
