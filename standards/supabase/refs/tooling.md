@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-12-16
+last_reviewed: 2026-12-17
 ---
 
 # Supabase Checks
@@ -19,6 +19,7 @@ supabase test db                                          # runs supabase/tests/
 
 - `db advisors` is marked "planned for deprecation" in favour of `supabase issues`, but its flags remain supported in CLI v3.6. Check the CLI release notes before relying on it in a new pipeline.
 - `db lint` runs `plpgsql_check`, which catches broken function bodies such as wrong column names.
+- Lint `supabase/migrations/*.sql` with Squawk as well, before the database exists: the kit is in `database/refs/tooling.md`.
 
 ## Major — What the advisors catch, and what they do not
 

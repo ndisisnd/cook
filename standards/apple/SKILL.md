@@ -31,7 +31,7 @@ This shelf holds the rules shared by iOS and macOS apps; it loads with `ios` or 
 
 ## Tools first
 
-The checks in `refs/tooling.md` (release build settings, a CI signing script, accessibility audits in UI tests, SwiftLint rules for outdated SwiftUI patterns) catch part of what follows. Until a project has them, every rule below applies in full.
+Run the checks in `refs/tooling.md`: release settings and signing, accessibility audits, and SwiftLint rules that flag `PreviewProvider` and other outdated SwiftUI. Until a project has them, every rule below applies.
 
 ## Critical — Secrets and Keychain
 
@@ -93,8 +93,7 @@ The checks in `refs/tooling.md` (release build settings, a CI signing script, ac
 - **Run `performAccessibilityAudit()` on each key screen in UI tests and in CI, and audit each screen with Accessibility Inspector.** Suppress a finding only with a filter closure that names the issue type and element, plus a comment saying why.
 - **Disable a button during its async work and show progress in place; never allow a double submit.**
 
-## Major — Liquid Glass and previews
+## Major — Liquid Glass
 
 - **Let system bars, toolbars, sidebars, sheets and menus adopt Liquid Glass; do not add backgrounds, blurs, `toolbarBackground` colours, or sheet backgrounds and corner radii that fight it.** Custom-drawn chrome does not adopt it, so audit every screen after an SDK bump.
 - **Use custom glass only for the floating navigation and control layer (`.glassEffect()` with neighbours in a `GlassEffectContainer`, or `.buttonStyle(.glass)` / `.glassProminent`),** never on content, cards, list rows or other glass. Below a 26 deployment target, gate it with `#available` and fall back to materials.
-- **Use the `#Preview` macro, never `PreviewProvider`.**

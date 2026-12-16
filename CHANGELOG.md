@@ -6,6 +6,22 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-17
 
+### [17] — Tool kits for Swift, Apple and database migrations, with proof they work
+
+Three rule libraries now come with a ready-to-copy tool setup and a small sample that proves each check fires. SwiftLint catches unsafe Swift and outdated SwiftUI; a release-check script blocks Mac builds that ship debugging access or switch off hardened runtime; Squawk blocks database migrations that would lock a busy table. Seven written rules moved into these tools. Building the kits also exposed one wrong fact: `now()` as a column default does not rewrite the table. The Dart/Flutter kit is written but unproven, because the Dart SDK is not installed here, so its rules stay as prose.
+
+Spec: v1.6.0-plan Phase 4 (workspace/update/v1.6.0-plan.md)
+
+- `kits/swift/`, `kits/apple/`, `kits/database/`: Added — good/bad samples and `check.py`; SwiftLint 0.65 custom rules (reasonless disables, `PreviewProvider`, `ObservableObject`, `NavigationView`, fixed font sizes, unlabelled controls), Swift 6 data-race check, release `.xcconfig` and signing check, Squawk 2.75.0 (`squawk-cli` via npx)
+- `kits/dart/`: Added — `analysis_options.yaml` and samples, unproven (skips without the Dart SDK)
+- `standards/database/refs/tooling.md`: Added — the Squawk kit; loads on `.squawk.toml`
+- `standards/database/SKILL.md`, `refs/migrations.md`, `_INDEX.md`: Changed — lock timeout, `CONCURRENTLY`, `NOT VALID`, volatile defaults and type changes now enforced by Squawk
+  - Fixed — `now()` is stable, not volatile; examples now `gen_random_uuid()` and `clock_timestamp()`
+- `standards/swift/refs/tooling.md`: Changed — reasonless-disable rule; `swiftc -typecheck` does not report data races
+- `standards/apple/SKILL.md`, `refs/tooling.md`: Changed — `#Preview` rule enforced by the kit; release script fixed to fail on `get-task-allow`
+- `standards/supabase/refs/tooling.md`: Changed — points to the Squawk kit
+- `install.sh`: Changed — file list (kits are not installed)
+
 ### [16] — Asking for iOS or macOS loads the shared Apple rules, a cached rule set no longer ignores the task, and dropped minor rules are archived
 
 Three loading fixes and a cleanup. An agent that asks for iOS or macOS rules by name now also gets the shared Apple rules, as it already did when cook chose automatically. A saved rule set is rebuilt when the task names something it lacks, so a task that says "React" no longer reuses a TypeScript-only set saved for the same files. The docs now list the current rule files, and the 388 minor rules dropped in this release are kept in `archive/v1.6.0/` for reference (not installed).

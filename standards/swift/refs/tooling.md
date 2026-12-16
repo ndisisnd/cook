@@ -1,10 +1,10 @@
 ---
-last_reviewed: 2026-12-16
+last_reviewed: 2026-12-17
 ---
 
 # Swift Tooling Kit
 
-Copy-ready config for the checks that enforce this shelf. Versions at `last_reviewed`: SwiftLint 0.65.1, Swift 6.4.3, Xcode 27.2.
+Copy-ready config for the checks that enforce this shelf. Versions at `last_reviewed`: SwiftLint 0.65.1, Swift 6.4.3, Xcode 27.2. Proven by cook's `kits/swift/` sample.
 
 ## Major — SwiftLint
 
@@ -22,11 +22,13 @@ custom_rules:
     message: "Only with a lock guarding every mutable property and a comment saying how it is safe."
   no_print: { regex: '\b(print|NSLog)\(', excluded: '.*Tests?/.*', message: "Use os.Logger." }
   no_raw_unfair_lock: { regex: '\bos_unfair_lock\b', message: "Use Mutex or OSAllocatedUnfairLock." }
+  disable_needs_reason:   # every swiftlint:disable says why after the rule list
+    regex: 'swiftlint:disable(:next|:this|:previous)?(\s+[a-z_]+)+\s*$'
+    message: "Say why: // swiftlint:disable:next force_cast - <reason>"
 ```
 
 - **Enable the opt-in rules above** (`force_unwrapping`, `implicitly_unwrapped_optional`, `weak_delegate`, `empty_count`, `first_where`, `contains_over_filter_count`, `fatal_error_message`). `force_cast`, `force_try` and `trailing_comma` are on by default, but `force_unwrapping` is opt-in, so enable it given this shelf's stance on `!`.
 - **Run `swiftlint --strict` in CI and plain `swiftlint` in a pre-commit hook on staged files.** Analyzer rules need the compiler log, so CI also runs `swiftlint analyze --compiler-log-path <log>`.
-- **Every `// swiftlint:disable` carries a comment saying why.**
 
 ## Major — swift-format
 
@@ -52,6 +54,7 @@ custom_rules:
 - **Enable upcoming-feature flags per target for incremental migration,** such as `ExistentialAny` and `NonisolatedNonsendingByDefault` (the Approachable Concurrency behaviour).
 - **Promote named warning groups to errors, not all warnings.** Each toolchain adds warnings (Swift 6.4 added `NoUseUnstructuredThrowingTask`), so blanket warnings-as-errors breaks builds on upgrade. Find a group with `-print-diagnostic-groups`. SwiftPM applies these to the root package only.
 - **In Xcode, set `SWIFT_VERSION = 6` deliberately per target,** plus `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` (apps), `SWIFT_APPROACHABLE_CONCURRENCY = YES`, and `SWIFT_WARNINGS_AS_ERRORS_GROUPS` instead of `SWIFT_TREAT_WARNINGS_AS_ERRORS`.
+- **Check concurrency with a real build, not `swiftc -typecheck`.** Data-race errors such as `SendingClosureRisksDataRace` come from a later compiler stage that `-typecheck` skips.
 - **Find slow type-checking on large literals and long expressions** with `-Xfrontend -warn-long-expression-type-checking=<ms>` and `-warn-long-function-bodies=<ms>`.
 
 ## Major — Dependencies and CI

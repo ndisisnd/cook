@@ -22,7 +22,7 @@ metadata:
       - ttl
       - eviction
   targets: "PostgreSQL 15+ (current: 19; 17/18/19-only features flagged) · Redis 7.2+ / Valkey 8+"
-  last_reviewed: 2026-12-16
+  last_reviewed: 2026-12-17
 ---
 
 # Database Standards
@@ -33,13 +33,12 @@ Targets: PostgreSQL 15+ (current: 19; the floor becomes PostgreSQL 16+ when 15 r
 
 ## Tools first
 
-If the project lints migration SQL with squawk, run it and fix what it reports. The rules below still apply, because squawk cannot see ORM schema files or know which columns deployed code still reads.
+Lint every migration SQL file with Squawk (config in `refs/tooling.md`) and fix what it reports. On live tables it enforces `lock_timeout` and `statement_timeout`, `CONCURRENTLY` index builds, `NOT VALID` constraints, no volatile defaults, and no in-place column type changes. The rules below still apply, because Squawk cannot see ORM schema files or know which columns deployed code still reads.
 
 ## Critical — Migrations
 
 - **Make every schema change an explicit, version-controlled migration, and keep ORM schema sync for local development only.** TypeORM: never `synchronize: true` outside local dev. Prisma: run `prisma migrate deploy` in CI and production; `migrate dev` and `db push` are dev-only. Drizzle: use `drizzle-kit generate` and `migrate` for shared environments; `drizzle-kit push` is for prototyping only. Sync and push can drop columns, and their data, without asking.
 - **Never rename or drop anything that deployed code still reads; use expand-contract for destructive or renaming changes.** Old and new app versions run side by side during a deploy. The recipe is in `refs/migrations.md`.
-- **On live tables, set `lock_timeout`, build indexes `CONCURRENTLY`, and add `FOREIGN KEY` and `CHECK` constraints `NOT VALID`, then `VALIDATE CONSTRAINT` in a separate step.** Without them, one blocked DDL statement queues all traffic behind it. Details are in `refs/migrations.md`.
 - **Write Row-Level Security as explicit SQL in the migration.** Generated ORM migrations do not capture RLS policies.
 
 ## Critical — Connections and roles

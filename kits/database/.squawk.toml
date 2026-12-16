@@ -1,0 +1,3 @@
+# Database kit: copy of the config in standards/database/refs/tooling.md.
+pg_version = "15.0"
+excluded_rules = ["prefer-robust-stmts"]

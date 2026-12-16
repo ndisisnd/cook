@@ -62,6 +62,7 @@ FILES=(
   standards/database/_INDEX.md
   standards/database/refs/migrations.md
   standards/database/refs/postgresql.md
+  standards/database/refs/tooling.md
   standards/flutter/SKILL.md
   standards/flutter/_INDEX.md
   standards/flutter/refs/architecture.md

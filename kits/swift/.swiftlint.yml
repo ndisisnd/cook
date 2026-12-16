@@ -1,0 +1,16 @@
+# Swift kit: copy of the config in standards/swift/refs/tooling.md (keep the two in step).
+opt_in_rules: [force_unwrapping, implicitly_unwrapped_optional, weak_delegate, unowned_variable_capture,
+  unhandled_throwing_task, empty_count, first_where, contains_over_filter_count, fatal_error_message,
+  strict_fileprivate]
+analyzer_rules: [unused_import, unused_declaration]
+disabled_rules: [todo]
+line_length: { warning: 120, error: 200 }
+custom_rules:
+  unchecked_sendable:
+    regex: '@unchecked\s+Sendable|nonisolated\(unsafe\)'
+    message: "Only with a lock guarding every mutable property and a comment saying how it is safe."
+  no_print: { regex: '\b(print|NSLog)\(', excluded: '.*Tests?/.*', message: "Use os.Logger." }
+  no_raw_unfair_lock: { regex: '\bos_unfair_lock\b', message: "Use Mutex or OSAllocatedUnfairLock." }
+  disable_needs_reason:
+    regex: 'swiftlint:disable(:next|:this|:previous)?(\s+[a-z_]+)+\s*$'
+    message: "Say why: // swiftlint:disable:next force_cast - <reason>"

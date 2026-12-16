@@ -1,0 +1,6 @@
+// Release.xcconfig
+ENABLE_HARDENED_RUNTIME = YES
+ENABLE_APP_SANDBOX = YES                  // macOS
+CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO   // get-task-allow never ships
+ONLY_ACTIVE_ARCH = NO
+SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
