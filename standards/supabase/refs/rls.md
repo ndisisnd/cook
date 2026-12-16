@@ -49,7 +49,7 @@ create view public.post_counts with (security_invoker = true) as
 
 ## Critical — Role checks without recursion
 
-A policy on a roles table that queries the same roles table fails with "infinite recursion detected in policy". Read roles through a `security definer` helper in a private schema instead, and close its default `EXECUTE` grant:
+A policy on a roles table that queries the same roles table fails with "infinite recursion detected in policy". Only then read roles through a `security definer` helper in a private schema, and close its default `EXECUTE` grant. If no policy on that table calls the helper, or the caller can already read the rows it checks, write a plain (invoker) helper or an inline `exists` instead:
 
 ```sql
 create function private.current_role() returns text

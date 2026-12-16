@@ -51,5 +51,6 @@ Run `tsc --noEmit` and `eslint --max-warnings 0 .` with a kit config: `stacks/we
 - **TypeScript 6.0 and 7.0 default `strict` to `true`. Keep it on; never set `"strict": false` in a new project.**
   A repo upgrading from 5.x without strict sets `"strict": false` explicitly, then enables the sub-flags one at a time.
 - **Use literal unions or `as const` objects instead of `enum`.**
+- **Write only syntax that type stripping can erase:** no runtime `namespace`, no constructor parameter properties, no `import x = require()`. `erasableSyntaxOnly` enforces it where the kit runs.
 - **Never use a global `eslint-disable`;** suppress per line with a reason, and fix the root cause.
 - **After editing `.ts` or `.tsx` files, check the editor, LSP or MCP diagnostics, then run the repo's typecheck (`tsc --noEmit` or equivalent), lint and test commands for the changed surface.** Use auto-fix only when the repo already expects it.

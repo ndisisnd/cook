@@ -6,6 +6,15 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-17
 
+### [20] — Two rules restored or tightened after the final quality checks
+
+The final checks found two places where the compressed rules nudged agents the wrong way. The rule against TypeScript syntax that Node.js cannot run directly is back in the always-loaded TypeScript file, because the tool kit that enforces it only helps projects that run it. The Supabase advice to read roles through a privileged helper now says that is only for the one case that needs it; otherwise a plain helper is safer.
+
+Spec: v1.6.0-plan Phase 6 (workspace/update/v1.6.0-plan.md)
+
+- `standards/typescript/SKILL.md`: Changed — restores "write only syntax that type stripping can erase" (runtime `namespace`, constructor parameter properties, `import x = require()`); the blind eval missed parameter properties without it
+- `standards/supabase/refs/rls.md`: Changed — `security definer` role helpers only when a policy would otherwise recurse; otherwise an invoker helper or inline `exists`
+
 ### [19] — Tool kits for Node.js, TypeScript, Next.js, GraphQL and CSS, and 64 rules move from prose to tools
 
 Five more rule libraries now come with a ready-to-copy tool setup and samples that prove each check fires. Lint and build checks now enforce 64 rules that agents used to read as text: floating promises, sync file calls and `process.exit` in Node.js; unsafe TypeScript; Next.js image and font rules plus build-time checks; GraphQL naming and breaking-change detection; and CSS browser-support, accessibility and logical-property checks. Building the kits corrected two facts: `graphql-inspector diff` has no `--fail-on-breaking` flag (it fails on breaking changes by default), and `next build` only catches synchronous `params` when props use the generated `PageProps` type.
