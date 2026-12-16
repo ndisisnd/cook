@@ -1,0 +1,13 @@
+# expect: lint @graphql-eslint/naming-convention
+
+"""
+How urgent a ticket is.
+"""
+enum Priority {
+  low
+  HIGH
+}
+
+extend type User {
+  priority: Priority
+}

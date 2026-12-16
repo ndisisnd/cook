@@ -6,6 +6,21 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-17
 
+### [19] — Tool kits for Node.js, TypeScript, Next.js, GraphQL and CSS, and 64 rules move from prose to tools
+
+Five more rule libraries now come with a ready-to-copy tool setup and samples that prove each check fires. Lint and build checks now enforce 64 rules that agents used to read as text: floating promises, sync file calls and `process.exit` in Node.js; unsafe TypeScript; Next.js image and font rules plus build-time checks; GraphQL naming and breaking-change detection; and CSS browser-support, accessibility and logical-property checks. Building the kits corrected two facts: `graphql-inspector diff` has no `--fail-on-breaking` flag (it fails on breaking changes by default), and `next build` only catches synchronous `params` when props use the generated `PageProps` type.
+
+Spec: v1.6.0-plan Phase 4 (workspace/update/v1.6.0-plan.md)
+
+- `kits/_lib.mjs`, `kits/nodejs/`, `kits/nextjs/`, `kits/graphql/`, `kits/css/`: Added — configs, good/bad samples and `check.mjs` (nodejs 17/17, nextjs 4/4 lint + 3/3 build, graphql 7/7 lint + 7/7 diff, css 14/14)
+- `standards/typescript/SKILL.md`, `refs/tooling.md`: Changed — 16 rules now enforced by typescript-eslint `strictTypeChecked`
+- `standards/nodejs/SKILL.md`, `refs/tooling.md`: Changed — 5 rules enforced by eslint-plugin-n and typescript-eslint
+- `standards/nextjs/SKILL.md`, `refs/app-router.md`, `refs/styling-and-optimization.md`, `refs/tooling.md`: Changed — 6 rules enforced by `eslint-config-next` and `next build`; run `next typegen` before type-aware lint
+  - Fixed — type props with `PageProps`/`LayoutProps` so `next build` catches unawaited `params`
+- `standards/graphql/SKILL.md`, `refs/tooling.md`: Changed — 18 rules enforced by graphql-eslint and graphql-inspector; operation rules moved out of the schema block; `input-name` needs `caseSensitiveInputType: false`
+  - Fixed — `graphql-inspector diff` fails on breaking changes by default; `--fail-on-breaking` does not exist
+- `standards/css/SKILL.md`, `refs/architecture.md`, `refs/layout.md`, `refs/theming.md`, `refs/tooling.md`: Changed — 19 rules enforced by Stylelint 18, use-baseline, a11y and Sass fatal deprecations
+
 ### [18] — First Python stack (0.1.0): tools enforce the Python rules, with proof
 
 Python projects get a tool-enforced setup for scripts, data work, web APIs and AI calls. Ruff, the ty type checker, ast-grep and pytest catch every one of 55 planted mistakes in the bad samples; without the stack's settings, 37 of them would pass silently. Install guards refuse unsafe library versions and the abandoned `python-jose`. The written rules shrink to about 780 tokens loaded on every task. It cannot be used from Heph until Heph understands Python stacks (new manifest fields, listed in the report).

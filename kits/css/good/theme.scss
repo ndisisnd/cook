@@ -1,0 +1,5 @@
+@use "sass:math";
+
+.grid {
+  gap: math.div(2rem, 3);
+}

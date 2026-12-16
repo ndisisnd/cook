@@ -1,0 +1,4 @@
+/* expect: lint selector-max-id + lint selector-max-specificity */
+#header {
+  display: flex;
+}

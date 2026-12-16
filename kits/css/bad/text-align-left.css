@@ -1,0 +1,4 @@
+/* expect: lint declaration-property-value-disallowed-list */
+.caption {
+  text-align: left;
+}

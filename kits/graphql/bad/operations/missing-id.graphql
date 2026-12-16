@@ -1,0 +1,7 @@
+# expect: lint @graphql-eslint/require-selections
+
+query ViewerName {
+  user(id: "1") {
+    firstName
+  }
+}

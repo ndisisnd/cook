@@ -1,0 +1,55 @@
+"""
+A person with an account.
+"""
+type User {
+  id: ID!
+  firstName: String!
+  status: AccountStatus!
+}
+
+"""
+Lifecycle of an account.
+"""
+enum AccountStatus {
+  ACTIVE
+  IN_PROGRESS
+}
+
+"""
+Fields for creating a user.
+"""
+input CreateUserInput {
+  firstName: String!
+}
+
+"""
+Result of createUser.
+"""
+type CreateUserPayload {
+  user: User
+}
+
+"""
+Restricts a field to a role.
+"""
+directive @auth(requires: String!) on FIELD_DEFINITION
+
+"""
+Read entry points.
+"""
+type Query {
+  """
+  Find a user by ID.
+  """
+  user(id: ID!): User @auth(requires: "viewer")
+}
+
+"""
+Write entry points.
+"""
+type Mutation {
+  """
+  Create a user.
+  """
+  createUser(input: CreateUserInput!): CreateUserPayload!
+}

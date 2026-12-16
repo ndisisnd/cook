@@ -1,0 +1,22 @@
+# expect: lint @graphql-eslint/input-name
+
+"""
+New name for a user.
+"""
+input NewName {
+  firstName: String!
+}
+
+"""
+Result of renameUser.
+"""
+type RenameUserPayload {
+  user: User
+}
+
+extend type Mutation {
+  """
+  Rename a user.
+  """
+  renameUser(input: NewName!): RenameUserPayload!
+}

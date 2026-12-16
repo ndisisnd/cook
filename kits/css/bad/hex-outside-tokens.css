@@ -1,0 +1,4 @@
+/* expect: lint color-no-hex */
+.badge {
+  color: #fff;
+}

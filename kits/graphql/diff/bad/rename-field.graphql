@@ -1,0 +1,16 @@
+# expect: diff Object field User.email was removed
+type Query {
+  user(id: ID!): User
+  users(filter: UserFilter): [User!]!
+}
+
+input UserFilter {
+  role: String
+}
+
+type User {
+  id: ID!
+  name: String!
+  emailAddress: String!
+  bio: String
+}

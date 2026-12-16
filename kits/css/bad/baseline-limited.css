@@ -1,0 +1,4 @@
+/* expect: lint plugin/use-baseline */
+.lead {
+  text-wrap: pretty;
+}

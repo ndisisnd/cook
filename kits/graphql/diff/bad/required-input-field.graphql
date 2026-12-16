@@ -1,0 +1,17 @@
+# expect: diff Input field UserFilter.team of type ID! was added
+type Query {
+  user(id: ID!): User
+  users(filter: UserFilter): [User!]!
+}
+
+input UserFilter {
+  role: String
+  team: ID!
+}
+
+type User {
+  id: ID!
+  name: String!
+  email: String!
+  bio: String
+}

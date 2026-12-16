@@ -1,0 +1,20 @@
+{
+  "name": "graphql",
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "files": [
+    "eslint.config.js"
+  ],
+  "devDependencies": {
+    "graphql": "^17.1.0",
+    "eslint": "^10.17.0",
+    "@graphql-eslint/eslint-plugin": "^5.0.0",
+    "@graphql-inspector/cli": "^8.0.1"
+  },
+  "commands": {
+    "lint": "eslint --max-warnings 0 .",
+    "diff": "graphql-inspector diff {old} {new}"
+  }
+}

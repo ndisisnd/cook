@@ -1,10 +1,10 @@
 ---
-last_reviewed: 2026-12-16
+last_reviewed: 2026-12-17
 ---
 
 # TypeScript Tooling
 
-Copy-ready setup for `tsc`, ESLint and Vitest. The web stack ships the same settings as files: `stacks/web/tsconfig.json` and `stacks/web/eslint.config.js`.
+Copy-ready setup for `tsc`, ESLint and Vitest. The web stack ships the same settings as files (`stacks/web/tsconfig.json`, `stacks/web/eslint.config.js`); the Node kit lives in `nodejs/refs/tooling.md`.
 
 ## Major — tsconfig
 
@@ -27,12 +27,7 @@ TypeScript 7.0 (the native compiler, 7.0.2 at the time of `last_reviewed`) has n
 
 ## Major — ESLint
 
-Flat config only (`eslint.config.*`), composed with `defineConfig(js.configs.recommended, tseslint.configs.strictTypeChecked, {...})` from `eslint/config`:
-
-- `languageOptions.parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname }`.
-- Add `@typescript-eslint/switch-exhaustiveness-check: 'error'` (in no preset).
-- Turn `@typescript-eslint/no-unused-vars` and `no-fallthrough` off: `tsc` owns them through `noUnusedLocals`, `noUnusedParameters` and `noFallthroughCasesInSwitch`. Prefix an intentionally unused parameter with `_`.
-- Add a `files: ['**/*.{js,mjs,cjs}']` block with `extends: [tseslint.configs.disableTypeChecked]`.
+- **Use flat config only (`eslint.config.*`), and copy a kit instead of writing one:** `stacks/web/eslint.config.js` for web apps, or the Node kit config in `nodejs/refs/tooling.md`. Both layer `strictTypeChecked` with the type-aware project service, add `switch-exhaustiveness-check`, leave unused variables and switch fallthrough to `tsc`, and turn type-checked rules off for plain `.js` files. Prefix an intentionally unused parameter with `_`.
 
 ## Major — Build, test and CI
 

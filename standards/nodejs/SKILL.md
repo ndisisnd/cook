@@ -3,7 +3,7 @@ name: nodejs
 description: Node.js runtime standards for promise and error lifecycle, event loop safety, graceful shutdown, streams/backpressure, Buffer memory safety, runtime pinning, package installs, environment loading, and native TypeScript execution. Use for Node service, CLI, worker, or server runtime implementation and review; co-loads with TypeScript when code is TypeScript.
 metadata:
   targets: "Node.js 26 LTS · Node 24 in maintenance (EOL 2028-04-30) · Node 20 is EOL"
-  last_reviewed: 2026-12-16
+  last_reviewed: 2026-12-17
   triggers:
     files:
       - 'server.{ts,js,mjs,cjs}'
@@ -40,13 +40,14 @@ This shelf covers Node.js runtime failure modes only. TypeScript rules live in `
 
 Target: Node.js 26 LTS (Active LTS since 2026-10-28). Node 24 is in maintenance LTS until 2028-04-30: keep existing services on it only with a plan to move. Node 20 reached end of life on 2026-04-30.
 
+## Tools first
+
+Run `tsc --noEmit` and `eslint --max-warnings 0 .` with the Node kit (typescript-eslint `strictTypeChecked` plus eslint-plugin-n) and fix everything they report before reading on. The kit rejects unhandled promises (a bare `void` does not count), `process.exit()`, sync I/O inside functions and core imports without the `node:` prefix; the rules below are what it cannot check. Setup: `refs/tooling.md`.
+
 ## Critical — Promises, errors and the process
 
-- **Every promise is awaited, returned, or has an explicit rejection handler; no floating promises.** Node exits on unhandled rejections by default, and unobserved rejections still make failures nondeterministic. `void` is allowed only for a documented fire-and-forget call that attaches `.catch()` or routes through a helper that centralizes rejection logging.
-  Example helper: `fireAndForget(p) { p.catch((e) => logger.error(e)) }`.
 - **Catch throws across callback, timer, and event boundaries locally** and turn them into rejections or `'error'` events, because a throw in `setTimeout`, an `EventEmitter` or a stream callback escapes the original `.catch()`. Always register an `'error'` listener on an emitter or stream that can emit one: an unhandled `'error'` event crashes the process.
 - **Global `unhandledRejection` / `uncaughtException` handlers are last-resort logging plus graceful exit**, never primary control flow, and never resume normal operation after `uncaughtException`. Keep business logic out of process-level exception handlers: prefer one local error boundary per unit of work.
-- **Never call `process.exit()` inside a request handler or library code.** Throw or return an error, or trip readiness and let the supervisor restart the process.
 
 ## Major — Runtime safety
 
@@ -62,4 +63,4 @@ Target: Node.js 26 LTS (Active LTS since 2026-10-28). Node 24 is in maintenance 
 - **Use frozen lockfile installs in CI and production:** `npm ci`, `pnpm install --frozen-lockfile`, or `yarn install --immutable`, never a mutable install.
 - **Secrets load from the environment or a secret manager, validated at boot, and fail fast**, before accepting traffic or running jobs. Load env files with `node --env-file=.env` (`--env-file-if-exists` when optional) or `process.loadEnvFile()`, with no `dotenv`, validate with a schema (Zod 4: `z.object({ DATABASE_URL: z.url() }).parse(process.env)`), and never fall back to a default value for a production secret. `.env` is for local development only; never commit it.
 - **Native TypeScript:** Node 26 (and Node 24.12+) runs `.ts` directly through type stripping, on by default. It only erases types: no type check, no `tsconfig.json`, no `enum`, runtime `namespace`, or parameter properties. Use `node file.ts` for dev and scripts, and `tsx` only for `paths` aliases or non-erasable syntax in legacy code. Keep `tsc --noEmit` in CI and set `erasableSyntaxOnly`. `--experimental-transform-types` is removed in Node 26.
-- Modules, Node 26 changes, the permission model and lint rules for Node: `refs/tooling.md`.
+- The Node kit, modules, Node 26 changes and the permission model: `refs/tooling.md`.

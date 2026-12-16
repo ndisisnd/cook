@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-12-16
+last_reviewed: 2026-12-17
 ---
 
 # Theming
@@ -22,4 +22,3 @@ Tokens, dark mode, colour syntax and `@property`. The theme-before-first-paint r
 @supports (color: oklch(from red l c h)) { :root { --accent-muted: oklch(from var(--color-accent) l c h / 0.5); } }
 ```
 
-- **Use modern colour syntax in new code**: `rgb(0 0 0 / 0.5)`, not legacy `rgba(0, 0, 0, 0.5)` or `hsla()`, and no hard-coded hex outside the token layer.

@@ -1,10 +1,10 @@
 ---
-last_reviewed: 2026-12-16
+last_reviewed: 2026-12-17
 ---
 
 # App Router
 
-Depth for routes, error handling, Route Handlers, runtime choice and self-hosting. Async route APIs, `default.tsx` and `redirect()` rules live in `SKILL.md`.
+Depth for routes, error handling, Route Handlers, runtime choice and self-hosting. Async route API and `redirect()` rules live in `SKILL.md`; `next build` checks `default.tsx`.
 
 ## Major — file conventions and errors
 

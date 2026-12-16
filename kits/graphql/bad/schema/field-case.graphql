@@ -1,0 +1,12 @@
+# expect: lint @graphql-eslint/naming-convention
+
+extend type User {
+  last_name: String
+}
+
+extend type Query {
+  """
+  Find a user by email.
+  """
+  userByEmail(email_address: String!): User
+}

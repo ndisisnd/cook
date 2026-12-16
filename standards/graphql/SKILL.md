@@ -3,7 +3,7 @@ name: graphql
 description: GraphQL schema design standards and resolver conventions. Use when writing or reviewing any GraphQL schema, resolver, server setup or operation — authorization, nullability, DataLoader batching, operation limits, schema evolution, inputs and payloads.
 metadata:
   targets: "GraphQL spec September 2025 · graphql-js 17.1 (16.x still common) · Apollo Server 6 · graphql-eslint 5 · GraphQL Armor 3.2 · DataLoader 2.2"
-  last_reviewed: 2026-12-16
+  last_reviewed: 2026-12-17
   triggers:
     files:
       - '**/*.graphql'
@@ -32,7 +32,7 @@ This shelf covers GraphQL schemas, resolvers, server setup and client operations
 
 ## Tools first
 
-Run graphql-eslint (`schema-recommended` on the schema, `operations-recommended` on client operations) and `graphql-inspector diff --fail-on-breaking` against the deployed schema in CI; fix everything they report before reading on. They check naming, descriptions, deprecation reasons, mutation input shape, `id` selection and breaking changes. They do not check authorization, batching, nullability judgment or operation limits, so the rules below still apply. Setup: `refs/tooling.md`.
+Run graphql-eslint (`schema-recommended` on the schema, `operations-recommended` on client operations) and `graphql-inspector diff <deployed> <new>` in CI with the GraphQL kit; fix everything they report before reading on. They check naming, descriptions, deprecation reasons, mutation input names, `id` selection, and which schema changes break clients (the diff exits non-zero on any breaking change). They do not check authorization, batching, nullability judgment or operation limits, so the rules below still apply. Setup: `refs/tooling.md`.
 
 ## Critical — Authorization and per-request state
 
@@ -53,7 +53,7 @@ Run graphql-eslint (`schema-recommended` on the schema, `operations-recommended`
 ## Critical — Schema evolution
 
 - **Never remove or rename a field in one step.** Add the replacement, mark the old field `@deprecated(reason: "Use displayName.")`, monitor its usage per operation in production during the deprecation period, and remove it only when usage reaches zero. A shipped mobile app keeps sending old operations for months.
-- **Know which changes break clients.** Breaking: removing or renaming a field, changing a field's type, adding a required argument or input field, making an argument or input field required, and making an output field nullable. Safe: adding a field, a type or a nullable argument, and making an output field non-null. A new enum value is safe for the schema but can break exhaustive client switches. `graphql-inspector diff` classifies each change.
+- **Treat a new enum value as a client-breaking change even though the schema diff passes it.** `graphql-inspector diff` only warns on it, and clients with exhaustive switches break, so check client code before adding one.
 
 ## Major — Schema shape
 
@@ -68,4 +68,4 @@ Run graphql-eslint (`schema-recommended` on the schema, `operations-recommended`
 - **Turn introspection off in production for APIs that serve only your own clients, and hide field suggestions** ("Did you mean …?"); keep introspection on in development and staging for tooling. Apollo Server turns introspection off when `NODE_ENV=production` unless the code sets `introspection: true`; hide suggestions with `validationOptions: { hideSuggestions: true }` on Apollo Server 6 (`hideSchemaDetailsFromClientErrors: true` on 4.11 and 5).
 - **Keep stack traces and internals out of production responses.** Apollo Server omits stack traces when `NODE_ENV=production`; never set `includeStacktraceInErrorResponses: true` there, and audit the schema for fields that expose internal service names, hostnames or file paths.
 - **Only a trusted-documents safelist blocks arbitrary operations.** Automatic persisted queries (APQ) are a cache and accept any operation a client sends, so they are not a security control. For an API that serves only your own clients, register each build's operations and reject unknown ones in production; Apollo Server has no built-in safelist. Depth: `refs/security.md`.
-- **Request `id` on every entity in client operations** so normalized caches (Apollo Client, Relay, urql Graphcache) can merge them; graphql-eslint `require-selections` enforces this. Serve cacheable queries over GET with a `Cache-Control` header (never `public` for per-user data); mutations stay POST.
+- **Serve cacheable query operations over GET with a `Cache-Control` header, so HTTP caching works** (never `public` for per-user data); mutations stay POST.

@@ -1,0 +1,28 @@
+{
+  "extends": ["stylelint-config-standard"],
+  "plugins": ["@double-great/stylelint-a11y", "stylelint-plugin-use-baseline"],
+  "rules": {
+    "a11y/no-outline-none": true,
+    "a11y/media-prefers-reduced-motion": true,
+    "plugin/use-baseline": [true, { "available": "widely" }],
+    "selector-max-id": 0,
+    "selector-no-qualifying-type": true,
+    "selector-max-specificity": "0,4,1",
+    "selector-max-compound-selectors": 3,
+    "declaration-no-important": [true, { "severity": "warning" }],
+    "color-no-hex": true,
+    "media-feature-name-unit-allowed-list": { "/width$/": ["rem", "em"] },
+    "property-disallowed-list": [
+      "/^(margin|padding)-(top|right|bottom|left)$/", "top", "right", "bottom", "left",
+      "/^border-(top|bottom)-(left|right)-radius$/"
+    ],
+    "declaration-property-value-disallowed-list": {
+      "transition": ["/\\ball\\b/"],
+      "text-align": ["left", "right"]
+    }
+  },
+  "overrides": [
+    { "files": ["**/reset.css", "**/base.css"], "rules": { "selector-max-specificity": null } },
+    { "files": ["**/tokens.css"], "rules": { "color-no-hex": null } }
+  ]
+}

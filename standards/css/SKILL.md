@@ -3,7 +3,7 @@ name: css
 description: Pragmatic, battle-tested CSS conventions. Use when authoring or reviewing styles — a small set of durable principles (keep specificity low, scope by default, tokenize, respect the user) plus a minimal accessibility/security floor. CSS is forgiving, so this favours judgment and consistency over rigid rules; depth (layout, theming, performance, Tailwind, tooling) lives in refs.
 metadata:
   targets: "Baseline Widely Available (web-features 3.50, Dec 2026) · Tailwind CSS 4.3 · WCAG 2.2 AA · Stylelint 18"
-  last_reviewed: 2026-12-16
+  last_reviewed: 2026-12-17
   triggers:
     files:
       - '**/*.css'
@@ -49,7 +49,7 @@ This shelf covers stylesheets and Tailwind class strings: the accessibility floo
 
 ## Tools first
 
-Run Stylelint (`stylelint-config-standard`, `@double-great/stylelint-a11y`, `stylelint-plugin-use-baseline`) on stylesheets, `eslint-plugin-better-tailwindcss` on Tailwind class strings, and axe (`@axe-core/playwright`) on rendered pages; fix everything they report before reading on. They miss Tailwind focus and motion classes and reflow, so the rules below still apply. Setup: `refs/tooling.md`.
+Run Stylelint and Sass with the CSS kit, `eslint-plugin-better-tailwindcss` on Tailwind class strings, and axe (`@axe-core/playwright`) on rendered pages; fix everything they report before reading on. The kit checks Baseline tiers, colour syntax, selectors, breakpoint units and physical properties. The tools miss Tailwind focus and motion classes and reflow, so the rules below still apply. Setup: `refs/tooling.md`.
 
 ## Critical — Accessibility floor
 
@@ -68,7 +68,7 @@ Run Stylelint (`stylelint-config-standard`, `@double-great/stylelint-a11y`, `sty
 - **Keep specificity low and flat.** Style with a single class, keep selectors at most 3 levels deep, and avoid `!important`. When order matters, use `@layer` rather than heavier selectors, and wrap reset and base rules in `:where()` so their specificity is zero and component authors never have to out-specify them. Depth: `refs/architecture.md`.
 - **Scope by default** with CSS Modules, BEM or utilities, and keep bare element selectors to reset and base styles. Use `@scope` only as progressive enhancement over class-based scoping that already works.
 - **Tokenize; don't hardcode.** Keep one source of truth for colour, spacing and type (never redefine the same token in multiple files), use custom properties for anything themeable, and take values from a scale, not magic numbers. Use a small named `z-index` scale, never `z-index: 9999` escalation. Depth: `refs/theming.md`.
-- **Use the platform and Baseline.** Set `browserslist` to `baseline widely available`; native nesting, custom properties, `clamp()` and `color-mix()` replace most preprocessor use. Use a feature newer than Widely Available only with a harmless fallback, and gate Limited features with `@supports`. Tiers: `refs/layout.md`.
+- **Use the platform and Baseline.** Set `browserslist` to `baseline widely available`; native nesting, custom properties, `clamp()` and `color-mix()` replace most preprocessor use. Use a feature newer than Widely Available only with a harmless fallback, and gate Limited features with `@supports`. Fallbacks: `refs/layout.md`.
 
 ## Major — Layout, motion and theme
 

@@ -3,7 +3,7 @@ name: nextjs
 description: Write and review modern Next.js App Router code with secure RSC boundaries, direct server data access, async route APIs, Server Actions, rendering/cache strategy, and legacy Pages Router awareness.
 metadata:
   targets: "Next.js 16.x (16.5 current) · React 19.x · Node.js 26 LTS recommended (24 in maintenance; Next minimum 20.9, EOL)"
-  last_reviewed: 2026-12-16
+  last_reviewed: 2026-12-17
   triggers:
     files:
       - 'app/**/*.tsx'
@@ -59,7 +59,7 @@ Rules for Next.js 16.x App Router code on React 19.x. Run Node.js 26 LTS; Node 2
 
 ## Tools first
 
-Run `next build` and ESLint with `eslint-config-next/core-web-vitals` on top of the web stack config; fix everything they report before reading on. `next build` type-checks un-awaited `params` and `cookies()`, and fails on a parallel slot with no `default.tsx`, a `useSearchParams()` with no `<Suspense>`, and a `server-only` module imported into client code. Let `npm audit`, Dependabot, or `next upgrade --ci` (since 16.5) flag the patch floor. Setup: `refs/tooling.md`.
+Run `next build` and ESLint with the Next kit on top of the web stack config; fix everything they report before reading on. The kit rejects raw `<img>`, `<link>` stylesheets and fonts, and polyfill.io. `next build` rejects sync `cookies()`, un-awaited `PageProps` params, a parallel slot with no `default.tsx`, `useSearchParams()` with no `<Suspense>`, and `server-only` code imported into client code. Let `npm audit`, Dependabot, or `next upgrade --ci` (since 16.5) flag the patch floor. Setup: `refs/tooling.md`.
 
 ## Critical — security patch floor
 
@@ -106,10 +106,8 @@ Check `next.config.*` for `cacheComponents: true` before writing caching code. O
 
 ## Major — App Router conventions
 
-- **Always `await` `params`, `searchParams`, `cookies()`, `headers()`, and `draftMode()`**; sync access is removed in 16.
-- **Every parallel route slot (`@modal`) needs a `default.tsx`**; builds fail without it.
+- **Type page and layout props with the generated `PageProps<'/route'>` and `LayoutProps<'/route'>`, and `await` `params` and `searchParams`.** A hand-written `{ params: { id: string } }` type compiles in 16.5, so the build misses the sync access.
 - **Server Action flow: validate, authenticate, mutate, then `updateTag()`, `revalidateTag(tag, 'max')` or `revalidatePath()`, then return a minimal result or `redirect()`.**
 - **Actions used with `useActionState` take `(prevState, formData)` and return validation errors as state instead of throwing.** `<form action={fn}>` works before hydration (progressive enhancement); call an action outside a form inside `startTransition`.
 - **Never wrap `redirect()` or `notFound()` in a `try/catch` that swallows it.** Call it after the `try/catch` block. Form hooks: `react/SKILL.md`.
-- **Use `next/image` instead of `<img>` and `next/font` instead of Google Fonts `<link>` tags.**
 - **Vitest and Jest cannot render `async` Server Components.** Unit-test synchronous Server and Client Components only; test `async` ones with Playwright, or extract their logic into plain functions.

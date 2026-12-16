@@ -1,0 +1,4 @@
+/* expect: lint color-function-notation + lint color-function-alias-notation + lint alpha-value-notation */
+.overlay {
+  background: rgba(0, 0, 0, 0.5);
+}

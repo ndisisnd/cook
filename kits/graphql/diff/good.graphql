@@ -1,0 +1,22 @@
+type Query {
+  user(id: ID!, locale: String): User
+  users(filter: UserFilter): [User!]!
+}
+
+input UserFilter {
+  role: String
+  team: ID
+}
+
+type User {
+  id: ID!
+  name: String!
+  email: String!
+  bio: String!
+  nickname: String
+  team: Team
+}
+
+type Team {
+  id: ID!
+}

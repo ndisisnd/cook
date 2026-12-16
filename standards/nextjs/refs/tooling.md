@@ -1,23 +1,39 @@
 ---
-last_reviewed: 2026-12-16
+last_reviewed: 2026-12-17
 ---
 
 # Tooling And Upgrades
 
-The Next.js kit: build, lint, Node, Docker, bundling and the upgrade protocol.
+The Next kit (lint config and build gate), Node, Docker, bundling and the upgrade protocol.
 
-## Major — lint kit
+## Major — The Next kit
 
-Use the web stack config (`stacks/web/eslint.config.js`) and add `eslint-config-next`:
+Copy this as `eslint.config.mjs`. On a web-stack project, spread the stack config (`stacks/web/eslint.config.js`) first and drop `nextTs`, since the stack already runs `strictTypeChecked`; then run `next typegen` before ESLint, or type-aware rules report every `PageProps` use as an error type.
 
 ```js
-import stack from './eslint.stack.js'; // copy of stacks/web/eslint.config.js
+import { defineConfig, globalIgnores } from 'eslint/config';
 import nextVitals from 'eslint-config-next/core-web-vitals';
-export default [...stack, ...nextVitals];
+import nextTs from 'eslint-config-next/typescript';
+
+export default defineConfig([
+  ...nextVitals,
+  ...nextTs,
+  globalIgnores(['.next/**', 'next-env.d.ts']),
+]);
 ```
 
-- **`next lint` and the `eslint` key in `next.config` are removed in 16, and `next build` no longer lints.** Run the ESLint CLI as its own CI gate (codemod: `npx @next/codemod@canary next-lint-to-eslint-cli .`).
-- **`eslint-config-next` 16.5 runs on ESLint 10, but its bundled `eslint-plugin-react`, `eslint-plugin-jsx-a11y` and `eslint-plugin-import` declare ESLint 9 peers.** Install with npm `overrides` (or `--legacy-peer-deps`). Its `typescript` peer stops below 6.1, so a TypeScript 7 project needs the same alias as `stacks/web`.
+Add to `package.json` (versions at the time of `last_reviewed`): `next@^16.5.2`, `eslint@^10.17.0`, `eslint-config-next@^16.5.2`, the TypeScript alias `"typescript": "npm:@typescript/typescript6@^6.0.2"` (its `typescript` peer stops below 6.1), and these overrides:
+
+```json
+"overrides": {
+  "eslint-plugin-react": { "eslint": "$eslint" },
+  "eslint-plugin-jsx-a11y": { "eslint": "$eslint" },
+  "eslint-plugin-import": { "eslint": "$eslint" }
+}
+```
+
+- **Run `eslint --max-warnings 0 .` and `next build` as separate CI gates.** `next lint` and the `eslint` key in `next.config` are removed in 16, and `next build` no longer lints (codemod: `npx @next/codemod@canary next-lint-to-eslint-cli .`). The kit's proof lives in the cook repo at `kits/nextjs/` (`node kits/nextjs/check.mjs`).
+- **`eslint-config-next` 16.5 runs on ESLint 10, but its bundled `eslint-plugin-react`, `eslint-plugin-jsx-a11y` and `eslint-plugin-import` still declare ESLint 9 peers**, so install with the overrides above, not `--legacy-peer-deps`.
 
 ## Major — build, runtime and Docker
 

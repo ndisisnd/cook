@@ -1,0 +1,23 @@
+{
+  "name": "nextjs",
+  "version": "1.0.0",
+  "engines": { "node": ">=26" },
+  "files": ["eslint.config.mjs", "tsconfig.json"],
+  "devDependencies": {
+    "next": "^16.5.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/node": "^26.6.12",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.2"
+  },
+  "overrides": {
+    "eslint-plugin-react": { "eslint": "$eslint" },
+    "eslint-plugin-jsx-a11y": { "eslint": "$eslint" },
+    "eslint-plugin-import": { "eslint": "$eslint" }
+  },
+  "commands": { "lint": "eslint --max-warnings 0 .", "build": "next build" }
+}
