@@ -6,6 +6,22 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-16
 
+### [6] — Supabase rules are half the size, with three wrong facts fixed and two security gaps closed
+
+Agents working on Supabase now read about 5,900 tokens of rules instead of 10,700. Each rule appears once, Critical rules come first, and agents are told to run Supabase's own security checker before anything else. Three wrong facts are fixed, two missing security rules are added, and nothing was removed without approval.
+
+Spec: v1.6.0-plan Phase 2.1 (workspace/update/v1.6.0-plan.md)
+
+- `standards/supabase/SKILL.md`: Changed — rewritten in the v1.6.0 format: "Tools first" (`supabase db advisors`, `db lint`), then Critical (grants and RLS, keys and admin access, database functions) and Major (policies, clients and Edge Functions, workflow); anti-pattern list and per-rule "Signal" lines removed
+  - Fixed — `WITH CHECK` reason (an UPDATE with no `WITH CHECK` reuses `USING`; the real bug is `with check (true)`); Realtime `DELETE` events are not filtered by RLS
+  - Added — views need `security_invoker = true`; `SECURITY DEFINER` functions need `revoke execute … from public, anon, authenticated`
+- `standards/supabase/refs/rls.md`: Changed — one canonical table migration, views, the recursion-safe role helper (moved from `database-functions.md`), grant details, restrictive policies
+- `standards/supabase/refs/edge-functions.md`, `keys-and-clients.md`, `migrations.md`: Changed — keep only what the main file lacks (auth-mode table, `SUPABASE_SECRET_KEYS` shape, key table, two-client example, CLI v3 commands, storage example); removed the v2-only `--linked --yes` advice
+- `standards/supabase/refs/tooling.md`: Added — the check commands, what each advisor lint covers, and a pgTAP test for policies missing `to`
+- `standards/supabase/refs/checklist.md`, `refs/database-functions.md`: Removed — duplicates of the main file (the checklist had no route)
+- `standards/supabase/_INDEX.md`, `vocab/tag-vocabulary.json`: Changed — routes for the new tooling ref and view/definer keywords
+- `install.sh`: Changed — regenerated file list
+
 ### [5] — Every rule file now says when it was last checked
 
 The Dart, Flutter and GraphQL rule files now carry the same review dates as the rest of cook, so the freshness check passes again and clearly shows these three libraries as out of date. This is the groundwork step of the v1.6.0 compression release; no rule changed.

@@ -147,12 +147,11 @@ FILES=(
   standards/react/refs/tooling.md
   standards/supabase/SKILL.md
   standards/supabase/_INDEX.md
-  standards/supabase/refs/checklist.md
-  standards/supabase/refs/database-functions.md
   standards/supabase/refs/edge-functions.md
   standards/supabase/refs/keys-and-clients.md
   standards/supabase/refs/migrations.md
   standards/supabase/refs/rls.md
+  standards/supabase/refs/tooling.md
   standards/swift/SKILL.md
   standards/swift/_INDEX.md
   standards/swift/refs/concurrency.md

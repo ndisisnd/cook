@@ -21,7 +21,7 @@
     },
     "supabase": {
       "routes_to": ["domain:supabase"],
-      "aliases": ["supabase", "supabase-js", "row level security", "rls policy", "auth.uid", "auth.jwt", "sb_publishable", "sb_secret", "SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_SECRET_KEYS", "service_role", "service role key", "anon key", "postgrest", "gotrue", "supabase cli", "supabase db push", "declarative schema", "security definer", "security invoker", "search_path", "app_metadata", "user_metadata", "verify_jwt", "withSupabase", "@supabase/server", "getClaims", "pgvector"]
+      "aliases": ["supabase", "supabase-js", "row level security", "rls policy", "auth.uid", "auth.jwt", "sb_publishable", "sb_secret", "SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_SECRET_KEYS", "service_role", "service role key", "anon key", "postgrest", "gotrue", "supabase cli", "supabase db push", "declarative schema", "security definer", "security invoker", "security_invoker", "supabase db advisors", "supabase db lint", "supabase test db", "pgtap", "search_path", "app_metadata", "user_metadata", "verify_jwt", "withSupabase", "@supabase/server", "getClaims", "pgvector"]
     },
     "graphql": {
       "routes_to": ["domain:graphql"],
