@@ -1,3 +1,7 @@
+---
+last_reviewed: 2026-05-20
+---
+
 # Dart Testing
 
 > For Flutter-specific testing (widget tests, golden tests, integration tests, robot pattern), see the `flutter-testing` skill.

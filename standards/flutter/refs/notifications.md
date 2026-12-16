@@ -1,3 +1,7 @@
+---
+last_reviewed: 2026-05-21
+---
+
 # Flutter Notifications (FCM + flutter_local_notifications)
 
 **Priority: P1 (OPERATIONAL)**

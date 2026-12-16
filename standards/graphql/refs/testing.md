@@ -1,3 +1,7 @@
+---
+last_reviewed: 2026-05-20
+---
+
 # GraphQL Testing
 
 > Source: [Testing – Apollo Server docs](https://www.apollographql.com/docs/apollo-server/testing/testing/) · [Jest](https://jestjs.io/) · [graphql-js executeOperation](https://graphql.org/graphql-js/execution/)

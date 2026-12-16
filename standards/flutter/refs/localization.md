@@ -1,3 +1,7 @@
+---
+last_reviewed: 2026-05-21
+---
+
 # Flutter Localization (easy_localization)
 
 **Priority: P1 (STANDARD)**

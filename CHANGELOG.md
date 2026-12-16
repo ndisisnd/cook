@@ -4,6 +4,18 @@ All notable changes to this project are documented here, newest first.
 
 ---
 
+## 2026-12-16
+
+### [5] — Every rule file now says when it was last checked
+
+The Dart, Flutter and GraphQL rule files now carry the same review dates as the rest of cook, so the freshness check passes again and clearly shows these three libraries as out of date. This is the groundwork step of the v1.6.0 compression release; no rule changed.
+
+Spec: v1.6.0-plan Phase 0 (workspace/update/v1.6.0-plan.md)
+
+- `standards/dart/SKILL.md`, `standards/flutter/SKILL.md`, `standards/graphql/SKILL.md`: Added — `metadata.targets` (marked stale, with the v1.6.0 phase that rewrites it) and `metadata.last_reviewed` (date of the file's last git change, not a new review)
+- `standards/dart/refs/*.md` (2), `standards/flutter/refs/*.md` (13), `standards/graphql/refs/*.md` (6): Added — frontmatter with `last_reviewed` set to each file's last git change date
+- Follow-up: `scripts/check_freshness.py` now passes and warns on 24 stale files; the v1.6.0 Phase 2 rewrites bump these dates
+
 ## 2026-12-15
 
 ### [4] — Web rules stop teaching outdated Next.js, CSS, TypeScript and Node.js defaults

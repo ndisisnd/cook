@@ -1,3 +1,7 @@
+---
+last_reviewed: 2026-07-07
+---
+
 # GraphQL Operations & Conventions
 
 > Source: [Apollo Naming Conventions](https://www.apollographql.com/docs/graphos/schema-design/guides/naming-conventions) · [GraphQL Best Practices](https://graphql.org/learn/best-practices/)

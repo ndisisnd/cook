@@ -2,6 +2,8 @@
 name: flutter
 description: Universal Flutter coding standards. Use when writing or reviewing any Flutter/Dart UI code — widgets, state management, navigation, architecture, performance, or testing.
 metadata:
+  targets: "Flutter 3.x (pre-2026 content) — stale, rewrite in v1.6.0 Phase 2.6"
+  last_reviewed: 2026-05-21
   triggers:
     files:
       - '**/*.dart'

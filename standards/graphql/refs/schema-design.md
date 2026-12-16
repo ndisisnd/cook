@@ -1,3 +1,7 @@
+---
+last_reviewed: 2026-07-07
+---
+
 # GraphQL Schema Design
 
 > Source: [Pagination – graphql.org](https://graphql.org/learn/pagination/) · [Relay Cursor Connections Specification](https://relay.dev/graphql/connections.htm) · [Relay-Style Connections – Apollo](https://www.apollographql.com/docs/graphos/schema-design/guides/relay-style-connections) · [Error Handling – Apollo Server](https://www.apollographql.com/docs/apollo-server/data/errors) · [Schema Deprecations – Apollo](https://www.apollographql.com/docs/graphos/schema-design/guides/deprecations)

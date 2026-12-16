@@ -1,3 +1,7 @@
+---
+last_reviewed: 2026-05-24
+---
+
 # Flutter CI/CD Standards
 
 **Priority: P1 (HIGH)**

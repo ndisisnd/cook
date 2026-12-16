@@ -1,3 +1,7 @@
+---
+last_reviewed: 2026-05-19
+---
+
 # GraphQL Security
 
 > Source: [Security – graphql.org](https://graphql.org/learn/security/) · [OWASP GraphQL Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html) · [Security & GraphQL – howtographql.com](https://www.howtographql.com/advanced/4-security/) · [Authorization – graphql.org](https://graphql.org/learn/authorization/)

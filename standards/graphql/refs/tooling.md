@@ -1,3 +1,7 @@
+---
+last_reviewed: 2026-05-20
+---
+
 # GraphQL Tooling
 
 > Source: [graphql-code-generator](https://the-guild.dev/graphql/codegen) · [graphql-eslint](https://the-guild.dev/graphql/eslint) · [graphql-inspector](https://the-guild.dev/graphql/inspector) · [Apollo Rover CLI](https://www.apollographql.com/docs/rover/) · [Persisted Queries – Apollo](https://www.apollographql.com/docs/apollo-server/performance/apq/)

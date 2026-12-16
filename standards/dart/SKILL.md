@@ -2,6 +2,8 @@
 name: dart
 description: Dart 3.x language standards and code quality conventions. Use when writing or reviewing any Dart code — null safety, patterns, sealed classes, records, class modifiers, naming, immutability, collections, async, and import organisation.
 metadata:
+  targets: "Dart 3.x (content stops at Dart 3.7; current 3.14) — stale, rewrite in v1.6.0 Phase 2.6"
+  last_reviewed: 2026-05-20
   triggers:
     files:
       - '**/*.dart'

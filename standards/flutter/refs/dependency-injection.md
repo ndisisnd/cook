@@ -1,3 +1,7 @@
+---
+last_reviewed: 2026-05-21
+---
+
 # Flutter Dependency Injection (get_it + injectable)
 
 **Priority: P1 (HIGH)**

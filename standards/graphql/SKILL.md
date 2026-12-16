@@ -2,6 +2,8 @@
 name: graphql
 description: GraphQL schema design standards and resolver conventions. Use when writing or reviewing any GraphQL schema, resolver, or operation — naming, nullability, types, input objects, mutations, queries, and operation structure.
 metadata:
+  targets: "GraphQL (2025 content; graphql-eslint 4 era) — stale, rewrite in v1.6.0 Phase 2.4"
+  last_reviewed: 2026-07-07
   triggers:
     files:
       - '**/*.graphql'

@@ -1,3 +1,7 @@
+---
+last_reviewed: 2026-05-21
+---
+
 # Flutter Design System
 
 **Priority: P0 (CRITICAL)**

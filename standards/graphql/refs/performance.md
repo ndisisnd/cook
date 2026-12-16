@@ -1,3 +1,7 @@
+---
+last_reviewed: 2026-05-19
+---
+
 # GraphQL Performance
 
 > Source: [N+1 with DataLoader – graphql-js.org](https://www.graphql-js.org/docs/n1-dataloader/) · [Handling N+1 – Apollo](https://www.apollographql.com/docs/graphos/schema-design/guides/handling-n-plus-one) · [Caching – graphql.org](https://graphql.org/learn/caching/) · [Performance – graphql.org](https://graphql.org/learn/performance/)
