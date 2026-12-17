@@ -1,0 +1,22 @@
+// cook web stack 0.3.0, layer base. cook owns this file: it is copied to .cook/web/ and the
+// project's tsconfig extends it. Anything the project's own tsconfig sets wins over it.
+// Only checking flags live here. Module, emit and `types` settings stay the project's, so
+// layering never changes how the project builds.
+{
+  "compilerOptions": {
+    "strict": true,
+    "jsx": "react-jsx",
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "isolatedModules": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true
+  }
+}

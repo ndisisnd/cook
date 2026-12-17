@@ -1,0 +1,9 @@
+id: unsafe-deserialisation
+valid:
+  - 'data = json.loads(raw)'
+  - 'cfg = yaml.safe_load(stream)'
+  - 'cfg = yaml.load(stream, Loader=yaml.SafeLoader)'
+invalid:
+  - 'obj = pickle.loads(data)'
+  - 'cfg = yaml.load(stream, Loader=yaml.Loader)'
+  - 'db = shelve.open("cache")'

@@ -1,0 +1,7 @@
+id: fastapi-debug-true
+valid:
+  - 'app = FastAPI(max_body_size=1_048_576, debug=settings.debug)'
+  - 'logger = Logger(debug=True)'
+invalid:
+  - 'app = FastAPI(max_body_size=1_048_576, debug=True)'
+  - 'app = fastapi.FastAPI(debug=True)'

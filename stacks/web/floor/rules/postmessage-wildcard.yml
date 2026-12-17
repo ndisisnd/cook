@@ -1,0 +1,22 @@
+# cook web security floor.
+id: postmessage-wildcard
+language: tsx
+severity: error
+# Build output and dependencies: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "**/coverage/**", "**/.venv/**", "**/venv/**", "**/__pycache__/**"]
+message: "Pass the exact target origin to postMessage, never '*': any page that holds the window reference can read the message."
+rule:
+  kind: call_expression
+  all:
+    - has: { field: function, regex: '(^|\.)postMessage$' }
+    - has:
+        field: arguments
+        any:
+          - has: { kind: string, nthChild: 2, regex: '^.\*.$' }
+          - has:
+              kind: object
+              has:
+                kind: pair
+                all:
+                  - has: { field: key, regex: '^targetOrigin$' }
+                  - has: { field: value, kind: string, regex: '^.\*.$' }

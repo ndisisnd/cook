@@ -1,0 +1,14 @@
+# cook web security floor.
+id: javascript-url
+language: tsx
+severity: error
+# Build output and dependencies: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "**/coverage/**", "**/.venv/**", "**/venv/**", "**/__pycache__/**"]
+message: 'A javascript: URL runs code from markup (XSS). Use a <button> with an onClick handler.'
+rule:
+  kind: jsx_attribute
+  all:
+    - has: { kind: property_identifier, regex: '^(href|src|action|formAction)$' }
+    - has:
+        any: [{ kind: string }, { kind: jsx_expression }]
+        regex: '(?i)^[{\s"\x60'']*javascript:'

@@ -1,0 +1,18 @@
+# cook python security floor.
+id: subprocess-shell-true
+language: python
+severity: error
+# Build output and dependencies: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "**/coverage/**", "**/.venv/**", "**/venv/**", "**/__pycache__/**"]
+message: 'shell=True hands the string to /bin/sh, so any user input in it is command injection. Pass a list of arguments: subprocess.run(["cmd", arg], check=True, timeout=...).'
+rule:
+  kind: call
+  all:
+    - has: { field: function, regex: '^(subprocess\.)?(run|call|check_call|check_output|Popen)$' }
+    - has:
+        field: arguments
+        has:
+          kind: keyword_argument
+          all:
+            - has: { field: name, regex: ^shell$ }
+            - has: { field: value, kind: "true" }

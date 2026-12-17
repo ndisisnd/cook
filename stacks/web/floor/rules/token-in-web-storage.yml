@@ -1,0 +1,24 @@
+# cook web security floor.
+id: token-in-web-storage
+language: tsx
+severity: error
+# Build output and dependencies: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "**/coverage/**", "**/.venv/**", "**/venv/**", "**/__pycache__/**"]
+message: 'Session tokens go in HttpOnly cookies set by the server, never in localStorage or sessionStorage: any injected script can read them.'
+rule:
+  any:
+    - kind: call_expression
+      all:
+        - has: { field: function, regex: '(^|\.)(localStorage|sessionStorage)\.setItem$' }
+        - has:
+            field: arguments
+            has: { nthChild: 1, any: [{ kind: string }, { kind: template_string }], regex: '(?i)token|jwt|session|auth' }
+    - kind: assignment_expression
+      has:
+        field: left
+        any:
+          - { kind: member_expression, regex: '(^|\.)(localStorage|sessionStorage)\.\w*(?i:token|jwt|session|auth)' }
+          - kind: subscript_expression
+            all:
+              - has: { field: object, regex: '(^|\.)(localStorage|sessionStorage)$' }
+              - has: { field: index, regex: '(?i)token|jwt|session|auth' }

@@ -5,7 +5,8 @@ The array was hand-maintained (114 entries) and drifted from disk. This script
 derives it from `git ls-files --cached --others --exclude-standard` — tracked
 plus untracked-but-not-ignored files — filtered to the runtime surface:
 
-  SKILL.md, agents/, refs/, vocab/, scripts/, standards/
+  SKILL.md, agents/, refs/, vocab/, scripts/, standards/, and the runtime
+  parts of stacks/ (see stack_files below)
 
 Gitignored content (local shelves, dev dirs) is excluded automatically,
 matching the shipping policy. Run after adding/removing any runtime file:
@@ -14,6 +15,7 @@ matching the shipping policy. Run after adding/removing any runtime file:
 """
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
@@ -22,6 +24,29 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 INSTALL = ROOT / "install.sh"
 PREFIXES = ("agents/", "refs/", "vocab/", "scripts/", "standards/")
+STACK_SHARED = {"stacks/SPEC.md", "stacks/stack.schema.json"}
+
+
+def stack_files(listed: list[str]) -> set[str]:
+    """What `cook_stack.py` (and check_stacks.py) read at runtime, per stack:
+    stack.json, SKILL.md, refs/, every files[].from, layer/, the floor config and
+    floor rules dir. Not shipped: fixtures/, test.mjs, .work/, floor/rule-tests/
+    (proof material for maintainers), and MIGRATION.md (maintainer history of
+    where old shelf rules went; no script or agent reads it at runtime)."""
+    keep = {f for f in listed if f in STACK_SHARED}
+    for manifest in sorted((ROOT / "stacks").glob("*/stack.json")):
+        base = f"stacks/{manifest.parent.name}/"
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        exact = {base + "stack.json", base + "SKILL.md"}
+        exact |= {base + f["from"] for f in data.get("files", []) if f.get("from")}
+        floor = data.get("floor") or {}
+        if floor.get("config"):
+            exact.add(base + floor["config"])
+        dirs = [base + "refs/", base + "layer/"]
+        if floor.get("rules"):
+            dirs.append(base + floor["rules"].rstrip("/") + "/")
+        keep |= {f for f in listed if f in exact or f.startswith(tuple(dirs))}
+    return keep
 
 
 def runtime_files() -> list[str]:
@@ -29,8 +54,9 @@ def runtime_files() -> list[str]:
         ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
         cwd=ROOT, capture_output=True, text=True, check=True,
     ).stdout.splitlines()
-    keep = [f for f in out if f == "SKILL.md" or f.startswith(PREFIXES)]
-    return sorted(set(keep), key=lambda f: (f != "SKILL.md", f))
+    keep = {f for f in out if f == "SKILL.md" or f.startswith(PREFIXES)}
+    keep |= stack_files(out)
+    return sorted(keep, key=lambda f: (f != "SKILL.md", f))
 
 
 def main() -> int:

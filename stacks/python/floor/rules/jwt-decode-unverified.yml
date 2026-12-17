@@ -1,0 +1,24 @@
+# cook python security floor. Same rule as the stack's ast-grep/rules/jwt-decode-unverified.yml; keep the two in step.
+id: jwt-decode-unverified
+language: python
+severity: error
+# Build output and dependencies: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "**/coverage/**", "**/.venv/**", "**/venv/**", "**/__pycache__/**"]
+message: 'Verify every JWT: jwt.decode(token, key, algorithms=["RS256"], audience=..., issuer=..., options={"require": ["exp"]}). Never turn off signature checks.'
+rule:
+  kind: call
+  has: { field: function, regex: '^jwt\.decode$' }
+  any:
+    - not:
+        has:
+          field: arguments
+          has: { kind: keyword_argument, has: { field: name, regex: ^algorithms$ } }
+    - has:
+        field: arguments
+        stopBy: end
+        has:
+          kind: pair
+          stopBy: end
+          all:
+            - has: { field: key, regex: verify_ }
+            - has: { field: value, kind: "false" }

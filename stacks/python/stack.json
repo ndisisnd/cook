@@ -1,6 +1,6 @@
 {
   "name": "python",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "language": "python",
   "last_reviewed": "2026-12-17",
   "targets": {
@@ -36,6 +36,8 @@
     { "from": "refs/ai.md", "to": ".claude/skills/cook-python/refs/ai.md" }
   ],
   "testFiles": ["tests/**/test_*.py"],
+  "detect": { "files": ["pyproject.toml", "requirements*.txt", "*.py"], "weight": 10 },
+  "fileGlobs": ["**/*.py", "**/*.pyi"],
   "protectedFiles": [
     "pyproject.toml", "uv.lock", ".python-version", "conftest.py", "tests/conftest.py",
     "ruff.toml", ".ruff.toml", "ty.toml", "uv.toml",
@@ -43,11 +45,18 @@
     "sgconfig.yml", ".ast-grep/**"
   ],
   "gitignore": [".venv/", "__pycache__/", ".pytest_cache/", ".ruff_cache/", ".coverage", "htmlcov/", ".env", "pylock.toml"],
+  "layer": [
+    { "file": "pyproject.toml", "kind": "ruff-extend", "base": "ruff.toml" }
+  ],
+  "floor": { "config": "floor/sgconfig.yml", "rules": "floor/rules/" },
+  "installTools": ["ast-grep-cli>=0.51.2,<0.52"],
   "commands": {
     "install": "uv sync --locked",
     "typecheck": "uv run ty check",
-    "lint": "uv run ruff check . && uv run ruff format --check . && uv run ast-grep scan",
-    "lintFile": "uv run ruff check {file} && uv run ruff format --check {file} && uv run ast-grep scan {file}",
+    "lint": "r=0; uv run ruff check . || r=1; uv run ruff format --check . || r=1; uv run ast-grep scan || r=1; exit $r",
+    "lintFile": "r=0; uv run ruff check {file} || r=1; uv run ruff format --check {file} || r=1; uv run ast-grep scan {file} || r=1; exit $r",
+    "floor": "uv run ast-grep scan -c .cook/python/floor/sgconfig.yml",
+    "floorFile": "uv run ast-grep scan -c .cook/python/floor/sgconfig.yml {file}",
     "test": "uv run pytest",
     "coverage": "uv run pytest --cov",
     "testByTag": "uv run pytest {file} -m \"criterion(id='{tag}')\"",

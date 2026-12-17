@@ -1,0 +1,6 @@
+id: jwt-decode-unverified
+valid:
+  - 'jwt.decode(token, key, algorithms=["RS256"], audience="api", issuer="idp")'
+invalid:
+  - 'jwt.decode(token, key)'
+  - 'jwt.decode(token, key, algorithms=["HS256"], options={"verify_signature": False})'

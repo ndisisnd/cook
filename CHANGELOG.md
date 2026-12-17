@@ -6,6 +6,44 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-17
 
+### [25] — cook v1.7.0: set up a project with one command
+
+This release packages the v1.7.0 work: `/cook --setup` (or "set up this project with cook") shows a plan, and on a yes adds the stack's tools, a security floor and Claude Code checks that run while the agent works. Existing projects keep their settings, and setup can be undone exactly. Web stack 0.3.0 and Python stack 0.2.0 ship with it.
+
+Spec: v1.7.0-plan (workspace/update/v1.7.0-plan.md)
+
+- `RELEASES.md`: Changed — v1.7.0 notes dated 2026-12-17 (no longer draft); stack versions and linter protection listed
+- `README.md`: Changed — release banner for v1.7.0
+
+### [24] — Web stack 0.3.0 and Python stack 0.2.0
+
+Both stacks changed in v1.7.0 (security floor, layering, new manifest fields, Python fixes), so they get new version numbers. That lets cook's `status` and `update` tell an older setup from the current one.
+
+Spec: v1.7.0-plan (workspace/update/v1.7.0-plan.md)
+
+- `stacks/web/stack.json`, config and layer headers: Changed — version 0.2.0 → 0.3.0
+- `stacks/python/stack.json`, config, rule and layer headers: Changed — version 0.1.0 → 0.2.0
+- `stacks/SPEC.md`: Changed — `language` note reads "web 0.2.0 and earlier"
+
+### [23] — cook v1.7.0 (draft): "set up this project with cook" in one command, with automatic checks
+
+An agent can now set up a web or Python project with a single cook command, or with `/cook --setup`. It shows a preview first and changes nothing until the user says yes. Setup adds the stack's tools and turns on Claude Code checks: lint after every edit, protected config files the agent can't loosen, and a warn-only summary at the end of each turn. Existing projects keep their own settings: cook layers its settings underneath, adds a small security floor the project can't switch off, and never installs a second linter. Undo puts every file back exactly. All of this was proven end to end in real Claude Code sessions on four sample projects.
+
+Spec: v1.7.0-plan Phases 0–5, decisions D1–D7 and P1–P4 (workspace/update/v1.7.0-plan.md)
+
+- `scripts/cook_stack.py`: Added — `setup` / `status` / `update` / `remove`, dry run by default, `--apply` to write; detection, package manager from lockfile, uv version preflight, backups, `.cook/stack.lock.json`, Heph projects left alone
+- `scripts/cook_hook.py`: Added — Claude Code hook runner: pre-edit protection, post-edit `lintFile` + floor, warn-only Stop summary to the user; repeated findings filtered
+- `scripts/cook_layer.py`: Added — layering onto existing tsconfig / ESLint / ruff configs with byte-exact revert; other-linter detection; project linter configs protected
+- `scripts/check_stacks.py`, `stacks/SPEC.md`, `stacks/stack.schema.json`: Added — stack manifest spec, JSON Schema and stdlib validator (reserves `parts[]` for v1.8.0)
+- `stacks/web/floor/`, `stacks/python/floor/`: Added — ast-grep security floor, 7 rules each, with rule tests
+- `stacks/web/layer/`, `stacks/python/layer/`: Added — base configs a project extends
+- `stacks/web/stack.json`, `stacks/python/stack.json`: Changed — `detect`, `fileGlobs`, `protectedFiles`, `gitignore`, `layer`, `floor`, `installTools`, floor commands
+  - Fixed — Python lint runs every tool instead of stopping at the first failure; web `lintFile` ignores files ESLint skips
+- `stacks/python/pyproject.toml`: Changed — packaging off by default (setup turns it on for a `src/<pkg>/` layout); tests import from `src/` and the root
+- `scripts/gen_install_files.py`, `install.sh`: Changed — ship the runtime parts of `stacks/`
+- `SKILL.md`, `refs/protocol-cook.md`, `FLAG-LIST.md`: Changed — Setup step and `/cook --setup`
+- `README.md`, `ARCHITECTURE.md`, `RELEASES.md`: Changed — "Set up a project", new scripts and layout, v1.7.0 draft notes
+
 ### [22] — Tidy-up: no false "auto-generated" labels, and the old Codex folder stays hidden
 
 Four rule index files claimed a script generated them, which could stop someone from fixing them by hand. No such script exists, so the label is gone. A leftover Codex settings folder reappeared after Codex support was removed; git now ignores it again.

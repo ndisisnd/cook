@@ -1,6 +1,7 @@
 {
   "name": "web",
-  "version": "0.2.0",
+  "version": "0.3.0",
+  "language": "typescript",
   "last_reviewed": "2026-12-17",
   "targets": {
     "typescript": "7.0.x",
@@ -57,10 +58,67 @@
     "src/**/*.test.ts",
     "src/**/*.test.tsx"
   ],
+  "detect": {
+    "files": [
+      "package.json"
+    ],
+    "packageDeps": [
+      "react",
+      "react-dom",
+      "vite"
+    ],
+    "weight": 10
+  },
+  "fileGlobs": [
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.cts",
+    "**/*.js",
+    "**/*.jsx",
+    "**/*.mjs",
+    "**/*.cjs"
+  ],
+  "protectedFiles": [
+    "eslint.config.*",
+    "tsconfig*.json",
+    "vitest.config.*"
+  ],
+  "gitignore": [
+    "node_modules/",
+    "dist/",
+    "coverage/",
+    "*.tsbuildinfo",
+    ".eslintcache",
+    ".vitest/",
+    ".env.local",
+    ".env.*.local"
+  ],
+  "layer": [
+    {
+      "file": "tsconfig.json",
+      "kind": "tsconfig-extends",
+      "base": "tsconfig.base.json"
+    },
+    {
+      "file": "eslint.config.*",
+      "kind": "eslint-flat-spread",
+      "base": "eslint.base.mjs"
+    }
+  ],
+  "floor": {
+    "config": "floor/sgconfig.yml",
+    "rules": "floor/rules/"
+  },
+  "installTools": [
+    "@ast-grep/cli@~0.51.4"
+  ],
   "commands": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint --max-warnings 0 .",
-    "lintFile": "eslint --max-warnings 0 {file}",
+    "lintFile": "eslint --max-warnings 0 --no-warn-ignored {file}",
+    "floor": "ast-grep scan -c .cook/web/floor/sgconfig.yml",
+    "floorFile": "ast-grep scan -c .cook/web/floor/sgconfig.yml {file}",
     "test": "vitest run",
     "coverage": "vitest run --coverage"
   }

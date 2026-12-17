@@ -1,0 +1,7 @@
+id: no-eval
+valid:
+  - "const value = JSON.parse(text);"
+  - "evaluate(expression);"
+invalid:
+  - "eval(expression);"
+  - "window.eval(code);"

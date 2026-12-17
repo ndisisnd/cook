@@ -1,0 +1,8 @@
+# cook web stack security floor. cook owns this file: it is copied to .cook/web/floor/ and
+# refreshed by `cook_stack.py update`. Project lint config cannot switch these rules off.
+# One parser for every JS/TS file, so each rule is written once (TSX is a superset of TS and JS,
+# except for old-style `<T>value` casts, which erasableSyntaxOnly projects do not use).
+ruleDirs:
+  - rules
+languageGlobs:
+  tsx: ["*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs"]

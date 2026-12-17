@@ -1,0 +1,17 @@
+# cook python security floor. Same rule as the stack's ast-grep/rules/fastapi-debug-true.yml; keep the two in step.
+id: fastapi-debug-true
+language: python
+severity: error
+# Build output and dependencies: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "**/coverage/**", "**/.venv/**", "**/venv/**", "**/__pycache__/**"]
+message: 'debug=True returns tracebacks to clients. Read debug from settings (default False).'
+rule:
+  kind: keyword_argument
+  all:
+    - has: { field: name, regex: ^debug$ }
+    - has: { field: value, kind: "true" }
+  inside:
+    kind: argument_list
+    inside:
+      kind: call
+      has: { field: function, regex: '^(fastapi\.)?FastAPI$' }

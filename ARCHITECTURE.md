@@ -7,7 +7,7 @@ Cook is a keyword-driven standards orchestrator with a cache-first control flow.
 ```
 SKILL.md (cook)               thin entry point: the one command + the needs_llm branch
 ├── refs/
-│   ├── protocol-cook.md      run command, telemetry flags, needs_llm rule (read when /cook has args)
+│   ├── protocol-cook.md      run command, management flags (telemetry, --setup), needs_llm rule (read when /cook has args)
 │   ├── protocol-explicit.md  flag/prose grammar (for parsing by hand; the script does it)
 │   ├── protocol-manual.md    step-by-step flow + explicit path-list rules (humans, debugging)
 │   └── telemetry.md          opt-in fire log contract
@@ -19,7 +19,22 @@ SKILL.md (cook)               thin entry point: the one command + the needs_llm 
 │   ├── cook_route.py            skill-list rules (auto routes, explicit flags) + --explain reasons
 │   ├── cook_cache.py            resolver: fingerprint, lookup, classify, write, heal
 │   ├── cook_compile.py          compiler: dedup, bucket, concatenate
-│   └── check_index_routes.py    CI validator: _INDEX.md route integrity
+│   ├── check_index_routes.py    CI validator: _INDEX.md route integrity
+│   ├── cook_stack.py            project setup: setup / status / update / remove a stack
+│   ├── cook_layer.py            layering onto a project's existing configs (used by cook_stack)
+│   ├── cook_hook.py             Claude Code hook runner (pre-edit, post-edit, stop)
+│   └── check_stacks.py          validator: stack.json files against stacks/stack.schema.json
+├── stacks/
+│   ├── SPEC.md                  stack.json fields, command meanings, exit codes
+│   ├── stack.schema.json        JSON Schema for stack.json (and v1.8.0 parts[])
+│   ├── web/                     TypeScript + React + Vite + Vitest + ESLint
+│   └── python/                  uv + Ruff + ty + pytest + ast-grep
+│       ├── stack.json           manifest: files, packages, commands, protectedFiles, layer, floor
+│       ├── SKILL.md, refs/      rules a tool cannot check (copied into the project)
+│       ├── <config files>       copied into an empty project (files[])
+│       ├── layer/               cook base configs for projects with their own (copied to .cook/<stack>/)
+│       ├── floor/               ast-grep security floor: sgconfig.yml + rules/ (copied to .cook/<stack>/floor/)
+│       └── fixtures/, test.mjs, floor/rule-tests/, MIGRATION.md   proof and history (repo only, not installed)
 └── standards/
     ├── global/          universal P0 rules + concern refs (security, auth, crypto, AI features, ...)
     ├── flutter/         Flutter/Dart UI
@@ -49,7 +64,7 @@ of truth. There is one copy on disk, so nothing can drift.
 
 The model runs one command, `scripts/cook_run.py`, and reads one JSON envelope. The script does the resolve, classify, route, compile, cache-write and telemetry work in a single process, importing `cook_cache`, `cook_compile`, `cook_route` and `cook_telemetry` as modules. Every old subcommand still works on its own for humans and debugging; the step-by-step text is in `refs/protocol-manual.md`.
 
-The only model-side branching is Step 0 (the telemetry management flags `--init`, `--enable-telemetry`, `--disable-telemetry`, `--status`, intercepted before routing; see [Telemetry](#telemetry)) and the `needs_llm` branch below.
+The only model-side branching is Step 0 (the management flags `--init`, `--enable-telemetry`, `--disable-telemetry`, `--status` and `--setup`, intercepted before routing; see [Telemetry](#telemetry)) and the `needs_llm` branch below.
 
 | Path | Condition | LLM? | Cache write? |
 |---|---|---|---|
@@ -174,6 +189,10 @@ defeats the cache's core guarantee that a hit never wakes the model).
 | `scripts/cook_compile.py` | Deterministic compiler: dedup, layer bucketing, frontmatter stripping, concatenation, degraded tracking. No LLM involvement. |
 | `scripts/check_index_routes.py` | CI / pre-commit validator. Fails the build if any `_INDEX.md` route target points at a missing file — upstream prevention for broken routing. |
 | `scripts/cook_telemetry.py` | Optional usage log (`enable` / `disable` / `status` / `record`). Off by default; stores `telemetry/telemetry.json` under the cook root. `record` is a silent no-op when disabled and never fails a fire. |
+| `scripts/cook_stack.py` | Project setup (v1.7.0). `setup` detects the stack, prints a dry-run plan, and with `--apply` copies or layers configs, installs the security floor, appends `.gitignore` lines, merges cook's hooks into `.claude/settings.json`, installs packages, backs up changed files and writes `.cook/stack.lock.json`. `status`, `update` and `remove` read that lock. Exit 2 means a decision is needed (stack, package manager). Does nothing when Heph already set the project up. |
+| `scripts/cook_layer.py` | Layering for projects that already have configs (plan D2). Plans one-line, reversible extends (tsconfig `extends`, ESLint flat-config spread, Ruff `extend`), skips the linter when another one is in place, and reports where the project is looser than cook and what cannot be layered. `plan` is pure; `apply` and `revert` are called by `cook_stack.py`. |
+| `scripts/cook_hook.py` | Claude Code hook runner. Finds the project through `.cook/stack.lock.json`. `pre-edit` denies edits to `.cook/**` and protected configs; `post-edit` lints the edited file and runs the security floor on it; `stop` runs typecheck, lint and floor and only warns (never blocks). Output capped at 10 diagnostics. `hook_entries()` is the single source of the hook command text. |
+| `scripts/check_stacks.py` | Validates every `stacks/*/stack.json` (or given manifests) against `stacks/stack.schema.json`, plus on-disk checks the schema cannot express (referenced files exist, floor commands point at the floor config). |
 
 ---
 
@@ -196,6 +215,8 @@ protocol contract; `scripts/cook_telemetry.py` does the mechanical work.
   `--disable-telemetry`, `--status` are intercepted before routing. Alone they
   run and terminate; combined with load args they run first, then the remaining
   args load normally. `--init` creates + enables the local store (idempotent).
+  `--setup` runs `cook_stack.py setup` (dry run, `--stack`/`--pm` passed through)
+  and applies only on the user's yes.
 - **Record step** (end of every run; `cook_run.py` does it itself) — best-effort `record` appends one entry per
   successful fire: `ts`, `intent` (a `vocab/intent-vocabulary.json` label),
   `prompt` (the raw task summary), `mode`, and `standards` (folder → the

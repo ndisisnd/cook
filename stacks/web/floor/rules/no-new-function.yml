@@ -1,0 +1,13 @@
+# cook web security floor.
+id: no-new-function
+language: tsx
+severity: error
+# Build output and dependencies: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "**/coverage/**", "**/.venv/**", "**/venv/**", "**/__pycache__/**"]
+message: 'new Function(...) is eval: it runs any string as code. Write the function in source instead.'
+rule:
+  any:
+    - kind: new_expression
+      has: { field: constructor, regex: '^((window|globalThis|self)\.)?Function$' }
+    - kind: call_expression
+      has: { field: function, regex: '^((window|globalThis|self)\.)?Function$' }

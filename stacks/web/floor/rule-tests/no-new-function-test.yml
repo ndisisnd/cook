@@ -1,0 +1,7 @@
+id: no-new-function
+valid:
+  - "const f = function () { return 1; };"
+  - "const g = new FunctionRegistry();"
+invalid:
+  - "const f = new Function(body);"
+  - "const g = Function('a', 'return a');"

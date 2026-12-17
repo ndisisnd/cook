@@ -1,0 +1,10 @@
+# cook web security floor.
+id: no-eval
+language: tsx
+severity: error
+# Build output and dependencies: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "**/coverage/**", "**/.venv/**", "**/venv/**", "**/__pycache__/**"]
+message: 'eval runs any string as code. Parse the data instead (JSON.parse, a lookup table, a small parser).'
+rule:
+  kind: call_expression
+  has: { field: function, regex: '^((window|globalThis|self)\.)?eval$' }

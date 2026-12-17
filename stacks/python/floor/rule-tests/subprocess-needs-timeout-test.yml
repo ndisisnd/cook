@@ -1,0 +1,6 @@
+id: subprocess-needs-timeout
+valid:
+  - 'subprocess.run(["/bin/ls"], check=True, timeout=10)'
+invalid:
+  - 'subprocess.run(["/bin/ls"], check=True)'
+  - 'subprocess.check_output(["git", "status"])'

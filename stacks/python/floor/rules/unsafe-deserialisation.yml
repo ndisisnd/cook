@@ -1,0 +1,18 @@
+# cook python security floor.
+id: unsafe-deserialisation
+language: python
+severity: error
+# Build output and dependencies: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "**/coverage/**", "**/.venv/**", "**/venv/**", "**/__pycache__/**"]
+message: 'pickle, marshal, shelve and yaml.load (without SafeLoader) run code from the data they read. Use JSON, a Pydantic model, or yaml.safe_load.'
+rule:
+  kind: call
+  any:
+    - has: { field: function, regex: '^(pickle|cPickle|_pickle|dill|marshal)\.(loads?|Unpickler)$' }
+    - has: { field: function, regex: '^shelve\.open$' }
+    - all:
+        - has: { field: function, regex: '^yaml\.(load|load_all|unsafe_load|full_load)$' }
+        - not:
+            has:
+              field: arguments
+              has: { regex: 'SafeLoader|CSafeLoader' }

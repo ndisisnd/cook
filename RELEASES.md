@@ -2,6 +2,36 @@
 
 What's new for you, release by release.
 
+## v1.7.0 — 2026-12-17
+
+> Type `/cook --setup` (or ask your agent to "set up this project with cook"), and cook installs the project's type checker, linter and a small set of security rules, then wires them into Claude Code so they run while the agent works. It shows you the plan first and changes nothing until you say yes. One command undoes it all.
+
+### ✨ New
+
+- Project setup. cook detects whether a project is web (TypeScript, React, Vite) or Python, shows a dry-run plan, and on your yes adds the configs, installs the tools with the package manager you already use, and records everything it did.
+- Works with projects that already have configs. cook adds one line to your config that pulls its settings in underneath; your rules still win. It reports where your project is looser than cook, and it won't add a second linter if you already use another one.
+- A security floor in every setup: a handful of rules (no `eval`, no unsanitised HTML, no unverified tokens, and more) that your lint config cannot switch off.
+- Claude Code hooks. Each edited file is linted straight away and problems go back to the agent. At the end of each turn, the type checker and linter run as a warning only; the turn is never blocked. The agent cannot edit the tool configs or cook's files.
+- A `/cook --setup` flag. It runs the same dry-run plan, and takes `--stack` and `--pm` if you want to choose up front.
+- `status`, `update` and `remove`. `remove` restores the original files and removes only cook's hooks.
+- A written spec for stacks (`stacks/SPEC.md` and a schema), so Heph and other tools read the same contract.
+
+### 📈 Improved
+
+- The installer now ships the stacks, so any agent with cook installed can find and apply them.
+- Web stack 0.3.0 and Python stack 0.2.0. Python setup works for plain script folders as well as packaged apps, and runs every lint tool instead of stopping at the first failure.
+- Your own linter settings are protected too, whichever linter you use, so the agent can't quietly switch a check off.
+
+### Behaviour change
+
+- cook's skill now offers setup when you ask, or when a new project has no cook setup. It never sets up unasked.
+- If Heph already set a project up, cook leaves it alone.
+
+### Not in this release
+
+- Projects made of parts (for example a React front end with a Go back end) and stacks built from your own codebase: planned for v1.8.0.
+- A Go stack: planned for v1.9.0.
+
 ## v1.6.0 — 2026-12-17
 
 > cook is about half the size and just as sharp. Your agent reads about 40% less per task (6,100 tokens on average, from 10,200), and the blind test still catches all 36 planted bugs. Rules a tool can check now live in tools: lint and build checks enforce about 70 rules that used to be text. cook now targets Claude Code only.

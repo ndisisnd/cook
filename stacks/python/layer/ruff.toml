@@ -1,0 +1,32 @@
+# cook python stack 0.2.0, layer base. cook owns this file: it is copied to .cook/python/ and the
+# project's Ruff config extends it (`extend = ".cook/python/ruff.toml"` under [tool.ruff]).
+# Anything the project sets wins: its `ignore` adds to cook's, and a `select` replaces cook's rule list.
+# Same rules as the stack's pyproject.toml [tool.ruff.*] tables.
+
+[lint]
+# extend-select, never select: select drops Ruff's ~400 default rules.
+extend-select = [
+  "ANN", "ASYNC", "B", "BLE", "C4", "DTZ", "FAST", "FURB", "G", "I", "LOG", "N", "NPY",
+  "PD", "PERF", "PGH", "PIE", "PL", "PT", "PTH", "RET", "RUF", "S", "SIM", "T20", "TID251", "TRY", "UP",
+]
+ignore = [
+  "PLR2004",  # magic-value comparison: noisy
+  "TRY003",   # long exception messages: clear errors win
+  "PD010", "PD013", "PD015",  # pandas style opinions
+]
+
+[lint.flake8-tidy-imports.banned-api]
+"asyncio.gather".msg = "Use `async with asyncio.TaskGroup() as tg:` and tg.create_task(...). gather leaves sibling tasks running when one fails."
+"tiktoken".msg = "Wrong tokenizer for Claude. Use client.messages.count_tokens(...)."
+"respx".msg = "respx cannot see httpx2 (the Anthropic SDK's HTTP layer), so the test can reach the live API. Inject a fake client or replay vcrpy>=8.2 cassettes."
+"pytest_httpx".msg = "pytest-httpx cannot see httpx2 (the Anthropic SDK's HTTP layer), so the test can reach the live API. Inject a fake client or replay vcrpy>=8.2 cassettes."
+"jose".msg = "python-jose has an unfixed critical advisory. Use PyJWT: jwt.decode(token, key, algorithms=[...], audience=..., issuer=...)."
+"passlib".msg = "Hash with pwdlib: PasswordHash.recommended() (Argon2id)."
+"pickle".msg = "Unsafe on untrusted data. Use JSON or a Pydantic model."
+"__future__.annotations".msg = "Not needed on Python 3.14+ (PEP 649/749) and it breaks runtime annotation readers. Delete the import."
+"pytest_asyncio".msg = "Async tests run on AnyIO (anyio_mode = auto). Write plain `async def test_...`; remove pytest-asyncio."
+
+[lint.per-file-ignores]
+# Ruff resolves these globs from this file's folder (.cook/python/), so they climb two levels to the project root.
+"../../tests/**" = ["S101", "ANN", "PLR2004", "S105", "S106"]  # assert is the API; fake secrets are fine
+"../../scripts/**" = ["T201"]                                  # scripts print their real output
