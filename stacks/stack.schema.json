@@ -2,11 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/cook/stacks/stack.schema.json",
   "title": "cook stack manifest (stack.json)",
-  "description": "A stack manifest (stacks/<name>/stack.json) or, reserved for v1.8.0, a project manifest with parts[]. See stacks/SPEC.md.",
+  "description": "A stack manifest (stacks/<name>/stack.json), a custom stack manifest (.cook/stacks/<slug>/stack.json in one repo, source: custom) or a project manifest with parts[]. See stacks/SPEC.md.",
   "type": "object",
   "if": { "required": ["parts"] },
   "then": { "$ref": "#/$defs/projectManifest" },
-  "else": { "$ref": "#/$defs/stackManifest" },
+  "else": { "$ref": "#/$defs/notProject" },
   "$defs": {
     "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
     "relPath": {
@@ -16,6 +16,72 @@
     },
     "glob": { "type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$)).+$" },
     "globList": { "type": "array", "items": { "$ref": "#/$defs/glob" }, "uniqueItems": true },
+    "partRoot": { "type": "string", "minLength": 1, "pattern": "^(\\.|(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+)$" },
+    "slot": { "type": "string", "enum": ["typecheck", "lint", "lintFile", "test"] },
+    "notProject": {
+      "if": { "required": ["source"], "properties": { "source": { "const": "custom" } } },
+      "then": { "$ref": "#/$defs/customStack" },
+      "else": { "$ref": "#/$defs/stackManifest" }
+    },
+    "customStack": {
+      "description": "A stack cook built for one repo from its codebase (v1.8.0). Lives only in that repo, at .cook/stacks/<slug>/stack.json.",
+      "type": "object",
+      "required": ["name", "version", "source", "repoId", "partRoot", "language", "commands", "fileGlobs", "proof"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "pattern": "^custom-[a-z0-9][a-z0-9-]*$" },
+        "version": { "type": "string", "pattern": "^[0-9]+$" },
+        "source": { "const": "custom" },
+        "repoId": { "type": "string", "pattern": "^(git|path):[0-9a-f]{16}$" },
+        "repoIds": {
+          "type": "object",
+          "required": ["path"],
+          "additionalProperties": false,
+          "properties": {
+            "git": { "type": ["string", "null"], "pattern": "^git:[0-9a-f]{16}$" },
+            "path": { "type": "string", "pattern": "^path:[0-9a-f]{16}$" }
+          }
+        },
+        "partRoot": { "$ref": "#/$defs/partRoot" },
+        "language": { "type": "string", "pattern": "^[a-z][a-z0-9+#-]*$" },
+        "detectedFrom": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "commands": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "typecheck": { "type": "string", "minLength": 1 },
+            "lint": { "type": "string", "minLength": 1 },
+            "lintFile": { "type": "string", "pattern": "\\{file\\}" },
+            "test": { "type": "string", "minLength": 1 }
+          }
+        },
+        "fileGlobs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/glob" }, "uniqueItems": true },
+        "protectedFiles": { "$ref": "#/$defs/globList" },
+        "proof": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "typecheck": { "type": "string", "enum": ["passed", "findings"] },
+            "lint": { "type": "string", "enum": ["passed", "findings"] },
+            "lintFile": { "type": "string", "enum": ["passed", "findings"] },
+            "test": { "const": "not-run" }
+          }
+        },
+        "dropped": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["slot", "command", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "slot": { "$ref": "#/$defs/slot" },
+              "command": { "type": "string", "minLength": 1 },
+              "reason": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
     "stackManifest": {
       "type": "object",
       "required": ["name", "version", "files", "commands"],
@@ -120,7 +186,7 @@
             "required": ["root", "stack"],
             "additionalProperties": false,
             "properties": {
-              "root": { "type": "string", "minLength": 1, "pattern": "^(\\.|(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+)$" },
+              "root": { "$ref": "#/$defs/partRoot" },
               "stack": { "$ref": "#/$defs/name" },
               "source": { "type": "string", "enum": ["cook", "custom"] }
             }

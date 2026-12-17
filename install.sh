@@ -30,6 +30,7 @@ FILES=(
   scripts/check_stacks.py
   scripts/cook_cache.py
   scripts/cook_compile.py
+  scripts/cook_detect.py
   scripts/cook_hook.py
   scripts/cook_layer.py
   scripts/cook_route.py

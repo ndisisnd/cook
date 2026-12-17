@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""cook Claude Code hook runner (v1.7.0 Phase 2).
+"""cook Claude Code hook runner (v1.7.0 Phase 2; parts + custom stacks v1.8.0).
 
 Claude Code calls this script from the project hooks that `cook_stack.py setup`
 writes into `.claude/settings.json`. It reads the hook JSON on stdin, finds the
@@ -11,7 +11,8 @@ exit 0 with no output or one short note.
 Usage
 -----
   cook_hook.py pre-edit    PreToolUse on Edit|Write|MultiEdit|NotebookEdit.
-                           Denies edits to `.cook/**` and the part's
+                           Denies edits to `.cook/**` (at the repo root and
+                           at every part root) and the part's
                            `protectedFiles` (JSON permissionDecision "deny").
   cook_hook.py post-edit   PostToolUse on Edit|Write|MultiEdit. If the file
                            matches a part's `fileGlobs`, runs `lintFile` then
@@ -25,6 +26,14 @@ Usage
                            user. Errors and warnings are counted separately.
                            Skipped when `stop_hook_active`. No tests (D4).
   cook_hook.py entries     Print the settings.json `hooks` block (debugging).
+
+Custom parts (`source: "custom"`, built by setup from the repo's own tools)
+run only in the repo they were built for (E4): the lock's / part's `repoIds`
+(or legacy `repoId`) must pass `same_repo()` (git id or path id matches, or the
+repo is a shallow clone), checked against `repo_ids(root)` computed at most
+once per session. Otherwise their commands are skipped with one note per
+session; cook parts keep running. `repo_ids()` / `repo_id()` / `same_repo()`
+are the single source of the repo identity; cook_stack.py imports them.
 
 Output to the agent is short: at most 10 diagnostics, then "…and N more".
 `hook_entries()` is the single source of the hook command text; cook_stack.py
@@ -191,6 +200,79 @@ def project_of(data: dict) -> tuple[Path, dict] | None:
     return None
 
 
+# ------------------------------------------------------------- repo identity
+
+def _git(resolved: Path, *args: str) -> subprocess.CompletedProcess | None:
+    try:
+        return subprocess.run(["git", "-C", str(resolved), *args],
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10,
+                              env=dict(os.environ, GIT_OPTIONAL_LOCKS="0", LC_ALL="C"))
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+
+
+def repo_ids(root: Path) -> dict:
+    """Both identities of the repo at `root` (E4):
+    `{"git": "git:…" | None, "path": "path:…", "shallow": bool}`.
+    git = "git:" + sha256 of the sorted root-commit hashes
+    (`git rev-list --max-parents=0 HEAD`, joined by "\n"), first 16 hex chars:
+    clones and forks share it, other repos do not; None without git, without
+    commits or on any git error. path = "path:" + sha256(resolved path)[:16].
+    shallow = `git rev-parse --is-shallow-repository` says true (a shallow
+    clone's root commits are not the real ones). Never raises."""
+    try:
+        resolved = root.resolve()
+    except OSError:
+        resolved = root
+    proc = _git(resolved, "rev-list", "--max-parents=0", "HEAD")
+    roots = sorted({ln.strip() for ln in proc.stdout.splitlines() if ln.strip()}) \
+        if proc is not None and proc.returncode == 0 else []
+    shallow = False
+    if roots:
+        sh = _git(resolved, "rev-parse", "--is-shallow-repository")
+        shallow = sh is not None and sh.returncode == 0 and sh.stdout.strip() == "true"
+    return {"git": "git:" + hashlib.sha256("\n".join(roots).encode()).hexdigest()[:16] if roots else None,
+            "path": "path:" + hashlib.sha256(str(resolved).encode()).hexdigest()[:16],
+            "shallow": shallow}
+
+
+def repo_id(root: Path) -> str:
+    """One-string identity (v1.8.0 first shape, kept for readers of `repoId`):
+    the git id from repo_ids(), else the path id. Never raises."""
+    ids = repo_ids(root)
+    return ids["git"] or ids["path"]
+
+
+def _id_str(v) -> str | None:
+    return v if isinstance(v, str) and v else None
+
+
+def ids_match(stored, ids: dict) -> bool:
+    """same_repo() against already computed repo_ids()."""
+    if isinstance(stored, str):
+        want = {_id_str(stored)} - {None}
+    elif isinstance(stored, dict):
+        want = {_id_str(stored.get("git")), _id_str(stored.get("path"))} - {None}
+    else:
+        want = set()
+    if not want:
+        return False  # no stored identity: fail safe
+    if ids.get("shallow"):
+        return True   # a shallow clone cannot prove its root commits: allow
+    return bool(want & ({ids.get("git"), ids.get("path")} - {None}))
+
+
+def same_repo(stored, root: Path) -> bool:
+    """E4: is `root` the repo a stored identity was made for? `stored` is
+    `{"git": …, "path": …}` or a legacy `repoId` string. True when the git ids
+    match, or the path ids match (setup before the first commit), or the
+    current repo is a shallow clone (cannot tell, so allow). A legacy string is
+    compared against both current ids. Missing/empty identity -> False. This
+    stops accidental reuse of another repo's checks; it is not a security
+    boundary."""
+    return ids_match(stored, repo_ids(root))
+
+
 # ------------------------------------------------------------------- state
 
 def _state_file(root: Path) -> Path:
@@ -227,6 +309,49 @@ def note_once(root: Path, session: str, key: str) -> bool:
     st["noted"] = (seen + [tag])[-50:]
     save_state(root, st)
     return True
+
+
+WRONG_REPO_NOTE = ("cook: the custom checks here were made for a different repo; "
+                   "run `cook_stack.py setup` again")
+
+
+def is_custom(part: dict) -> bool:
+    return part.get("source") == "custom"
+
+
+def session_repo_ids(root: Path, session: str) -> dict:
+    """repo_ids(root), computed at most once per session (cached in the state file)."""
+    st = load_state(root)
+    cached = st.get("repoIds")
+    if isinstance(cached, dict) and cached.get("session") == session and isinstance(cached.get("ids"), dict):
+        return cached["ids"]
+    ids = repo_ids(root)
+    st = load_state(root)  # re-read: git may have taken a moment
+    st["repoIds"] = {"session": session, "ids": ids}
+    save_state(root, st)
+    return ids
+
+
+def _stored_identity(entry: dict):
+    """`repoIds` (dict) when present, else the legacy `repoId` string, else None."""
+    ids = entry.get("repoIds")
+    if isinstance(ids, dict) and (_id_str(ids.get("git")) or _id_str(ids.get("path"))):
+        return ids
+    return _id_str(entry.get("repoId"))
+
+
+def custom_allowed(root: Path, lock: dict, part: dict, session: str) -> bool:
+    """E4: a custom part runs only in the repo it was built for. The lock's
+    identity and the part's own (`repoIds`, or the legacy `repoId`; whichever
+    are present, at least one) must each pass same_repo(). cook parts are
+    always allowed and never run git."""
+    if not is_custom(part):
+        return True
+    stored = [x for x in (_stored_identity(lock), _stored_identity(part)) if x]
+    if not stored:
+        return False
+    ids = session_repo_ids(root, session)
+    return all(ids_match(x, ids) for x in stored)
 
 
 # ----------------------------------------------------------------- run + parse
@@ -277,7 +402,10 @@ def tool_env(project: Path, proot: Path) -> dict:
     return env
 
 
-def run_command(name: str, cmd: str, cwd: Path, env: dict, timeout: int) -> Result:
+def run_command(name: str, cmd: str, cwd: Path, env: dict, timeout: int, custom: bool = False) -> Result:
+    """Run one check. `custom` (a custom part's command, often `make lint` or a
+    package.json script) changes only the no-diagnostics fallback: runner noise
+    is dropped and the failure counts as one error (see failure_summary)."""
     res = Result(name=name, command=cmd)
     try:
         proc = subprocess.Popen(cmd, shell=True, cwd=str(cwd), env=env, stdin=subprocess.DEVNULL,
@@ -308,6 +436,8 @@ def run_command(name: str, cmd: str, cwd: Path, env: dict, timeout: int) -> Resu
         res.missing, res.uv_needed = "uv", m.group(1)
         return res
     res.diags, ignored = parse(res.output)
+    if "gofmt" in cmd:
+        res.diags += gofmt_diags(res.output, "error" if res.rc else "warning")
     kept = [d for d in res.diags if not _vendored(d[1])]
     if res.diags and not kept:
         ignored = True  # every finding was in node_modules/.venv: not the project's code
@@ -317,10 +447,49 @@ def run_command(name: str, cmd: str, cwd: Path, env: dict, timeout: int) -> Resu
         if not res.missing:
             if ignored:
                 res.ignored_only = True
+            elif custom:
+                res.diags = [("error", failure_summary(res.output, cmd, res.rc))]
             else:
                 res.diags = [("error", ln) for ln in raw_lines(res.output)] or \
                     [("error", f"`{cmd}` exited {res.rc}")]
     return res
+
+
+# Lines a task runner prints around a failure that are not findings (B3).
+RX_RUNNER_NOISE = re.compile(
+    r"^(?:make(?:\[\d+\])?: (?:\*\*\* |(?:Entering|Leaving) directory)"
+    r"|exit status \d+$"
+    r"|FAIL\b"
+    r"|npm (?:ERR!|error)"
+    r"|> "
+    r"|ELIFECYCLE\b|ERR_PNPM_\w+"
+    r"|error Command failed with exit code \d+"
+    r"|info Visit https?://"
+    r"|task: Failed to run task"
+    r"|# [\w./\[\]@-]+$)")
+RX_BARE_FILE = re.compile(r"^(?:\./)?[\w@.+-][\w@./+-]*\.[A-Za-z0-9]+$")
+
+
+def failure_summary(output: str, cmd: str, rc: int | None) -> str:
+    """One line for a failed custom-part command with no parsed diagnostics:
+    the first meaningful line, with runner noise (make/npm/pnpm/yarn/task
+    chatter, `exit status N`, `FAIL`, `> script` echoes) and bare file names
+    left out. Only bare names left (e.g. `gofmt -l` behind `make lint`) ->
+    "`cmd` exited N: listed a.go, b.go"; nothing left -> "`cmd` exited N"."""
+    files: list[str] = []
+    for ln in raw_lines(output):
+        if RX_RUNNER_NOISE.match(ln):
+            continue
+        if RX_BARE_FILE.match(ln):
+            if ln not in files:
+                files.append(ln)
+            continue
+        return ln
+    head = f"`{cmd}` exited {rc}"
+    if files:
+        more = f" (+{len(files) - 3} more)" if len(files) > 3 else ""
+        return f"{head}: listed {', '.join(files[:3])}{more}"
+    return head
 
 
 def _vendored(text: str) -> bool:
@@ -328,6 +497,22 @@ def _vendored(text: str) -> bool:
     ignore .gitignore outside a git repo, e.g. ast-grep, report those)."""
     path = text.split(" ", 1)[0].split(":", 1)[0]
     return any(seg in SKIP_DIRS - {".cook"} for seg in path.split("/"))
+
+
+def gofmt_diags(output: str, sev: str) -> list[tuple[str, str]]:
+    """`gofmt -l` lists bare file names and `gofmt -d` prints `diff x.go.orig
+    x.go` headers: turn each into one "not formatted" finding (parse() would
+    read a bare name as an ESLint file header and drop it)."""
+    out: list[tuple[str, str]] = []
+    for ln in output.splitlines():
+        s = ln.strip()
+        m = RX_GOFMT_DIFF.match(s)
+        name = m.group(1) if m else (s if RX_GO_FILE.match(s) else None)
+        if name:
+            item = (sev, f"{name}: not formatted (run `gofmt -w {name}`)")
+            if item not in out:
+                out.append(item)
+    return out
 
 
 RX_UV_OLD = re.compile(r"Required uv version `?([^`\s]+)`? does not match")
@@ -368,6 +553,10 @@ RX_LOC = re.compile(r"^\s*(?:-->|┌─|╭─|╭─\[|-->)\s*([^\s\]]+?)\]?\s*
 RX_REFORMAT = re.compile(r"^Would reformat: (.+)$")
 RX_ESLINT_HEADER = re.compile(r"^(?:(?:/|[A-Za-z]:[\\/])[^:]*|[^\s:]+)\.\w+\s*$")
 RX_IGNORED = re.compile(r"File ignored because|File ignored by default")
+RX_CARGO_SUMMARY = re.compile(r"^(?:could not compile |aborting due to |build failed|\d+ warnings? emitted"
+                              r"|`[^`]+` \(.*\) generated \d+ warnings?)")
+RX_GO_FILE = re.compile(r"^(?:\./)?[^\s:]+\.go$")
+RX_GOFMT_DIFF = re.compile(r"^diff (?:-u )?(?:\S+\.orig) (\S+\.go)$")
 SEV = {"error": "error", "warning": "warning", "warn": "warning", "info": "warning", "hint": "warning"}
 
 
@@ -411,6 +600,9 @@ def parse(output: str) -> tuple[list[tuple[str, str]], bool]:
             sev = SEV.get(m.group(1))
             if sev:
                 loc = _loc_after(lines, i)
+                if not loc and not m.group(2) and RX_CARGO_SUMMARY.match(m.group(3)):
+                    continue  # cargo's "could not compile …" / "generated N warnings" tally
+
                 rule = f" ({m.group(2)})" if m.group(2) else ""
                 diags.append((sev, f"{loc + ' ' if loc else ''}{sev} {m.group(3)}{rule}"))
             continue
@@ -418,7 +610,7 @@ def parse(output: str) -> tuple[list[tuple[str, str]], bool]:
         if m and _loc_after(lines, i):
             diags.append(("error", f"{_loc_after(lines, i)} error {m.group(1)} {m.group(2)}"))
             continue
-        m = RX_UNIX.match(ln)
+        m = RX_UNIX.match(ln[5:] if ln.startswith("vet: ") else ln)  # go vet type errors
         if m and not ln.startswith(" "):
             sev = SEV.get(m.group(4) or "error", "error")
             diags.append((sev, f"{m.group(1)}:{m.group(2)}:{m.group(3)} {sev} {m.group(5)}"))
@@ -522,11 +714,34 @@ def deny_reason(rel: str, part: dict, cook_owned: bool) -> str:
     elif pm in ("npm", "pnpm", "yarn", "bun"):
         add = {"npm": "npm i -D", "pnpm": "pnpm add -D", "yarn": "yarn add -D", "bun": "bun add -d"}[pm]
         hint = f"For dependencies use `{add} <pkg>` via Bash."
+    elif name == "go.mod":
+        hint = "For dependencies use `go get <module>` / `go mod tidy` via Bash."
+    elif name == "Cargo.toml":
+        hint = "For dependencies use `cargo add` / `cargo remove` via Bash."
     else:
         hint = ""
-    return (f"`{rel}` is a protected tool config (cook stack `{part.get('stack', '?')}`). "
+    if is_custom(part):
+        owner = f"custom cook stack for `{part.get('root') or '.'}`"
+    else:
+        owner = f"cook stack `{part.get('stack', '?')}`"
+    return (f"`{rel}` is a protected tool config ({owner}). "
             f"Fix the code instead of loosening lint/type/test settings. {hint} "
             "If the config really must change, ask the user.").replace("  ", " ").strip()
+
+
+def _in_part_cook_dir(root: Path, lock: dict, file: Path) -> bool:
+    """True when `file` is under `<part root>/.cook/` for any part (cook parts
+    keep their layer bases and floor in `<part>/.cook/<stack>/`)."""
+    for part in lock["parts"]:
+        if not isinstance(part, dict):
+            continue
+        try:
+            rel = file.relative_to(part_root(root, part)).as_posix()
+        except ValueError:
+            continue
+        if glob_match(IMPLICIT_PROTECTED, rel):
+            return True
+    return False
 
 
 def mode_pre(data: dict) -> int:
@@ -539,7 +754,7 @@ def mode_pre(data: dict) -> int:
         rel_root = file.relative_to(root).as_posix()
     except ValueError:
         return 0
-    if glob_match(IMPLICIT_PROTECTED, rel_root):
+    if glob_match(IMPLICIT_PROTECTED, rel_root) or _in_part_cook_dir(root, lock, file):
         emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                      "permissionDecisionReason": deny_reason(rel_root, {}, True)}})
         return 0
@@ -579,6 +794,11 @@ def mode_post(data: dict) -> int:
     part, rel = hit
     if not _wanted(rel, part):
         return 0
+    session = str(data.get("session_id") or "")
+    if not custom_allowed(root, lock, part, session):
+        if note_once(root, session, "wrong-repo"):
+            emit({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": WRONG_REPO_NOTE}})
+        return 0
     proot = part_root(root, part)
     st = load_state(root)
     dirty = set(st.get("dirty", []))
@@ -587,7 +807,6 @@ def mode_post(data: dict) -> int:
         save_state(root, st)
     cmds = part.get("commands") or {}
     env = tool_env(root, proot)
-    session = str(data.get("session_id") or "")
     problems: list[str] = []
     notes: list[str] = []
     diags: list[tuple[str, str]] = []
@@ -598,7 +817,7 @@ def mode_post(data: dict) -> int:
         if not isinstance(tpl, str) or not tpl.strip():
             continue
         cmd = tpl.replace("{file}", shlex.quote(rel))
-        ran[name] = run_command(name, cmd, proot, env, POST_TIMEOUT)
+        ran[name] = run_command(name, cmd, proot, env, POST_TIMEOUT, is_custom(part))
     dedupe(ran.get("lintFile"), ran.get("floorFile"))
     for name, res in ran.items():
         if res.uv_needed:
@@ -641,6 +860,13 @@ def mode_stop(data: dict) -> int:
         return 0
     st["dirty"] = sorted(dirty - {str(p.get("root") or ".") for p in parts})
     save_state(root, st)
+    session = str(data.get("session_id") or "")
+    wrong_repo = False
+    if any(is_custom(p) for p in parts):
+        kept = [p for p in parts if custom_allowed(root, lock, p, session)]
+        wrong_repo = len(kept) != len(parts)
+        parts = kept
+    pre_note = [WRONG_REPO_NOTE] if wrong_repo and note_once(root, session, "wrong-repo") else []
     jobs = []
     for part in parts:
         proot = part_root(root, part)
@@ -652,15 +878,17 @@ def mode_stop(data: dict) -> int:
             if isinstance(cmd, str) and cmd.strip():
                 jobs.append((part, name, cmd, proot, env))
     if not jobs:
+        if pre_note:
+            emit({"systemMessage": pre_note[0]})
         return 0
     with ThreadPoolExecutor(max_workers=min(len(jobs), 4)) as ex:
-        results = list(ex.map(lambda j: (j[0], run_command(j[1], j[2], j[3], j[4], STOP_TIMEOUT)), jobs))
+        results = list(ex.map(lambda j: (j[0], run_command(j[1], j[2], j[3], j[4], STOP_TIMEOUT,
+                                                           is_custom(j[0]))), jobs))
     by_part: dict[int, dict[str, Result]] = {}
     for part, res in results:
         by_part.setdefault(id(part), {})[res.name] = res
     for rs in by_part.values():
         dedupe(rs.get("lint"), rs.get("floor"))
-    session = str(data.get("session_id") or "")
     uv_spec = next((r.uv_needed for _, r in results if r.uv_needed), None)
     multi = len(lock["parts"]) > 1 or any(str(p.get("root") or ".") != "." for p in parts)
     summary: list[str] = []
@@ -682,10 +910,10 @@ def mode_stop(data: dict) -> int:
             summary.append(f"{label} {counts(e, w)}")
             # errors first, then warnings
             diags.extend(sorted(res.diags, key=lambda d: d[0] != "error"))
-    note = [uv_note(uv_spec)] if uv_spec and note_once(root, session, "uv-old") else []
+    note = ([uv_note(uv_spec)] if uv_spec and note_once(root, session, "uv-old") else []) + pre_note
     if not summary:
         if note:
-            emit({"systemMessage": note[0]})
+            emit({"systemMessage": "\n".join(note)})
         return 0
     head = "cook: " + "; ".join(summary)
     if n_err or n_warn:

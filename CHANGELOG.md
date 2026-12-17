@@ -6,6 +6,21 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-17
 
+### [26] — cook v1.8.0 (draft): one setup for repos with several parts, including languages cook has no stack for
+
+Setup now works on repos that mix languages or hold several projects, such as a React front end with a Go back end. cook uses its own stack where one fits. Everywhere else it builds checks from the tools the folder already uses, and runs each one once to make sure it works before saving it. One plan covers the whole repo, and each edit is then checked by the tools of the folder it belongs to. A folder with no tools is skipped and reported, never guessed. A custom stack belongs to its own repo and is refused if copied elsewhere. Single-project repos behave exactly as in v1.7.0.
+
+Spec: v1.8.0-plan, decisions E1–E4 and F1–F4 (workspace/update/v1.8.0-plan.md)
+
+- `scripts/cook_detect.py`: Added — `find_parts` (root, top-level folders, `apps/*`, `packages/*`, `services/*` with a project file; workspace roots and non-root `requirements*.txt` excluded), `detect` (Make/Task targets, package.json scripts, Go, Cargo, pyproject tools → command slots), `prove` (runs each candidate once offline with temp caches; drops ones that can't run; tests never run; lists leftovers)
+- `scripts/cook_stack.py`: Changed — several parts per repo; custom stacks in `.cook/stacks/<slug>/stack.json` with unique slugs; `--part ROOT=STACK|custom|skip`; per-part package manager; lock gains `source`, `customStack`, `repoIds` (v1.7.0 locks unchanged); `status` refuses foreign custom stacks and names a cook stack that now fits (F2); `update` re-proves custom parts; skill files of sub-parts go to the repo root; `COOK_VERSION` 1.8.0
+- `scripts/cook_hook.py`: Changed — `repo_ids` / `same_repo` (git or path match; shallow clones allowed); custom parts run only in their own repo; `.cook/**` protected inside every part; Go (vet, gofmt) and cargo output parsed; tool chatter from custom parts no longer counted as errors
+- `scripts/check_stacks.py`, `stacks/stack.schema.json`, `stacks/SPEC.md`: Changed — custom stack shape and rules, `--custom PATH`, type unions in the validator, "Parts in v1.8.0" and "Custom stacks" in the spec
+- `SKILL.md`, `refs/protocol-cook.md`, `FLAG-LIST.md`: Changed — `--part` passed through `/cook --setup` (byte budgets 9/9)
+- `README.md`, `ARCHITECTURE.md`, `RELEASES.md`, `install.sh`: Changed — docs for repos with several parts, v1.8.0 draft notes, `cook_detect.py` shipped (165 entries)
+- Gates: test_cook_detect 50, test_cook_stack 75 (1 skip), test_cook_hook 57, test_cook_layer 36, test_check_stacks 14, test_cook_run 382/382, check_stacks 2/2; real-session proof gates 1, 2, 4, 5, 6 pass, gate 3 fixed and re-checked (workspace/update/v1.8.0-proof.md)
+- Follow-up: limits L1–L7 recorded in workspace/update/v1.9.0-plan.md
+
 ### [25] — cook v1.7.0: set up a project with one command
 
 This release packages the v1.7.0 work: `/cook --setup` (or "set up this project with cook") shows a plan, and on a yes adds the stack's tools, a security floor and Claude Code checks that run while the agent works. Existing projects keep their settings, and setup can be undone exactly. Web stack 0.3.0 and Python stack 0.2.0 ship with it.

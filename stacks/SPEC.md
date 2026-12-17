@@ -1,4 +1,4 @@
-# cook stack manifest — `stack.json` spec (v1.7.0)
+# cook stack manifest — `stack.json` spec (v1.8.0)
 
 A stack is a small, tool-first package for one kind of project. Each stack lives in `stacks/<name>/`. Its `stack.json` tells a harness what to copy, what to install, which commands check the code, and which files the agent must not edit.
 
@@ -7,7 +7,7 @@ This spec is for any harness that applies a stack: cook's own `scripts/cook_stac
 ## Words used here
 
 - **Stack folder**: `stacks/<name>/`. Paths in `files[].from`, `floor` and `layer[].base` are relative to it.
-- **Part**: one folder of a project that one stack applies to. v1.7.0 projects have exactly one part, at the repo root.
+- **Part**: one folder of a project that one stack applies to. A single-language repo is one part at the repo root; a mixed repo (for example `frontend/` and `backend/`) has one part per folder. See "Parts in v1.8.0".
 - **Part root**: the folder of a part. Paths in `files[].to`, `protectedFiles`, `fileGlobs`, `testFiles` and `detect.files` are relative to it. All commands run with the part root as the working folder.
 - **Fresh mode**: the project has no config of its own for a tool. The harness copies the stack file.
 - **Layered mode**: the project already has its own config. The harness copies cook's base config to `.cook/<name>/` and adds one line to the project config so it extends cook's base. See `layer`.
@@ -116,16 +116,44 @@ Rules for every command:
 - **Warnings**: web `lint` uses `--max-warnings 0`, so warnings also give a non-zero exit. A hook that only warns should still tell warnings and errors apart when it reports.
 - A harness may resolve commands differently per project (for example extra `--config` flags in layered mode). It records the resolved commands in its lock file and runs those.
 
-## Project manifests with `parts` (reserved for v1.8.0)
+## Parts in v1.8.0
 
-A manifest with a top-level `parts` array describes a project, not a stack. It splits a repo into folders, each with its own stack. v1.7.0 accepts the shape and validates it, but sets up only the part at the repo root.
+A repo can hold several projects side by side, each in its own folder: a React `frontend/` and a Go `backend/`, or packages in a monorepo. Each such folder is a **part**, and each part gets its own stack.
+
+### Finding parts
+
+A harness looks in a fixed, shallow set of folders (F3):
+
+- the repo root;
+- each top-level folder;
+- each folder inside `apps/`, `packages/` and `services/`.
+
+It skips `node_modules`, `.git`, `.venv`, `venv`, `vendor`, `dist`, `build`, `target`, `.cook` and every hidden folder.
+
+A folder is a part when it holds its own project file: `package.json`, `go.mod`, `pyproject.toml` or `Cargo.toml`. `setup.py` and `requirements*.txt` count only at the repo root: below it they are usually helpers (for example a `docs/requirements.txt` for a docs build), not a separate project.
+
+A **workspace root** (a `package.json` with `workspaces`, a `pnpm-workspace.yaml`, a `go.work`, or a `Cargo.toml` with `[workspace]`) is not a part when any part sits under it. Its members are the parts. A workspace root with no members in the folders above stays a part.
+
+A repo with no project file anywhere is one part at the root, so file-based detection (for example Python's `*.py`) still gets a chance.
+
+### Choosing a stack per part
+
+- A shipped cook stack whose `detect` matches the part root is used (`source: "cook"`).
+- No shipped stack matches: cook builds a custom stack for that part from what the folder already uses (`source: "custom"`, see "Custom stacks").
+- Nothing usable is found: the part is skipped and reported ("backend/: no checks found"). Nothing is guessed (F1).
+
+A repo with exactly one part at `.` that a cook stack matches is set up exactly as in v1.7.0.
+
+### Project manifests with `parts`
+
+A manifest with a top-level `parts` array describes a project, not a stack. It splits a repo into folders, each with its own stack.
 
 ```json
 {
   "name": "shop",
   "parts": [
     { "root": "frontend", "stack": "web", "source": "cook" },
-    { "root": "backend", "stack": "go-api", "source": "custom" }
+    { "root": "backend", "stack": "custom-backend", "source": "custom" }
   ]
 }
 ```
@@ -136,9 +164,77 @@ A manifest with a top-level `parts` array describes a project, not a stack. It s
 | `parts` | yes | At least one part. Each `root` appears once. |
 | `parts[].root` | yes | Folder relative to the repo root. `.` means the repo root. |
 | `parts[].stack` | yes | Stack name. |
-| `parts[].source` | no, default `cook` | `cook`: a stack shipped in cook's `stacks/` folder (the validator checks it exists). `custom`: a stack cook built for this repo only, from its codebase; v1.8.0 defines where it lives. |
+| `parts[].source` | no, default `cook` | `cook`: a stack shipped in cook's `stacks/` folder (the validator checks it exists). `custom`: a stack cook built for this repo only, stored at `.cook/stacks/<slug>/stack.json`. |
 
 A project manifest has no stack fields. A stack manifest has no `parts`. A missing `parts` means one part at the repo root with `source: "cook"`.
+
+## Custom stacks
+
+A custom stack is a stack cook builds for one part of one repo, from the checks that part already uses. It gives the agent automatic checks while it works. It carries **no cook rules and no security floor** for that language, and it adds no config files, so layering does not apply to it.
+
+### Where it lives
+
+- One file per part: `.cook/stacks/<slug>/stack.json` at the repo root. `<slug>` is the part root with `/` replaced by `-`; the root part is `root`.
+- Nothing is written inside the part folder and nothing is installed.
+- It belongs to the repo it was built in (E4). It records that repo's `repoId`. A harness refuses to run a custom stack whose `repoId` does not match the repo it finds it in, and never exports, shares or reads a custom stack from outside the repo.
+- Custom stacks never ship in cook's `stacks/` folder.
+
+### How it is built
+
+1. **Detect.** Read what the part folder already has, in this order per command slot:
+   - project task runners: `Makefile` / `Taskfile.yml` targets and `package.json` scripts named `lint`, `typecheck` / `type-check` / `check-types` / `vet`, `test` (scripts run with the part's package manager, picked from its lockfile, then the repo root's);
+   - then toolchain defaults implied by the project files: `go.mod` → `go build -o /dev/null ./...` (no binary left behind), `go vet ./...`, a `gofmt` check (skipping `vendor/`, `testdata/`, hidden and `_` folders, as `./...` does), `go test ./...`; `.golangci.*` → `golangci-lint run`; `Cargo.toml` → `cargo check`, `cargo clippy -- -D warnings`, `cargo test`; `pyproject.toml` `[tool.ruff]` / `[tool.mypy]` / `[tool.pyright]` / `[tool.pytest…]`; `package.json` with `eslint` (and an ESLint config) → `eslint .`, with `typescript` (and a `tsconfig.json`) → `tsc --noEmit`.
+   - `lintFile` comes only from tools that accept one file (ESLint, Ruff, `gofmt` plus `go vet` on the file's package — both always run and both are reported — `rustfmt --check`), never from make or npm scripts.
+2. **Prove.** Run each detected command once, in the part root, with the same tool lookup the hooks use. Per slot, the first command that works is kept:
+   - exit 0 → kept, proof `passed`;
+   - a non-zero exit with output that is not a "broken" sign → kept, proof `findings` (the tool works and found problems in the code);
+   - **dropped**, with a one-line reason: exit 126/127, a time-out, "command not found", a missing make target / npm script / task, a program make or npm could not start (`make: X: No such file or directory`, `Command not found`, `spawn X ENOENT`), a Go toolchain or Go modules that would have to be downloaded, no files to check ("no Go files", "matched no packages"), a tool that cannot load its own config, or a non-zero exit with no output at all. `lintFile` is tried on one existing file of the part; with no such file it is dropped.
+   - `test` is never run (hooks never run tests). It is kept if detected, with proof `not-run`.
+   - Proof never uses the network and keeps tool caches out of the project: Go runs with `GOTOOLCHAIN=local`, `GOPROXY=off` and `GOFLAGS=-mod=readonly` (a `go` line newer than the installed Go is then dropped as "needs go X"), and `CARGO_TARGET_DIR`, `MYPY_CACHE_DIR`, `RUFF_CACHE_DIR` point at a temporary folder deleted afterwards. These settings apply to the proof runs only: the saved commands, and the hooks that run them, use the project's normal environment.
+   - Anything new the proof runs leave in the part (its top-level entries and the files git lists as untracked or ignored, compared before and after) is reported as `leftovers` so setup can show it. cook never deletes project files. `leftovers` is a report, not a field of the stack file.
+3. **Skip.** When none of `typecheck`, `lint`, `lintFile` survives, the part is skipped and reported (F1). Nothing is filled in.
+
+The user sees the kept commands with their proof, and every dropped command with its reason, before anything is written.
+
+### Fields
+
+```json
+{
+  "name": "custom-backend",
+  "version": "1",
+  "source": "custom",
+  "repoId": "git:0123456789abcdef",
+  "partRoot": "backend",
+  "language": "go",
+  "detectedFrom": ["go.mod", ".golangci.yml", "Makefile:lint"],
+  "commands": { "typecheck": "go build -o /dev/null ./...", "lint": "make lint", "lintFile": "… {file} …", "test": "go test ./..." },
+  "fileGlobs": ["**/*.go"],
+  "protectedFiles": [".golangci.yml"],
+  "proof": { "typecheck": "passed", "lint": "findings", "lintFile": "passed", "test": "not-run" },
+  "dropped": [{ "slot": "typecheck", "command": "npm run typecheck", "reason": "exit 127: command not found" }]
+}
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `name` | yes | `custom-<slug>`, lower case. |
+| `version` | yes | Format version of the custom manifest, a whole number as a string. Now `"1"`. |
+| `source` | yes | Always `"custom"`. |
+| `repoId` | yes | The repo it was built in: `git:<16 hex>` from the repo's root commits, or `path:<16 hex>` from its folder when there is no git history. |
+| `partRoot` | yes | The part folder, relative to the repo root. `.` is the root. |
+| `language` | yes | Free text: `go`, `rust`, `typescript`, `javascript`, `python`, `unknown`. Information only. |
+| `detectedFrom` | no | Which files or targets the commands came from (`go.mod`, `Makefile:lint`, `package.json:typecheck`). |
+| `commands` | yes | Only the slots `typecheck`, `lint`, `lintFile` (must contain `{file}`) and `test`. Every slot is optional, but at least one of `typecheck`, `lint`, `lintFile` must be present. No `floor`, `floorFile` or other keys. Same rules as stack commands (working folder, `{file}`, exit codes). |
+| `fileGlobs` | yes | Which edited files trigger `lintFile`. When `lintFile` is present it is the file types that tool accepts. |
+| `protectedFiles` | no | The lint and type-check configs the kept tools read. The agent may not edit them (the project's own linter config is protected, as for shipped stacks). |
+| `proof` | yes | One entry per command: `passed` or `findings` for checks, `not-run` for `test`. |
+| `dropped` | no | Commands detected but not kept: `slot`, `command`, `reason`. |
+
+A custom stack has no `files`, `devDependencies`, `installTools`, `layer`, `floor` or `gitignore`. `python3 scripts/check_stacks.py --custom PATH` validates one custom manifest.
+
+### When cook later ships a stack for a custom part
+
+A harness may mention that a shipped stack now matches a custom part and show how to switch. It never switches by itself (F2).
 
 ## Versioning
 

@@ -2,6 +2,33 @@
 
 What's new for you, release by release.
 
+## v1.8.0 — draft
+
+> Setup now works on repos that mix languages or hold several projects, like a React front end with a Go back end. cook sets up its own stack where one fits, and for everything else it builds checks from the tools the project already uses, after running each one to make sure it works. One plan, one yes, and every edit is checked by the tools of the folder it belongs to.
+
+### ✨ New
+
+- Repos with several parts. cook finds them (root, top-level folders, `apps/*`, `packages/*`, `services/*`) and shows one plan for all of them.
+- Custom stacks. For a part with no cook stack, cook reads its Makefile or Taskfile targets, `package.json` scripts and Go, Rust or Python tool settings, and turns them into checks. Nothing is invented: a part with no tools is skipped and the plan says so.
+- Proven before saved. The dry run runs each command once. Commands that can't run are dropped with the reason; commands that run and find problems are kept. Tests are never run.
+- `--part ROOT=STACK|custom|skip` lets you choose per folder, on `setup` and `update`.
+- A custom stack belongs to its own repo. Copied elsewhere it is refused; clones, forks and CI checkouts of the same repo work.
+- When cook ships a stack for a custom part's language (Go in v1.9.0), `status` says so and shows how to switch. It never switches by itself.
+
+### 📈 Improved
+
+- Readable Go and Rust problems in the hooks: `go build`, `go vet`, gofmt, golangci-lint and cargo output.
+- The hooks protect cook's files inside every part, not only at the repo root.
+
+### Behaviour change
+
+- None for single-project repos: setup, update and remove behave exactly as in v1.7.0.
+
+### Not in this release
+
+- `update` does not look for parts added after setup. Remove and set up again to pick them up.
+- A Go stack with cook's own rules and security floor: planned for v1.9.0.
+
 ## v1.7.0 — 2026-12-17
 
 > Type `/cook --setup` (or ask your agent to "set up this project with cook"), and cook installs the project's type checker, linter and a small set of security rules, then wires them into Claude Code so they run while the agent works. It shows you the plan first and changes nothing until you say yes. One command undoes it all.

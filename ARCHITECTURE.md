@@ -22,6 +22,7 @@ SKILL.md (cook)               thin entry point: the one command + the needs_llm 
 │   ├── check_index_routes.py    CI validator: _INDEX.md route integrity
 │   ├── cook_stack.py            project setup: setup / status / update / remove a stack
 │   ├── cook_layer.py            layering onto a project's existing configs (used by cook_stack)
+│   ├── cook_detect.py           finds a repo's parts and builds custom stacks from their own tools
 │   ├── cook_hook.py             Claude Code hook runner (pre-edit, post-edit, stop)
 │   └── check_stacks.py          validator: stack.json files against stacks/stack.schema.json
 ├── stacks/
@@ -189,9 +190,10 @@ defeats the cache's core guarantee that a hit never wakes the model).
 | `scripts/cook_compile.py` | Deterministic compiler: dedup, layer bucketing, frontmatter stripping, concatenation, degraded tracking. No LLM involvement. |
 | `scripts/check_index_routes.py` | CI / pre-commit validator. Fails the build if any `_INDEX.md` route target points at a missing file — upstream prevention for broken routing. |
 | `scripts/cook_telemetry.py` | Optional usage log (`enable` / `disable` / `status` / `record`). Off by default; stores `telemetry/telemetry.json` under the cook root. `record` is a silent no-op when disabled and never fails a fire. |
-| `scripts/cook_stack.py` | Project setup (v1.7.0). `setup` detects the stack, prints a dry-run plan, and with `--apply` copies or layers configs, installs the security floor, appends `.gitignore` lines, merges cook's hooks into `.claude/settings.json`, installs packages, backs up changed files and writes `.cook/stack.lock.json`. `status`, `update` and `remove` read that lock. Exit 2 means a decision is needed (stack, package manager). Does nothing when Heph already set the project up. |
+| `scripts/cook_stack.py` | Project setup (v1.7.0; parts in v1.8.0). `setup` finds the repo's parts (one at the root for most projects), detects each part's stack or builds a custom one through `cook_detect`, prints a dry-run plan, and with `--apply` copies or layers configs, installs the security floor, appends `.gitignore` lines, merges cook's hooks into `.claude/settings.json`, installs packages, backs up changed files and writes `.cook/stack.lock.json`. `status`, `update` and `remove` read that lock. Exit 2 means a decision is needed (stack, package manager, a part's stack via `--part ROOT=stack\|custom\|skip`). `status` refuses a custom stack made for another repo and says when a cook stack now fits a custom part. Does nothing when Heph already set the project up. |
+| `scripts/cook_detect.py` | Custom stacks (v1.8.0). `find_parts` lists the repo's parts (root, top-level folders, `apps/*`, `packages/*`, `services/*` with a project file). `detect` maps a part's own tools (Make/Task targets, package.json scripts, Go, Cargo, pyproject tools) to command slots, deterministically. `prove` runs each candidate once and drops the ones that can't run; tests are never run. |
 | `scripts/cook_layer.py` | Layering for projects that already have configs (plan D2). Plans one-line, reversible extends (tsconfig `extends`, ESLint flat-config spread, Ruff `extend`), skips the linter when another one is in place, and reports where the project is looser than cook and what cannot be layered. `plan` is pure; `apply` and `revert` are called by `cook_stack.py`. |
-| `scripts/cook_hook.py` | Claude Code hook runner. Finds the project through `.cook/stack.lock.json`. `pre-edit` denies edits to `.cook/**` and protected configs; `post-edit` lints the edited file and runs the security floor on it; `stop` runs typecheck, lint and floor and only warns (never blocks). Output capped at 10 diagnostics. `hook_entries()` is the single source of the hook command text. |
+| `scripts/cook_hook.py` | Claude Code hook runner. Finds the project through `.cook/stack.lock.json`. `pre-edit` denies edits to `.cook/**` and protected configs; `post-edit` lints the edited file and runs the security floor on it; `stop` runs typecheck, lint and floor and only warns (never blocks). Output capped at 10 diagnostics. `hook_entries()` is the single source of the hook command text. Routes each edit to the deepest part that contains it. `repo_ids` / `same_repo` give the repo identity that keeps a custom stack to its own repo. |
 | `scripts/check_stacks.py` | Validates every `stacks/*/stack.json` (or given manifests) against `stacks/stack.schema.json`, plus on-disk checks the schema cannot express (referenced files exist, floor commands point at the floor config). |
 
 ---
@@ -215,7 +217,7 @@ protocol contract; `scripts/cook_telemetry.py` does the mechanical work.
   `--disable-telemetry`, `--status` are intercepted before routing. Alone they
   run and terminate; combined with load args they run first, then the remaining
   args load normally. `--init` creates + enables the local store (idempotent).
-  `--setup` runs `cook_stack.py setup` (dry run, `--stack`/`--pm` passed through)
+  `--setup` runs `cook_stack.py setup` (dry run, `--stack`/`--pm`/`--part` passed through)
   and applies only on the user's yes.
 - **Record step** (end of every run; `cook_run.py` does it itself) — best-effort `record` appends one entry per
   successful fire: `ts`, `intent` (a `vocab/intent-vocabulary.json` label),
