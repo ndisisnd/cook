@@ -184,17 +184,79 @@ When enabled, each successful fire appends one record — the intent, the raw pr
 | Swift | Swift 6.2+ language correctness: optionals, error handling, strict concurrency (actors, Sendable, @MainActor), value types, protocols/generics (some/any), ARC, naming, access control, plus testing (Swift Testing), a tooling kit (SwiftLint, swift-format, per-group warnings-as-errors), and C/Obj-C interop |
 | TypeScript | TypeScript 7.x (6.x API kept for tools): type safety, narrowing, modules, parsing untrusted data (Zod 4), tsconfig and ESLint tooling, and Vitest setup |
 
-## Stacks
+## Set up a project
 
-A stack is a small, tool-first package for one kind of project. The installer reads one manifest and copies files. No Python and no routing.
+cook can set up a project's checking tools for you: the type checker, the linter, and a small set of security rules. After setup, your coding agent gets those checks automatically while it works. You do not have to remember to run them.
 
-- `stacks/web/`: TypeScript 7, React 19.3, Vite 8, Vitest 5, ESLint 10.
-- `stack.json` lists the files to copy, the dev dependencies and the commands (`typecheck`, `lint`, `lintFile`, `test`, `coverage`).
-- The configs (`tsconfig.json`, `eslint.config.js`, `vitest.config.ts`) enforce every rule a tool can check.
-- `SKILL.md` holds only the rules a tool cannot check. `MIGRATION.md` shows where every old shelf rule went.
-- `node stacks/web/test.mjs` proves the configs: good code passes, and each file in `fixtures/bad/` fails with its expected rule.
+**How to start.** Type `/cook --setup`, or ask your agent to "set up this project with cook". You can name the stack or package manager up front: `/cook --setup --stack web --pm pnpm`. cook's skill tells the agent to offer setup when you ask, or when a new project has no cook setup yet. It never sets anything up unasked.
 
-Stacks do not use `scripts/`, `vocab/` or `standards/`. `/cook` and `install.sh` are unchanged.
+### What setup does
+
+- **Picks the stack.** cook ships two stacks today. `web` is TypeScript 7, React 19.3, Vite 8, Vitest 5 and ESLint 10. `python` is uv, Ruff, ty, pytest and ast-grep, on Python 3.14 or later. cook detects which one fits from the project's files. If it can't tell, it asks.
+- **Shows a plan first.** Every run is a dry run by default. It lists each file it would add or change, the lines it would append, the packages it would install, and the hooks it would add. Your agent shows you this plan. Nothing changes until you say yes.
+- **Checks uv first (Python).** If uv is missing or older than the stack needs, setup stops before changing anything and tells you to run `uv self update`.
+- **Adds the tool configs.** In an empty project, cook copies its ready-made configs. In a project that already has its own configs, cook layers on top instead (see below). For a new Python project, cook looks at the layout: one package under `src/` keeps packaging on (the project is built and installed), while loose scripts turn it off. The plan says which.
+- **Installs the tools** with the package manager the project already uses (npm, pnpm, yarn or bun, read from the lockfile; uv for Python). If there is no lockfile, it asks. When cook installs ESLint, it also swaps the project's `typescript` package for a TypeScript 6 compatibility alias that ESLint needs; `tsc` still runs TypeScript 7. The plan lists this swap. Without ESLint there is no swap.
+- **Adds missing `.gitignore` lines.** Lines already there are left alone.
+- **Adds Claude Code hooks** to the project's `.claude/settings.json`, next to any hooks you already have.
+- **Keeps a record** in `.cook/stack.lock.json`, plus a backup of every file it changed. That record is what makes undo possible.
+
+### Projects that already have configs
+
+cook never rewrites your configs. It puts its own settings in files it owns under `.cook/`, and adds one line to your config that pulls them in underneath. Your own rules sit on top and win.
+
+- TypeScript: one `extends` entry in `tsconfig.json`.
+- ESLint: one import plus one spread at the top of your flat config.
+- Ruff: one `extend` line in `pyproject.toml`.
+
+If you already use a different linter (Biome, oxlint, an old `.eslintrc`, flake8, pylint or black), cook does not add a second one. Type checking and the security rules still run.
+
+Whatever linter you use, its config files are protected too, not just cook's. The plan lists them (for example `.oxlintrc.json`, `biome.json`, `.flake8`), and the agent is blocked from loosening them.
+
+Setup also reports every place your project is looser than cook, so you can decide whether to tighten it.
+
+**What can't be layered.** Some tools have no way to extend another config. For those, cook writes what it would have set into the report, and you decide:
+
+- TypeScript module and build settings, and the Vitest config, stay yours.
+- ty and pytest settings (neither tool can extend a second config).
+- uv's minimum safe versions for dependencies.
+- Code formatting, and the Python stack's non-security pattern rules.
+
+When a config has a shape cook doesn't recognise, cook doesn't touch it. It prints the exact line to add by hand instead.
+
+### The security floor
+
+Every setup installs a small set of security rules under `.cook/<stack>/floor/`. Examples: no `eval`, no unsanitised HTML, no secrets in browser code, no unverified login tokens, no subprocess calls without a timeout. These run in both empty and layered projects. Your own lint config cannot switch them off, and the hooks stop the agent from editing them.
+
+### The hooks
+
+- **Before an edit:** the agent is blocked from editing the tool configs and anything under `.cook/`. It is told to install packages with the package manager, or to ask you, instead.
+- **After an edit:** the linter and the security rules run on the file that just changed. Problems go straight back to the agent so it can fix them.
+- **When the agent finishes its turn:** the type checker, the linter and the security rules run on the whole project. This is a warning only. It never stops the turn, and it reports errors and warnings separately. Tests do not run here; ask for them when you want them.
+
+Output is kept short (the first 10 problems) to save tokens. A teammate without cook installed sees no errors from these hooks.
+
+### Check, update or remove
+
+```bash
+python3 ~/.claude/skills/cook/scripts/cook_stack.py status          # what is installed, and is it current
+python3 ~/.claude/skills/cook/scripts/cook_stack.py update --apply  # move to a newer stack version
+python3 ~/.claude/skills/cook/scripts/cook_stack.py remove --apply  # undo everything setup did
+```
+
+Each one shows its plan first when run without `--apply`. `remove` puts back the original files and deletes only cook's own hooks. If you edited a file after setup, cook leaves it and tells you. When `remove` puts back a package lockfile, it prints the command that brings installed packages back in line (for example `npm ci`); it does not run it. It also clears Python's `__pycache__` folders inside folders cook created, but nowhere else.
+
+`status` also tells you if the package install failed during setup.
+
+If Heph already set the project up, cook changes nothing.
+
+### Inside a stack
+
+Each stack lives in `stacks/<name>/`. `stack.json` lists the files to copy, the packages, the commands, and what to protect. `stacks/SPEC.md` describes every field, and `python3 scripts/check_stacks.py` checks both stacks against it.
+
+- The configs enforce every rule a tool can check.
+- The stack's `SKILL.md` holds only the rules a tool cannot check. `MIGRATION.md` shows where every old rule went (kept in the repo, not installed).
+- `node stacks/web/test.mjs` proves the web configs: good code passes, and each file in `fixtures/bad/` fails with its expected rule.
 
 ## How to update
 

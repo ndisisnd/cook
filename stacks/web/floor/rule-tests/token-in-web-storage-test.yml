@@ -1,0 +1,10 @@
+id: token-in-web-storage
+valid:
+  - "localStorage.setItem('theme', 'dark');"
+  - "sessionStorage.setItem('draft', text);"
+  - "const token = localStorage.getItem('theme');"
+invalid:
+  - "localStorage.setItem('authToken', token);"
+  - "window.sessionStorage.setItem(`jwt`, t);"
+  - "localStorage.accessToken = token;"
+  - "localStorage['session_id'] = id;"

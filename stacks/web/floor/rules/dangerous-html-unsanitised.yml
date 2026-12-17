@@ -1,0 +1,15 @@
+# cook web security floor.
+id: dangerous-html-unsanitised
+language: tsx
+severity: error
+# Build output and dependencies: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "**/coverage/**", "**/.venv/**", "**/venv/**", "**/__pycache__/**"]
+message: 'dangerouslySetInnerHTML with unsanitised HTML is an XSS hole. Render JSX instead, or pass the HTML through DOMPurify.sanitize(...) in the same expression.'
+rule:
+  kind: jsx_attribute
+  has: { kind: property_identifier, regex: '^dangerouslySetInnerHTML$' }
+  not:
+    has:
+      stopBy: end
+      kind: call_expression
+      has: { field: function, regex: '(?i)sanitize' }

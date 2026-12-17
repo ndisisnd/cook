@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/cook/stacks/stack.schema.json",
+  "title": "cook stack manifest (stack.json)",
+  "description": "A stack manifest (stacks/<name>/stack.json) or, reserved for v1.8.0, a project manifest with parts[]. See stacks/SPEC.md.",
+  "type": "object",
+  "if": { "required": ["parts"] },
+  "then": { "$ref": "#/$defs/projectManifest" },
+  "else": { "$ref": "#/$defs/stackManifest" },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "relPath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$)).+$"
+    },
+    "glob": { "type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$)).+$" },
+    "globList": { "type": "array", "items": { "$ref": "#/$defs/glob" }, "uniqueItems": true },
+    "stackManifest": {
+      "type": "object",
+      "required": ["name", "version", "files", "commands"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "required": ["language"], "properties": { "language": { "const": "python" } } },
+          "else": { "required": ["devDependencies"] }
+        },
+        {
+          "if": { "required": ["floor"] },
+          "then": { "properties": { "commands": { "required": ["floor", "floorFile"] } } }
+        }
+      ],
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "language": { "type": "string", "enum": ["typescript", "python"] },
+        "last_reviewed": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "targets": { "type": "object", "additionalProperties": { "type": "string" } },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["from", "to"],
+            "additionalProperties": false,
+            "properties": {
+              "from": { "$ref": "#/$defs/relPath" },
+              "to": { "$ref": "#/$defs/relPath" }
+            }
+          }
+        },
+        "devDependencies": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } },
+        "testFiles": { "$ref": "#/$defs/globList" },
+        "detect": {
+          "type": "object",
+          "required": ["files"],
+          "additionalProperties": false,
+          "properties": {
+            "files": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/glob" }, "uniqueItems": true },
+            "packageDeps": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+            "weight": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "fileGlobs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/glob" }, "uniqueItems": true },
+        "protectedFiles": { "$ref": "#/$defs/globList" },
+        "gitignore": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "layer": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["file", "kind", "base"],
+            "additionalProperties": false,
+            "properties": {
+              "file": { "$ref": "#/$defs/glob" },
+              "kind": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+              "base": { "$ref": "#/$defs/relPath" }
+            }
+          }
+        },
+        "floor": {
+          "type": "object",
+          "required": ["config", "rules"],
+          "additionalProperties": false,
+          "properties": {
+            "config": { "$ref": "#/$defs/relPath" },
+            "rules": { "$ref": "#/$defs/relPath" }
+          }
+        },
+        "installTools": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "commands": {
+          "type": "object",
+          "required": ["typecheck", "lint", "lintFile", "test"],
+          "additionalProperties": { "type": "string", "minLength": 1 },
+          "properties": {
+            "install": { "type": "string", "minLength": 1 },
+            "typecheck": { "type": "string", "minLength": 1 },
+            "lint": { "type": "string", "minLength": 1 },
+            "lintFile": { "type": "string", "pattern": "\\{file\\}" },
+            "floor": { "type": "string", "minLength": 1 },
+            "floorFile": { "type": "string", "pattern": "\\{file\\}" },
+            "test": { "type": "string", "minLength": 1 },
+            "coverage": { "type": "string", "minLength": 1 },
+            "testByTag": { "type": "string", "pattern": "\\{tag\\}" },
+            "audit": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "projectManifest": {
+      "type": "object",
+      "required": ["parts"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "parts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["root", "stack"],
+            "additionalProperties": false,
+            "properties": {
+              "root": { "type": "string", "minLength": 1, "pattern": "^(\\.|(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+)$" },
+              "stack": { "$ref": "#/$defs/name" },
+              "source": { "type": "string", "enum": ["cook", "custom"] }
+            }
+          }
+        }
+      }
+    }
+  }
+}

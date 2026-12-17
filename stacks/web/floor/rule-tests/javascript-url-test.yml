@@ -1,0 +1,7 @@
+id: javascript-url
+valid:
+  - 'const a = <a href="/home">Home</a>;'
+  - "const b = <a href={url}>Go</a>;"
+invalid:
+  - 'const a = <a href="javascript:void(0)">Click</a>;'
+  - "const b = <a href={'JavaScript:alert(1)'}>Click</a>;"

@@ -24,9 +24,10 @@ python3 scripts/cook_run.py --project <dir> --args '--react --react:hooks fix re
 
 ## Management
 
-These flags do not load standards — they manage the optional telemetry log and
-terminate (unless combined with load args, in which case telemetry runs first).
-See [`refs/telemetry.md`](refs/telemetry.md).
+These flags do not load standards — they manage the optional telemetry log or set
+the project up, and terminate (unless combined with load args, in which case they
+run first). The agent routes them ([`refs/protocol-cook.md`](refs/protocol-cook.md)
+Step 0); `cook_run.py` rejects them. Telemetry: [`refs/telemetry.md`](refs/telemetry.md).
 
 | Flag | Action |
 |---|---|
@@ -34,6 +35,7 @@ See [`refs/telemetry.md`](refs/telemetry.md).
 | `--enable-telemetry` | Turn on the usage log (local store if the repo is `--init`-ed, else global) |
 | `--disable-telemetry` | Turn off the usage log; existing records are kept |
 | `--status` | Print telemetry stats to the console (local or global, whichever is active) |
+| `--setup [--stack web\|python] [--pm npm\|pnpm\|yarn\|bun]` | Set the project up: runs `cook_stack.py setup` as a dry run, shows the plan, applies only on the user's yes |
 
 ---
 

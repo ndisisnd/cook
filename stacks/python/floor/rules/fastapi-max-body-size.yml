@@ -1,0 +1,14 @@
+# cook python security floor. Same rule as the stack's ast-grep/rules/fastapi-max-body-size.yml; keep the two in step.
+id: fastapi-max-body-size
+language: python
+severity: error
+# Build output and dependencies: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "**/coverage/**", "**/.venv/**", "**/venv/**", "**/__pycache__/**"]
+message: 'Request bodies have no size limit by default. Pass FastAPI(max_body_size=1_048_576) or a value from settings; raise it only on upload routes.'
+rule:
+  kind: call
+  has: { field: function, regex: '^(fastapi\.)?FastAPI$' }
+  not:
+    has:
+      field: arguments
+      has: { kind: keyword_argument, has: { field: name, regex: ^max_body_size$ } }

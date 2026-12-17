@@ -67,5 +67,7 @@ Read the JSON envelope it prints:
 
 Return the envelope. Never inline the payload; the invoker reads the payload file.
 
+Setup (`/cook --setup`, a user ask, or a new-project task with no `.cook/stack.lock.json`): offer `python3 scripts/cook_stack.py setup --project <dir>` (+ any `--stack`/`--pm` given). Show its dry-run plan; rerun with `--apply` only after the user says yes. Never set up unasked.
+
 `/cook` args or a telemetry flag (`--init`, `--status`...): read [`refs/protocol-cook.md`](refs/protocol-cook.md) first.
 The step-by-step flow for a model that cannot run the script is [`refs/protocol-manual.md`](refs/protocol-manual.md).

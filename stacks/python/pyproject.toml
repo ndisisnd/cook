@@ -20,12 +20,9 @@ dev = [
   "ast-grep-cli>=0.51.2,<0.52", # pre-1.0: stay on one minor; 0.51.2+ fails empty rule tests
 ]
 
-[build-system]
-requires = ["uv_build>=0.13,<0.14"]
-build-backend = "uv_build"
-
 [tool.uv]
 required-version = ">=0.13"
+package = false                 # works for src/ apps and flat scripts alike; no build step
 exclude-newer = "7 days"        # supply-chain cooldown
 # Security floors. They apply only when the project depends on the library.
 constraint-dependencies = [
@@ -71,7 +68,7 @@ ignore = [
 
 # ---------------- ty ----------------
 [tool.ty.src]
-include = ["src", "tests"]      # scripts/ hold PEP 723 scripts with their own dependencies
+exclude = ["scripts"]           # PEP 723 scripts carry their own dependencies
 
 [tool.ty.rules]
 all = "error"                   # ty has no strict preset; this is strict
@@ -91,6 +88,7 @@ minversion = "9.2"
 strict = true                   # unknown marks, config keys and xfail passes fail
 testpaths = ["tests"]           # evals/ stay out of unit runs
 addopts = ["--import-mode=importlib", "-ra", "--disable-socket", "--allow-unix-socket"]
+pythonpath = ["src", "."]       # tests import from src/ and the root, packaged or not
 filterwarnings = ["error"]      # add narrow `ignore:` lines, each with a reason
 anyio_mode = "auto"             # async tests are plain `async def`
 markers = ["criterion(id): links a test to an acceptance criterion, e.g. criterion(id=\"AUTH-1.1\")"]

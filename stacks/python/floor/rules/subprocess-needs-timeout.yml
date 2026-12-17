@@ -1,0 +1,14 @@
+# cook python security floor. Same rule as the stack's ast-grep/rules/subprocess-needs-timeout.yml; keep the two in step.
+id: subprocess-needs-timeout
+language: python
+severity: error
+# Build output and dependencies: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "**/coverage/**", "**/.venv/**", "**/venv/**", "**/__pycache__/**"]
+message: 'A subprocess without timeout= can hang forever. Pass timeout=<seconds> (and check=True).'
+rule:
+  kind: call
+  has: { field: function, regex: '^subprocess\.(run|call|check_call|check_output)$' }
+  not:
+    has:
+      field: arguments
+      has: { kind: keyword_argument, has: { field: name, regex: ^timeout$ } }

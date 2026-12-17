@@ -27,12 +27,62 @@ FILES=(
   refs/telemetry.md
   scripts/check_freshness.py
   scripts/check_index_routes.py
+  scripts/check_stacks.py
   scripts/cook_cache.py
   scripts/cook_compile.py
+  scripts/cook_hook.py
+  scripts/cook_layer.py
   scripts/cook_route.py
   scripts/cook_run.py
+  scripts/cook_stack.py
   scripts/cook_telemetry.py
   scripts/gen_install_files.py
+  stacks/SPEC.md
+  stacks/python/SKILL.md
+  stacks/python/ast-grep/rules/anthropic-forced-tool-choice.yml
+  stacks/python/ast-grep/rules/commit-after-yield.yml
+  stacks/python/ast-grep/rules/cors-wildcard-credentials.yml
+  stacks/python/ast-grep/rules/fastapi-debug-true.yml
+  stacks/python/ast-grep/rules/fastapi-max-body-size.yml
+  stacks/python/ast-grep/rules/jwt-decode-unverified.yml
+  stacks/python/ast-grep/rules/no-asyncio-run-in-tests.yml
+  stacks/python/ast-grep/rules/no-file-suppression.yml
+  stacks/python/ast-grep/rules/script-needs-inline-metadata.yml
+  stacks/python/ast-grep/rules/subprocess-needs-timeout.yml
+  stacks/python/ast-grep/rules/suppression-needs-reason.yml
+  stacks/python/ast-grep/rules/testclient-needs-with.yml
+  stacks/python/conftest.py
+  stacks/python/floor/rules/cors-wildcard-credentials.yml
+  stacks/python/floor/rules/fastapi-debug-true.yml
+  stacks/python/floor/rules/fastapi-max-body-size.yml
+  stacks/python/floor/rules/jwt-decode-unverified.yml
+  stacks/python/floor/rules/subprocess-needs-timeout.yml
+  stacks/python/floor/rules/subprocess-shell-true.yml
+  stacks/python/floor/rules/unsafe-deserialisation.yml
+  stacks/python/floor/sgconfig.yml
+  stacks/python/layer/ruff.toml
+  stacks/python/pyproject.toml
+  stacks/python/refs/ai.md
+  stacks/python/refs/api.md
+  stacks/python/refs/data.md
+  stacks/python/sgconfig.yml
+  stacks/python/stack.json
+  stacks/stack.schema.json
+  stacks/web/SKILL.md
+  stacks/web/eslint.config.js
+  stacks/web/floor/rules/dangerous-html-unsanitised.yml
+  stacks/web/floor/rules/javascript-url.yml
+  stacks/web/floor/rules/no-eval.yml
+  stacks/web/floor/rules/no-new-function.yml
+  stacks/web/floor/rules/postmessage-wildcard.yml
+  stacks/web/floor/rules/secret-in-vite-env.yml
+  stacks/web/floor/rules/token-in-web-storage.yml
+  stacks/web/floor/sgconfig.yml
+  stacks/web/layer/eslint.base.mjs
+  stacks/web/layer/tsconfig.base.json
+  stacks/web/stack.json
+  stacks/web/tsconfig.json
+  stacks/web/vitest.config.ts
   standards/apple/SKILL.md
   standards/apple/_INDEX.md
   standards/apple/refs/tooling.md
@@ -241,6 +291,8 @@ main() {
   echo "  Ask your coding agent to run /cook (or 'cook') before any coding task."
   echo "  Cook detects your stack, loads the matching standards, and returns a"
   echo "  compiled rules payload — no manual setup required."
+  echo "  To set up a project's lint, type-check and security tools, ask your agent"
+  echo "  to 'set up this project with cook' (it shows the plan before changing anything)."
   echo ""
   echo -e "${BOLD}Skill path${RESET}"
   echo "  $DEST/SKILL.md"

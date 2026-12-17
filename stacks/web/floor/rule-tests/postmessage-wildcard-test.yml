@@ -1,0 +1,9 @@
+id: postmessage-wildcard
+valid:
+  - "window.parent.postMessage({ m }, 'https://app.example.com');"
+  - "worker.postMessage(data);"
+  - "window.parent.postMessage(msg, { targetOrigin: origin });"
+invalid:
+  - "window.parent.postMessage({ message }, '*');"
+  - 'postMessage(msg, "*");'
+  - "iframe.contentWindow.postMessage(msg, { targetOrigin: '*' });"

@@ -2,9 +2,9 @@
 
 Read this file when `/cook` carries args or a telemetry flag. `SKILL.md` covers the plain run.
 
-## Step 0: telemetry flags
+## Step 0: admin flags
 
-If the invocation carries `--init`, `--enable-telemetry`, `--disable-telemetry` or `--status`, read [`telemetry.md`](telemetry.md) and run its command with `--project <dir>`. If the flag is the whole invocation, print the output and stop. Otherwise strip the flag and continue with the remaining args. `cook_run.py` records the fire itself.
+If the invocation carries `--init`, `--enable-telemetry`, `--disable-telemetry` or `--status`, read [`telemetry.md`](telemetry.md) and run its command with `--project <dir>`. If the flag is the whole invocation, print the output and stop. Otherwise strip the flag and continue with the remaining args. `cook_run.py` records the fire itself. `--setup` (+`--stack`/`--pm`): do SKILL.md Setup; strip all three.
 
 ## Run
 

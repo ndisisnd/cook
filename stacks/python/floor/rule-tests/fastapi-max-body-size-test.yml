@@ -1,0 +1,6 @@
+id: fastapi-max-body-size
+valid:
+  - 'app = FastAPI(max_body_size=1_048_576)'
+invalid:
+  - 'app = FastAPI()'
+  - 'app = fastapi.FastAPI(title="api")'

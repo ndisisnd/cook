@@ -1,0 +1,7 @@
+id: dangerous-html-unsanitised
+valid:
+  - "const a = <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html) }} />;"
+  - "const b = <div>{html}</div>;"
+invalid:
+  - "const a = <div dangerouslySetInnerHTML={{ __html: html }} />;"
+  - "const b = <section dangerouslySetInnerHTML={markup} />;"

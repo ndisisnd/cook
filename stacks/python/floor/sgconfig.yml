@@ -1,0 +1,4 @@
+# cook python stack security floor. cook owns this file: it is copied to .cook/python/floor/ and
+# refreshed by `cook_stack.py update`. Project lint config cannot switch these rules off.
+ruleDirs:
+  - rules
