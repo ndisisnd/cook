@@ -6,6 +6,15 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-17
 
+### [25] — cook v1.7.0: set up a project with one command
+
+This release packages the v1.7.0 work: `/cook --setup` (or "set up this project with cook") shows a plan, and on a yes adds the stack's tools, a security floor and Claude Code checks that run while the agent works. Existing projects keep their settings, and setup can be undone exactly. Web stack 0.3.0 and Python stack 0.2.0 ship with it.
+
+Spec: v1.7.0-plan (workspace/update/v1.7.0-plan.md)
+
+- `RELEASES.md`: Changed — v1.7.0 notes dated 2026-12-17 (no longer draft); stack versions and linter protection listed
+- `README.md`: Changed — release banner for v1.7.0
+
 ### [24] — Web stack 0.3.0 and Python stack 0.2.0
 
 Both stacks changed in v1.7.0 (security floor, layering, new manifest fields, Python fixes), so they get new version numbers. That lets cook's `status` and `update` tell an older setup from the current one.

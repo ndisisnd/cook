@@ -2,7 +2,7 @@
 
 What's new for you, release by release.
 
-## v1.7.0 — unreleased (draft)
+## v1.7.0 — 2026-12-17
 
 > Type `/cook --setup` (or ask your agent to "set up this project with cook"), and cook installs the project's type checker, linter and a small set of security rules, then wires them into Claude Code so they run while the agent works. It shows you the plan first and changes nothing until you say yes. One command undoes it all.
 
@@ -19,6 +19,8 @@ What's new for you, release by release.
 ### 📈 Improved
 
 - The installer now ships the stacks, so any agent with cook installed can find and apply them.
+- Web stack 0.3.0 and Python stack 0.2.0. Python setup works for plain script folders as well as packaged apps, and runs every lint tool instead of stopping at the first failure.
+- Your own linter settings are protected too, whichever linter you use, so the agent can't quietly switch a check off.
 
 ### Behaviour change
 
@@ -29,7 +31,6 @@ What's new for you, release by release.
 
 - Projects made of parts (for example a React front end with a Go back end) and stacks built from your own codebase: planned for v1.8.0.
 - A Go stack: planned for v1.9.0.
-- Proof runs on fresh sample projects in a real Claude Code session (Phase 5).
 
 ## v1.6.0 — 2026-12-17
 

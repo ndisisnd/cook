@@ -39,11 +39,11 @@ With little to zero software engineering knowledge, expertise, and skills, you c
 
 </div>
 
-<!-- mkpub:release v1.6.0 -->
+<!-- mkpub:release v1.7.0 -->
 > [!NOTE]
-> **🚀 New in v1.6.0 · Half the rules, the same catch rate, and tools that enforce the rest**
+> **🚀 New in v1.7.0 · Set up a project with one command, with checks that run while the agent works**
 >
-> Your agent now reads about 40% less per task, and still catches every planted bug in cook's blind test (36 of 36). About 70 rules moved from text into lint and build checks, with copy-ready tool kits for seven languages, web stack 0.2.0 and a new Python stack. cook now targets Claude Code only. Re-run the installer to pick it up.
+> Type `/cook --setup` or ask your agent to "set up this project with cook". cook shows you the plan, and on your yes adds the type checker, linter and a security floor, then runs them automatically in Claude Code: after every edit, and as a warning at the end of each turn. Existing projects keep their own settings, and one command undoes it all. Web stack 0.3.0, Python stack 0.2.0. Re-run the installer to pick it up.
 > Update with `curl -fsSL https://raw.githubusercontent.com/ndisisnd/cook/main/install.sh | bash` · [Release notes](RELEASES.md)
 <!-- /mkpub:release -->
 
