@@ -39,11 +39,11 @@ With little to zero software engineering knowledge, expertise, and skills, you c
 
 </div>
 
-<!-- mkpub:release v1.7.0 -->
+<!-- mkpub:release v1.8.0 -->
 > [!NOTE]
-> **🚀 New in v1.7.0 · Set up a project with one command, with checks that run while the agent works**
+> **🚀 New in v1.8.0 · One setup for repos with several parts, even in languages cook has no stack for**
 >
-> Type `/cook --setup` or ask your agent to "set up this project with cook". cook shows you the plan, and on your yes adds the type checker, linter and a security floor, then runs them automatically in Claude Code: after every edit, and as a warning at the end of each turn. Existing projects keep their own settings, and one command undoes it all. Web stack 0.3.0, Python stack 0.2.0. Re-run the installer to pick it up.
+> A React front end with a Go back end, or a monorepo with `apps/*` and `packages/*`: `/cook --setup` now covers every part in one plan. cook uses its own stack where one fits, and elsewhere builds checks from the tools the folder already uses, running each once to prove it works. Each edit is then checked by its own folder's tools. Single-project repos work exactly as before. Re-run the installer to pick it up.
 > Update with `curl -fsSL https://raw.githubusercontent.com/ndisisnd/cook/main/install.sh | bash` · [Release notes](RELEASES.md)
 <!-- /mkpub:release -->
 
@@ -188,7 +188,7 @@ When enabled, each successful fire appends one record — the intent, the raw pr
 
 cook can set up a project's checking tools for you: the type checker, the linter, and a small set of security rules. After setup, your coding agent gets those checks automatically while it works. You do not have to remember to run them.
 
-**How to start.** Type `/cook --setup`, or ask your agent to "set up this project with cook". You can name the stack or package manager up front: `/cook --setup --stack web --pm pnpm`. cook's skill tells the agent to offer setup when you ask, or when a new project has no cook setup yet. It never sets anything up unasked.
+**How to start.** Type `/cook --setup`, or ask your agent to "set up this project with cook". You can name the stack or package manager up front: `/cook --setup --stack web --pm pnpm`. In a repo with several parts, choose per folder with `--part backend=custom` (or `=web`, `=python`, `=skip`). cook's skill tells the agent to offer setup when you ask, or when a new project has no cook setup yet. It never sets anything up unasked.
 
 ### What setup does
 
@@ -224,6 +224,21 @@ Setup also reports every place your project is looser than cook, so you can deci
 
 When a config has a shape cook doesn't recognise, cook doesn't touch it. It prints the exact line to add by hand instead.
 
+### Repos with several parts
+
+Many repos mix things: a React `frontend/` next to a Go `backend/`, or a monorepo with `apps/*` and `packages/*`. One setup covers all of them, in one plan.
+
+- **Finding the parts.** cook looks at the repo root, each top-level folder, and `apps/*`, `packages/*` and `services/*`. A folder is a part when it has its own project file (`package.json`, `go.mod`, `pyproject.toml`, `Cargo.toml`).
+- **cook's own stacks where they fit.** A part that matches `web` or `python` is set up exactly as above, inside its own folder.
+- **A custom stack where none fits.** cook reads what the part already uses (Makefile or Taskfile targets, `package.json` scripts, Go, Rust and Python tool settings, linter configs) and turns it into checks. Nothing is invented and the agent never writes it by hand.
+- **Proven before saved.** During the dry run cook runs each command it found once. A command that can't run (tool not installed, missing script, broken config) is dropped, and the plan says why. A command that runs and finds problems is kept, because it works. Tests are never run here.
+- **Nothing found means nothing set up.** A part with no checking tools is skipped, and the plan says so.
+- **Checks only.** A custom stack runs the project's own tools. It adds no cook rules, no security floor and no config files. The linter configs it relies on are protected from the agent.
+- **This repo only.** A custom stack is stored in `.cook/stacks/` and belongs to the repo it was built in. Copied into another repo, it is refused. Clones and forks of the same repo are fine. So are CI checkouts that download only recent history.
+- **When cook later ships a stack for that language** (Go is planned for v1.9.0), `status` tells you and shows the command to switch. cook never switches by itself.
+
+After setup, each edit runs the checks of the part it belongs to, and the end-of-turn warning lists results per part.
+
 ### The security floor
 
 Every setup installs a small set of security rules under `.cook/<stack>/floor/`. Examples: no `eval`, no unsanitised HTML, no secrets in browser code, no unverified login tokens, no subprocess calls without a timeout. These run in both empty and layered projects. Your own lint config cannot switch them off, and the hooks stop the agent from editing them.
@@ -240,7 +255,7 @@ Output is kept short (the first 10 problems) to save tokens. A teammate without 
 
 ```bash
 python3 ~/.claude/skills/cook/scripts/cook_stack.py status          # what is installed, and is it current
-python3 ~/.claude/skills/cook/scripts/cook_stack.py update --apply  # move to a newer stack version
+python3 ~/.claude/skills/cook/scripts/cook_stack.py update --apply  # move to a newer stack version, re-check custom parts
 python3 ~/.claude/skills/cook/scripts/cook_stack.py remove --apply  # undo everything setup did
 ```
 

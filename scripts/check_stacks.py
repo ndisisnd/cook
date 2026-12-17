@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
-"""Validate cook stack manifests against stacks/stack.schema.json (v1.7.0).
+"""Validate cook stack manifests against stacks/stack.schema.json (v1.8.0).
 
 Stdlib only. It runs a small JSON Schema interpreter that covers just the
 keywords stack.schema.json uses, then checks things a schema cannot see:
 every files[].from, layer[].base and floor path exists on disk, the stack
-name matches its folder, the floor commands point at the floor config, and
-project manifests (parts[], reserved for v1.8.0) name real cook stacks.
+name matches its folder, the floor commands point at the floor config,
+project manifests (parts[]) name real cook stacks, and custom stacks
+(source: custom, v1.8.0) keep at least one check, have a proof for every
+command and sit in the folder their part root names.
 
 Usage
 -----
-  check_stacks.py            validate every stacks/*/stack.json
-  check_stacks.py PATH ...   validate these manifests (a stack.json, or a
-                             project manifest with parts[])
+  check_stacks.py                 validate every stacks/*/stack.json
+  check_stacks.py PATH ...        validate these manifests (a stack.json, a
+                                  custom stack, or a project manifest with parts[])
+  check_stacks.py --custom PATH   validate one custom stack manifest
+                                  (.cook/stacks/<slug>/stack.json); fails when
+                                  PATH is not a custom stack. Repeatable.
 
 Exit 0 when everything is valid, 1 when any problem is found.
 """
@@ -32,7 +37,11 @@ _TYPES = {
 }
 
 
-def _is_type(value, name: str) -> bool:
+def _is_type(value, name) -> bool:
+    if isinstance(name, list):  # JSON Schema type union, e.g. ["string", "null"]
+        return any(_is_type(value, n) for n in name)
+    if name == "null":
+        return value is None
     if isinstance(value, bool) and name in ("integer", "number"):
         return False
     return isinstance(value, _TYPES[name])
@@ -113,9 +122,45 @@ def _show(path: Path) -> str:
         return str(path)
 
 
+CHECK_SLOTS = ("typecheck", "lint", "lintFile")
+
+
+def custom_slug(part_root: str) -> str:
+    r = part_root.strip("/")
+    return "root" if r in ("", ".") else r.replace("/", "-")
+
+
+def custom_checks(doc: dict, manifest: Path) -> list[str]:
+    """Custom stack rules the schema cannot express (SPEC "Custom stacks")."""
+    errs: list[str] = []
+    cmds = doc.get("commands") if isinstance(doc.get("commands"), dict) else {}
+    proof = doc.get("proof") if isinstance(doc.get("proof"), dict) else {}
+    if not any(k in cmds for k in CHECK_SLOTS):
+        errs.append("commands: needs at least one of typecheck, lint, lintFile")
+    for k in sorted(set(cmds) - set(proof)):
+        errs.append(f"proof.{k}: missing (every command must have been checked)")
+    for k in sorted(set(proof) - set(cmds)):
+        errs.append(f"proof.{k}: no command {k!r}")
+    try:
+        inside = manifest.resolve().is_relative_to(STACKS.resolve())
+    except OSError:
+        inside = False
+    if inside:
+        errs.append("custom stacks never ship in cook's stacks/ folder; they live in one repo's .cook/stacks/")
+    root = doc.get("partRoot")
+    parent = manifest.parent
+    if (isinstance(root, str) and parent.parent.name == "stacks" and parent.parent.parent.name == ".cook"
+            and not re.fullmatch(re.escape(custom_slug(root)) + r"(-[0-9]+)?", parent.name)):
+        # A "-N" suffix is how setup keeps colliding slugs apart (apps/web vs apps-web).
+        errs.append(f"partRoot: {root!r} belongs in .cook/stacks/{custom_slug(root)}/, not {parent.name}/")
+    return errs
+
+
 def disk_checks(doc: dict, manifest: Path) -> list[str]:
     """Checks the schema cannot express: paths on disk and cross-field links."""
     errs: list[str] = []
+    if doc.get("source") == "custom" and "parts" not in doc:
+        return custom_checks(doc, manifest)
     if "parts" in doc:
         roots = [p.get("root") for p in doc.get("parts", []) if isinstance(p, dict)]
         norm = [str(Path(r)) for r in roots if isinstance(r, str)]
@@ -165,13 +210,15 @@ def disk_checks(doc: dict, manifest: Path) -> list[str]:
     return errs
 
 
-def check(manifest: Path, schema: dict) -> list[str]:
+def check(manifest: Path, schema: dict, custom: bool = False) -> list[str]:
     try:
         doc = json.loads(manifest.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return ["file not found"]
     except json.JSONDecodeError as exc:
         return [f"not valid JSON: {exc}"]
+    if custom and (not isinstance(doc, dict) or doc.get("source") != "custom" or "parts" in doc):
+        return ['not a custom stack manifest (needs "source": "custom")']
     errs = validate(doc, schema, schema)
     if isinstance(doc, dict):
         errs += disk_checks(doc, manifest)
@@ -182,15 +229,20 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Validate cook stack manifests.")
     ap.add_argument("paths", nargs="*", type=Path,
                     help="manifests to check (default: stacks/*/stack.json)")
+    ap.add_argument("--custom", action="append", type=Path, default=[], metavar="PATH",
+                    help="a custom stack manifest (.cook/stacks/<slug>/stack.json) to check")
     args = ap.parse_args(argv)
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
-    paths = args.paths or sorted(STACKS.glob("*/stack.json"))
+    jobs = [(p, False) for p in args.paths] + [(p, True) for p in args.custom]
+    if not jobs:
+        jobs = [(p, False) for p in sorted(STACKS.glob("*/stack.json"))]
+    paths = [p for p, _ in jobs]
     if not paths:
         print(f"check_stacks: no stack.json found under {STACKS}", file=sys.stderr)
         return 1
     bad = 0
-    for p in paths:
-        errs = check(p, schema)
+    for p, custom in jobs:
+        errs = check(p, schema, custom)
         if errs:
             bad += 1
             print(f"FAIL {p}")

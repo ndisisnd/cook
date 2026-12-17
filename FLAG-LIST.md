@@ -35,7 +35,7 @@ Step 0); `cook_run.py` rejects them. Telemetry: [`refs/telemetry.md`](refs/telem
 | `--enable-telemetry` | Turn on the usage log (local store if the repo is `--init`-ed, else global) |
 | `--disable-telemetry` | Turn off the usage log; existing records are kept |
 | `--status` | Print telemetry stats to the console (local or global, whichever is active) |
-| `--setup [--stack web\|python] [--pm npm\|pnpm\|yarn\|bun]` | Set the project up: runs `cook_stack.py setup` as a dry run, shows the plan, applies only on the user's yes |
+| `--setup [--stack web\|python] [--pm npm\|pnpm\|yarn\|bun] [--part ROOT=STACK\|custom\|skip]` | Set the project up: runs `cook_stack.py setup` as a dry run, shows the plan, applies only on the user's yes. In a repo with several parts, `--part` picks the stack for one folder (repeatable) |
 
 ---
 
