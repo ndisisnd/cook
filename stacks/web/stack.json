@@ -1,6 +1,6 @@
 {
   "name": "web",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "language": "typescript",
   "last_reviewed": "2026-12-17",
   "targets": {

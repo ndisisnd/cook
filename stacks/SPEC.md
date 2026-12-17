@@ -22,7 +22,7 @@ All paths use `/`. No path may be absolute or contain `..`.
 |---|---|---|---|
 | `name` | yes | string, `^[a-z][a-z0-9-]*$` | Stack name. Must match the folder name. |
 | `version` | yes | string, `X.Y.Z` | Stack version. Config file headers name it as `cook <name> stack <version>`. |
-| `language` | no | `"typescript"` or `"python"` | The ecosystem. It decides the package manager family. Missing means `"typescript"` (web 0.2.0 had no `language`). |
+| `language` | no | `"typescript"` or `"python"` | The ecosystem. It decides the package manager family. Missing means `"typescript"` (web 0.2.0 and earlier had no `language`). |
 | `last_reviewed` | no | `YYYY-MM-DD` | When the versions were last checked. |
 | `targets` | no | object of strings | Tool versions the stack was built for. Information only. Keys are free. |
 

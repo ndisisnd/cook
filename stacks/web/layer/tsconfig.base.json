@@ -1,4 +1,4 @@
-// cook web stack 0.2.0, layer base. cook owns this file: it is copied to .cook/web/ and the
+// cook web stack 0.3.0, layer base. cook owns this file: it is copied to .cook/web/ and the
 // project's tsconfig extends it. Anything the project's own tsconfig sets wins over it.
 // Only checking flags live here. Module, emit and `types` settings stay the project's, so
 // layering never changes how the project builds.

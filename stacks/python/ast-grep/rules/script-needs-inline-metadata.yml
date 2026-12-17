@@ -1,4 +1,4 @@
-# cook python stack 0.1.0. Installed by copy; this project owns its copy.
+# cook python stack 0.2.0. Installed by copy; this project owns its copy.
 id: script-needs-inline-metadata
 language: python
 severity: error

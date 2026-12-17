@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-17
 
+### [24] — Web stack 0.3.0 and Python stack 0.2.0
+
+Both stacks changed in v1.7.0 (security floor, layering, new manifest fields, Python fixes), so they get new version numbers. That lets cook's `status` and `update` tell an older setup from the current one.
+
+Spec: v1.7.0-plan (workspace/update/v1.7.0-plan.md)
+
+- `stacks/web/stack.json`, config and layer headers: Changed — version 0.2.0 → 0.3.0
+- `stacks/python/stack.json`, config, rule and layer headers: Changed — version 0.1.0 → 0.2.0
+- `stacks/SPEC.md`: Changed — `language` note reads "web 0.2.0 and earlier"
+
 ### [23] — cook v1.7.0 (draft): "set up this project with cook" in one command, with automatic checks
 
 An agent can now set up a web or Python project with a single cook command, or with `/cook --setup`. It shows a preview first and changes nothing until the user says yes. Setup adds the stack's tools and turns on Claude Code checks: lint after every edit, protected config files the agent can't loosen, and a warn-only summary at the end of each turn. Existing projects keep their own settings: cook layers its settings underneath, adds a small security floor the project can't switch off, and never installs a second linter. Undo puts every file back exactly. All of this was proven end to end in real Claude Code sessions on four sample projects.
