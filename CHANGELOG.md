@@ -6,6 +6,15 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-17
 
+### [27] — cook v1.8.0: one setup for repos with several parts
+
+This release packages the v1.8.0 work: setup covers repos with several parts in one plan, using cook's stacks where they fit and custom stacks built from each folder's own tools elsewhere. Stack versions are unchanged (web 0.3.0, Python 0.2.0).
+
+Spec: v1.8.0-plan (workspace/update/v1.8.0-plan.md)
+
+- `RELEASES.md`: Changed — v1.8.0 notes dated 2026-12-17 (no longer draft)
+- `README.md`: Changed — release banner for v1.8.0
+
 ### [26] — cook v1.8.0 (draft): one setup for repos with several parts, including languages cook has no stack for
 
 Setup now works on repos that mix languages or hold several projects, such as a React front end with a Go back end. cook uses its own stack where one fits. Everywhere else it builds checks from the tools the folder already uses, and runs each one once to make sure it works before saving it. One plan covers the whole repo, and each edit is then checked by the tools of the folder it belongs to. A folder with no tools is skipped and reported, never guessed. A custom stack belongs to its own repo and is refused if copied elsewhere. Single-project repos behave exactly as in v1.7.0.

@@ -2,7 +2,7 @@
 
 What's new for you, release by release.
 
-## v1.8.0 — draft
+## v1.8.0 — 2026-12-17
 
 > Setup now works on repos that mix languages or hold several projects, like a React front end with a Go back end. cook sets up its own stack where one fits, and for everything else it builds checks from the tools the project already uses, after running each one to make sure it works. One plan, one yes, and every edit is checked by the tools of the folder it belongs to.
 

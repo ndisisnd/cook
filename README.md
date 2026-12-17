@@ -39,11 +39,11 @@ With little to zero software engineering knowledge, expertise, and skills, you c
 
 </div>
 
-<!-- mkpub:release v1.7.0 -->
+<!-- mkpub:release v1.8.0 -->
 > [!NOTE]
-> **🚀 New in v1.7.0 · Set up a project with one command, with checks that run while the agent works**
+> **🚀 New in v1.8.0 · One setup for repos with several parts, even in languages cook has no stack for**
 >
-> Type `/cook --setup` or ask your agent to "set up this project with cook". cook shows you the plan, and on your yes adds the type checker, linter and a security floor, then runs them automatically in Claude Code: after every edit, and as a warning at the end of each turn. Existing projects keep their own settings, and one command undoes it all. Web stack 0.3.0, Python stack 0.2.0. Re-run the installer to pick it up.
+> A React front end with a Go back end, or a monorepo with `apps/*` and `packages/*`: `/cook --setup` now covers every part in one plan. cook uses its own stack where one fits, and elsewhere builds checks from the tools the folder already uses, running each once to prove it works. Each edit is then checked by its own folder's tools. Single-project repos work exactly as before. Re-run the installer to pick it up.
 > Update with `curl -fsSL https://raw.githubusercontent.com/ndisisnd/cook/main/install.sh | bash` · [Release notes](RELEASES.md)
 <!-- /mkpub:release -->
 
