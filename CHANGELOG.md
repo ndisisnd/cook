@@ -6,6 +6,15 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-18
 
+### [29] — cook v1.9.0: choose your stack, piece by piece (release)
+
+cook v1.9.0 is ready: setup reads the project first, recommends a stack per part, and lets people take all, some or none of it, in a recommended mode or a custom menu. Stacks move to web 0.4.0 and python 0.3.0.
+
+Spec: v1.9.0-plan (workspace/update/v1.9.0-plan.md)
+
+- `CHANGELOG.md`: entry [29]
+- Tags: `v1.9.0`, `stacks-web-v0.4.0`, `stacks-python-v0.3.0`
+
 ### [28] — cook v1.9.0: choose your stack, piece by piece
 
 Setup becomes a conversation the user steers: cook reads the project first, recommends a stack per part, and shows one table with a row for every piece, so the user can take all of it, some of it, or none of it. The user's own settings win unless they say otherwise, and a second, custom mode lets them pick every piece from a menu. Mobile folders (Flutter, Dart, Swift, Android, React Native) are now found and set up from their own tools.
