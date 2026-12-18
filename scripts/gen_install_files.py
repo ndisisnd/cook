@@ -5,8 +5,8 @@ The array was hand-maintained (114 entries) and drifted from disk. This script
 derives it from `git ls-files --cached --others --exclude-standard` — tracked
 plus untracked-but-not-ignored files — filtered to the runtime surface:
 
-  SKILL.md, agents/, refs/, vocab/, scripts/, standards/, and the runtime
-  parts of stacks/ (see stack_files below)
+  SKILL.md, agents/, refs/, vocab/, scripts/, standards/, the runtime
+  parts of stacks/ (see stack_files below), and the kit files setup offers
 
 Gitignored content (local shelves, dev dirs) is excluded automatically,
 matching the shipping policy. Run after adding/removing any runtime file:
@@ -25,6 +25,8 @@ ROOT = Path(__file__).resolve().parent.parent
 INSTALL = ROOT / "install.sh"
 PREFIXES = ("agents/", "refs/", "vocab/", "scripts/", "standards/")
 STACK_SHARED = {"stacks/SPEC.md", "stacks/stack.schema.json"}
+# v1.9.0: mobile kit files that cook_detect.kit_suggestions() offers during setup.
+KIT_FILES = {"kits/dart/analysis_options.yaml", "kits/apple/verify-release.sh"}
 
 
 def stack_files(listed: list[str]) -> set[str]:
@@ -56,6 +58,7 @@ def runtime_files() -> list[str]:
     ).stdout.splitlines()
     keep = {f for f in out if f == "SKILL.md" or f.startswith(PREFIXES)}
     keep |= stack_files(out)
+    keep |= {f for f in out if f in KIT_FILES}
     return sorted(keep, key=lambda f: (f != "SKILL.md", f))
 
 

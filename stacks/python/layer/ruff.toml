@@ -1,4 +1,4 @@
-# cook python stack 0.2.0, layer base. cook owns this file: it is copied to .cook/python/ and the
+# cook python stack 0.3.0, layer base. cook owns this file: it is copied to .cook/python/ and the
 # project's Ruff config extends it (`extend = ".cook/python/ruff.toml"` under [tool.ruff]).
 # Anything the project sets wins: its `ignore` adds to cook's, and a `select` replaces cook's rule list.
 # Same rules as the stack's pyproject.toml [tool.ruff.*] tables.

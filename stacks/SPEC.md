@@ -1,4 +1,4 @@
-# cook stack manifest — `stack.json` spec (v1.8.0)
+# cook stack manifest — `stack.json` spec (v1.9.0)
 
 A stack is a small, tool-first package for one kind of project. Each stack lives in `stacks/<name>/`. Its `stack.json` tells a harness what to copy, what to install, which commands check the code, and which files the agent must not edit.
 
@@ -11,6 +11,7 @@ This spec is for any harness that applies a stack: cook's own `scripts/cook_stac
 - **Part root**: the folder of a part. Paths in `files[].to`, `protectedFiles`, `fileGlobs`, `testFiles` and `detect.files` are relative to it. All commands run with the part root as the working folder.
 - **Fresh mode**: the project has no config of its own for a tool. The harness copies the stack file.
 - **Layered mode**: the project already has its own config. The harness copies cook's base config to `.cook/<name>/` and adds one line to the project config so it extends cook's base. See `layer`.
+- **Piece**: one part of a stack the user can take or leave on its own (type check, lint, tests, security floor...). See "Pieces (v1.9.0)".
 
 All paths use `/`. No path may be absolute or contain `..`.
 
@@ -116,6 +117,46 @@ Rules for every command:
 - **Warnings**: web `lint` uses `--max-warnings 0`, so warnings also give a non-zero exit. A hook that only warns should still tell warnings and errors apart when it reports.
 - A harness may resolve commands differently per project (for example extra `--config` flags in layered mode). It records the resolved commands in its lock file and runs those.
 
+## Pieces (v1.9.0)
+
+A stack is a list of pieces. Each piece is one row in the setup table and one choice for the user: take it, keep their own tool, or turn it off. `pieces` says what each piece owns, so a harness can install only the pieces the user chose.
+
+```json
+"pieces": {
+  "types":    { "label": "ty (strict)", "packages": ["ty"], "commands": ["typecheck"], "needs": ["packages"] },
+  "lint":     { "files": ["sgconfig.yml"], "layer": ["pyproject.toml"], "packages": ["ruff", "ast-grep-cli"],
+                "commands": ["lint", "lintFile"], "needs": ["packages"] },
+  "floor":    { "rules": "floor/rules/", "installTools": ["ast-grep-cli>=0.51.2,<0.52"],
+                "commands": ["floor", "floorFile"], "needs": [] },
+  "packages": { "files": ["pyproject.toml"], "commands": ["install", "audit"], "needs": [] }
+}
+```
+
+Piece ids in a stack manifest: `types`, `lint`, `format`, `tests`, `floor`, `packages`, `skill`. Every field of a piece is optional.
+
+| Field | Meaning |
+|---|---|
+| `label` | Short name of what cook installs for this piece, shown in the table ("ty (strict)"). |
+| `note` | One line for pieces that install nothing themselves (for example `format` when the stack ships no formatter). |
+| `files` | `files[].to` entries this piece copies. |
+| `layer` | `layer[].file` entries this piece layers. |
+| `packages` | Package names this piece brings: `devDependencies` keys for `typescript`; for `python`, the names in the `dev` group of the stack's `pyproject.toml` (normalised: lower case, `_` and `.` read as `-`). |
+| `installTools` | `installTools` entries this piece needs. |
+| `commands` | `commands` keys this piece runs. |
+| `needs` | Other pieces of this stack it cannot work without. If the user turns one of them off, this piece goes off too, and the table says why. |
+| `rules` | `floor` piece only: the floor rules folder (equals `floor.rules`). Each rule file is its own choice, `floor.<file name without .yml>`. |
+
+Rules (`check_stacks.py` enforces them):
+
+- Every `files[].to`, `layer[].file`, package, `installTools` entry and `commands` key belongs to **exactly one** piece, and a piece lists nothing the manifest does not have.
+- `needs` names pieces of the same stack, never the piece itself, and never goes round in a circle.
+- A stack with a `floor` has a `floor` piece whose `rules` equals `floor.rules`. The floor needs no other piece, so no dependency can switch it off: only the user can, one rule at a time.
+- `pieces` is optional in the schema (a stack from another source may not have it yet), but every stack shipped in cook's `stacks/` folder must have it.
+
+`packages` is the install step itself (the package manager run, plus the copied `pyproject.toml` for Python). `gitignore`, `protectedFiles`, `fileGlobs` and `testFiles` are not owned by a piece: the harness's own `gitignore` and `hook.*` choices cover them.
+
+Pieces that are not in `stack.json` because they are the harness's, not the stack's: `gitignore`, `hook.pre`, `guard.configs`, `hook.post`, `hook.stop`, `packages.swap` (the TypeScript 6 alias for ESLint), `release`.
+
 ## Parts in v1.8.0
 
 A repo can hold several projects side by side, each in its own folder: a React `frontend/` and a Go `backend/`, or packages in a monorepo. Each such folder is a **part**, and each part gets its own stack.
@@ -206,6 +247,7 @@ The user sees the kept commands with their proof, and every dropped command with
   "repoId": "git:0123456789abcdef",
   "partRoot": "backend",
   "language": "go",
+  "kind": "go",
   "detectedFrom": ["go.mod", ".golangci.yml", "Makefile:lint"],
   "commands": { "typecheck": "go build -o /dev/null ./...", "lint": "make lint", "lintFile": "… {file} …", "test": "go test ./..." },
   "fileGlobs": ["**/*.go"],
@@ -223,12 +265,15 @@ The user sees the kept commands with their proof, and every dropped command with
 | `repoId` | yes | The repo it was built in: `git:<16 hex>` from the repo's root commits, or `path:<16 hex>` from its folder when there is no git history. |
 | `partRoot` | yes | The part folder, relative to the repo root. `.` is the root. |
 | `language` | yes | Free text: `go`, `rust`, `typescript`, `javascript`, `python`, `unknown`. Information only. |
+| `kind` | no (v1.9.0) | The part kind cook detected: `web`, `python`, `go`, `rust`, `node`, `flutter`, `dart`, `swift`, `android`, `react-native` or `unknown`. |
 | `detectedFrom` | no | Which files or targets the commands came from (`go.mod`, `Makefile:lint`, `package.json:typecheck`). |
-| `commands` | yes | Only the slots `typecheck`, `lint`, `lintFile` (must contain `{file}`) and `test`. Every slot is optional, but at least one of `typecheck`, `lint`, `lintFile` must be present. No `floor`, `floorFile` or other keys. Same rules as stack commands (working folder, `{file}`, exit codes). |
+| `commands` | yes | Only the slots `typecheck`, `lint`, `lintFile` (must contain `{file}`), `format` (v1.9.0) and `test`. Every slot is optional, but at least one of `typecheck`, `lint`, `lintFile` must be present. No `floor`, `floorFile` or other keys. Same rules as stack commands (working folder, `{file}`, exit codes). `format` is a check-only form (`dart format --output=none --set-exit-if-changed .`, `prettier --check .`); it runs at the end of a turn and never fixes files. |
+| `other` | no (v1.9.0) | Commands the user typed in the custom menu ("Other"), by slot: `{ "lint": { "command": "biome check .", "file": "biome check {file}" } }`. `file` must contain `{file}`; it becomes `lintFile`. Each slot here is also in `commands` and was proven like any other command. cook cannot read these tools' settings, so switched-off security rules in them are not flagged. |
+| `issues` | no (v1.9.0) | Issues each check found in the existing code: `{ "lint": { "total": 214, "byRule": { "S608": 3 }, "source": "proof" } }`. `source` is `proof` (the dry-run proof), `apply` (after install) or `none`. |
 | `fileGlobs` | yes | Which edited files trigger `lintFile`. When `lintFile` is present it is the file types that tool accepts. |
 | `protectedFiles` | no | The lint and type-check configs the kept tools read. The agent may not edit them (the project's own linter config is protected, as for shipped stacks). |
-| `proof` | yes | One entry per command: `passed` or `findings` for checks, `not-run` for `test`. |
-| `dropped` | no | Commands detected but not kept: `slot`, `command`, `reason`. |
+| `proof` | yes | One entry per command: `passed` or `findings` for checks (including `format`), `not-run` for `test`. |
+| `dropped` | no | Commands detected but not kept: `slot` (`typecheck`, `lint`, `lintFile`, `format` or `test`), `command`, `reason`. |
 
 A custom stack has no `files`, `devDependencies`, `installTools`, `layer`, `floor` or `gitignore`. `python3 scripts/check_stacks.py --custom PATH` validates one custom manifest.
 

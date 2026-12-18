@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-18
 ---
 
 # Swift Tooling Kit
@@ -34,6 +34,22 @@ custom_rules:
 
 - **Pick one formatting source of truth,** usually swift-format (`swift format`, config in `.swift-format`); use SwiftLint only for what it lacks, such as force-unwrap and complexity checks.
 - **swift-format does not run on save or build by default.** Wire it into a pre-commit hook or build phase, and run `swift format lint --strict` before the linter.
+
+```json
+{
+  "version": 1,
+  "lineLength": 120,
+  "indentation": { "spaces": 4 },
+  "respectsExistingLineBreaks": true,
+  "rules": {
+    "NeverForceUnwrap": true,
+    "NeverUseForceTry": true,
+    "NeverUseImplicitlyUnwrappedOptionals": true,
+    "OrderedImports": true,
+    "UseLetInEveryBoundCaseVariable": true
+  }
+}
+```
 
 ## Major — Compiler settings
 

@@ -35,7 +35,8 @@ Step 0); `cook_run.py` rejects them. Telemetry: [`refs/telemetry.md`](refs/telem
 | `--enable-telemetry` | Turn on the usage log (local store if the repo is `--init`-ed, else global) |
 | `--disable-telemetry` | Turn off the usage log; existing records are kept |
 | `--status` | Print telemetry stats to the console (local or global, whichever is active) |
-| `--setup [--stack web\|python] [--pm npm\|pnpm\|yarn\|bun] [--part ROOT=STACK\|custom\|skip]` | Set the project up: runs `cook_stack.py setup` as a dry run, shows the plan, applies only on the user's yes. In a repo with several parts, `--part` picks the stack for one folder (repeatable) |
+| `--setup [--stack web\|python] [--pm npm\|pnpm\|yarn\|bun] [--part ROOT=STACK\|custom\|skip] [--off PIECE,…] [--use-cook KEY] [--prefs FILE] [--choices FILE]` | Set the project up: runs `cook_stack.py setup` as a dry run and shows one table per part (every piece with cook's recommendation, what you have today, and a choice). The agent asks only the `ASK` rows, then applies on your yes. `--off` turns pieces off (`lint`, or `api:floor.<rule>` for one part); `--use-cook` switches one of your settings to cook's; `--part` picks the stack for one folder (repeatable). Protocol: [`refs/protocol-setup.md`](refs/protocol-setup.md) |
+| `--setup --custom` | Custom setup: the agent serves a menu (`cook_stack.py setup --custom --menu --json`) and you pick every piece. Nothing is pre-ticked; cook's pick is marked on each question. Answers go back as a choices file (`--choices`) |
 
 ---
 

@@ -8,14 +8,25 @@
 //      Run-time steps: test / coverage, where <id> is text the failing run must print;
 //   3. fixtures/install.json: dependency changes the install guard must refuse.
 // Plain Node, no dependencies. Needs uv on PATH (uses uv 0.13 through uvx when the local uv is older).
-// Usage: node stacks/python/test.mjs [--keep]   Work folder: $COOK_STACK_WORK or <tmp>/cook-stack-python.
+// Usage: node stacks/python/test.mjs [--keep]
+// Work folder: $COOK_STACK_WORK if set, else a new <tmp>/cook-stack-python-XXXXXX per run,
+// so concurrent runs never share files. It is removed when the run ends (pass or fail)
+// unless --keep is given.
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 const here = import.meta.dirname;
-const work = process.env.COOK_STACK_WORK ?? path.join(os.tmpdir(), 'cook-stack-python');
+const keep = process.argv.includes('--keep');
+// Real path: tools report resolved paths (macOS /var -> /private/var), which must match.
+const work = fs.realpathSync(process.env.COOK_STACK_WORK
+  ? (fs.mkdirSync(process.env.COOK_STACK_WORK, { recursive: true }), process.env.COOK_STACK_WORK)
+  : fs.mkdtempSync(path.join(os.tmpdir(), 'cook-stack-python-')));
+process.on('exit', () => {
+  if (keep) console.log(`work folder kept: ${work}`);
+  else fs.rmSync(work, { recursive: true, force: true });
+});
 const stack = JSON.parse(fs.readFileSync(path.join(here, 'stack.json'), 'utf8'));
 const UV_FALLBACK = '0.13.16';
 const failures = [];
@@ -221,6 +232,5 @@ for (const c of cases) {
 }
 ok(`install guard: ${instPassed}/${cases.length} dependency changes refused`);
 
-if (!process.argv.includes('--keep')) fs.rmSync(work, { recursive: true, force: true });
 if (failures.length) { console.error(`\nFAIL (${failures.length})\n- ${failures.join('\n- ')}`); process.exit(1); }
 console.log('\nPASS');

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""cook Claude Code hook runner (v1.7.0 Phase 2; parts + custom stacks v1.8.0).
+"""cook Claude Code hook runner (v1.7.0 Phase 2; parts + custom stacks v1.8.0;
+per-part opt-outs v1.9.0).
 
 Claude Code calls this script from the project hooks that `cook_stack.py setup`
 writes into `.claude/settings.json`. It reads the hook JSON on stdin, finds the
@@ -20,8 +21,10 @@ Usage
                            "block","reason":...}: the reason is shown to Claude
                            next to the tool result (the edit already happened).
   cook_hook.py stop        Stop. Warn only (D3), never blocks. Runs
-                           `typecheck`, `lint`, `floor` per part that had an
-                           edit since the last Stop (120s each, in parallel).
+                           `typecheck`, `lint`, `floor` and the check-only
+                           `format` (v1.9.0; reports, never fixes) per part
+                           that had an edit since the last Stop (120s each,
+                           in parallel).
                            Problems -> {"systemMessage": ...}, shown to the
                            user. Errors and warnings are counted separately.
                            Skipped when `stop_hook_active`. No tests (D4).
@@ -34,6 +37,18 @@ repo is a shallow clone), checked against `repo_ids(root)` computed at most
 once per session. Otherwise their commands are skipped with one note per
 session; cook parts keep running. `repo_ids()` / `repo_id()` / `same_repo()`
 are the single source of the repo identity; cook_stack.py imports them.
+
+Lock v2 (v1.9.0) opt-outs, per part `off` list (v1 locks have none, so they
+behave exactly as before):
+  hook.pre       no before-edit guard for the part's files (`protectedFiles`).
+  guard.configs  the project's own lint/type configs are not guarded: the
+                 part's `guardFiles` globs (else GUARD_CONFIG_GLOBS) are left
+                 out of `protectedFiles`; files cook created stay protected.
+  hook.post      no after-edit check (the part is still marked for Stop).
+  hook.stop      no end-of-turn check for the part.
+`.cook/**` (repo root and every part root, incl. the lock) is always denied.
+Hybrid parts (L3): commands whose lock `origin` is `yours` or `other` get the
+same noise handling as custom parts (see run_command).
 
 Output to the agent is short: at most 10 diagnostics, then "…and N more".
 `hook_entries()` is the single source of the hook command text; cook_stack.py
@@ -69,6 +84,9 @@ POST_TIMEOUT = 60
 STOP_TIMEOUT = 120
 SKIP_DIRS = {"node_modules", ".venv", ".git", ".cook"}
 EDIT_TOOLS = "Edit|Write|MultiEdit|NotebookEdit"
+# End-of-turn checks, in order. `format` is a check-only command (v1.9.0): it is
+# reported, never run to fix, and never run per edit.
+STOP_COMMANDS = ("typecheck", "lint", "floor", "format")
 POST_TOOLS = "Edit|Write|MultiEdit"
 
 
@@ -90,6 +108,21 @@ def hook_entries() -> dict:
         "Stop": [{"hooks": [
             {"type": "command", "command": _command("stop"), "timeout": STOP_TIMEOUT + 30}]}],
     }
+
+
+def needed_events(parts: list) -> list[str]:
+    """Which settings.json events cook must install for these lock parts
+    (v1.9.0 opt-outs). PreToolUse always: it carries the `.cook/**` + lock
+    protection, which never switches off. PostToolUse while any part has
+    `hook.post` OR `hook.stop` on: post-edit is also what marks a part edited
+    for Stop. Stop while any part has `hook.stop` on."""
+    offs = [part_off(p) for p in parts if isinstance(p, dict)]
+    events = ["PreToolUse"]
+    if any(not {"hook.post", "hook.stop"} <= off for off in offs):
+        events.append("PostToolUse")
+    if any("hook.stop" not in off for off in offs):
+        events.append("Stop")
+    return events
 
 
 def is_cook_entry(entry: dict) -> bool:
@@ -319,6 +352,61 @@ def is_custom(part: dict) -> bool:
     return part.get("source") == "custom"
 
 
+def part_off(part: dict) -> set[str]:
+    """Pieces the user switched off for this part (lock v2 `off`). A v1 lock
+    part has no `off`, so nothing is off."""
+    off = part.get("off")
+    return {x for x in off if isinstance(x, str)} if isinstance(off, list) else set()
+
+
+def command_origin(part: dict) -> dict:
+    """Lock v2 `origin` map (`{"lint": "yours", "typecheck": "cook"}`), read
+    from the part or from inside its `commands`. Empty when absent."""
+    for src in (part.get("origin"), (part.get("commands") or {}).get("origin")
+                if isinstance(part.get("commands"), dict) else None):
+        if isinstance(src, dict):
+            return {k: v for k, v in src.items() if isinstance(k, str) and isinstance(v, str)}
+    return {}
+
+
+def noisy(part: dict, name: str) -> bool:
+    """True when `name`'s command is not cook's own (custom part, or a hybrid
+    piece whose origin is `yours`/`other`): runner noise is dropped from its
+    failure output (L3). `lintFile` falls back to `lint`, `floorFile` to `floor`;
+    `typecheck` also answers to the piece name `types`."""
+    if is_custom(part):
+        return True
+    origin = command_origin(part)
+    base = name[:-4] if name.endswith("File") else name
+    keys = (name, base, "types") if base == "typecheck" else (name, base)
+    return next((origin[k] for k in keys if k in origin), None) in ("yours", "other")
+
+
+# Lint/type config files that belong to the `guard.configs` piece when the lock
+# part does not list them itself (`guardFiles`).
+GUARD_CONFIG_GLOBS = (
+    "eslint.config.*", ".eslintrc", ".eslintrc.*", "tsconfig*.json", "jsconfig*.json",
+    "biome.json", "biome.jsonc", ".oxlintrc.json", ".prettierrc", ".prettierrc.*", "prettier.config.*",
+    "ruff.toml", ".ruff.toml", "ty.toml", "mypy.ini", ".mypy.ini", "pyrightconfig.json", ".flake8",
+    ".golangci.yml", ".golangci.yaml", ".golangci.toml", "clippy.toml", ".clippy.toml", "rustfmt.toml",
+    ".rustfmt.toml", "analysis_options.yaml", ".swiftlint.yml", ".swift-format", ".editorconfig",
+    ".ktlint", "detekt.yml", "detekt.yaml", "lint.xml")
+
+
+def guarded_patterns(part: dict) -> list[str]:
+    """The part's before-edit globs after its opt-outs: none when `hook.pre` is
+    off; without the project's own lint/type configs when `guard.configs` is."""
+    off = part_off(part)
+    if "hook.pre" in off:
+        return []
+    pats = [p for p in part.get("protectedFiles") or [] if isinstance(p, str)]
+    if "guard.configs" in off:
+        own = part.get("guardFiles")
+        own = {g for g in own if isinstance(g, str)} if isinstance(own, list) else set(GUARD_CONFIG_GLOBS)
+        pats = [p for p in pats if p not in own]
+    return pats
+
+
 def session_repo_ids(root: Path, session: str) -> dict:
     """repo_ids(root), computed at most once per session (cached in the state file)."""
     st = load_state(root)
@@ -466,6 +554,8 @@ RX_RUNNER_NOISE = re.compile(
     r"|error Command failed with exit code \d+"
     r"|info Visit https?://"
     r"|task: Failed to run task"
+    r"|FAILURE: Build failed|BUILD FAILED\b|\* (?:What went wrong|Try|Get more help|Exception is):"
+    r"|\d+ actionable tasks?:|Run with --(?:stacktrace|info|debug|scan)"
     r"|# [\w./\[\]@-]+$)")
 RX_BARE_FILE = re.compile(r"^(?:\./)?[\w@.+-][\w@./+-]*\.[A-Za-z0-9]+$")
 
@@ -557,7 +647,18 @@ RX_CARGO_SUMMARY = re.compile(r"^(?:could not compile |aborting due to |build fa
                               r"|`[^`]+` \(.*\) generated \d+ warnings?)")
 RX_GO_FILE = re.compile(r"^(?:\./)?[^\s:]+\.go$")
 RX_GOFMT_DIFF = re.compile(r"^diff (?:-u )?(?:\S+\.orig) (\S+\.go)$")
-SEV = {"error": "error", "warning": "warning", "warn": "warning", "info": "warning", "hint": "warning"}
+# v1.9.0 mobile tools. Formats checked against real output on macOS (dart 3.14,
+# swift 6.3, swift-format, SwiftLint 0.65); flutter / Gradle / Kotlin from their
+# documented formats (not installed here).
+RX_DART = re.compile(r"^\s*(error|warning|info) - (\S+?):(\d+):(\d+) - (.+?)(?: - ([a-z][a-z0-9_]*))?\s*$")
+RX_FLUTTER = re.compile(r"^\s*(error|warning|info) [•-] (.+?) [•-] (\S+?):(\d+):(\d+) [•-] ([a-z][a-z0-9_]*)\s*$")
+RX_DART_FMT = re.compile(r"^Changed (\S.*\.dart)$")
+RX_ANDROID_LINT = re.compile(r"^(\S[^:]*?):(\d+): (Error|Warning|Information|Hint): (.+?)(?: \[([\w-]+)\])?\s*$")
+RX_KOTLIN = re.compile(r"^(e|w|i): (?:file://)?(\S+?):(\d+):(\d+):? (.+)$")
+RX_KOTLIN_OLD = re.compile(r"^(e|w|i): (\S+?): \((\d+), (\d+)\): (.+)$")
+RX_SWIFT_DRIVER = re.compile(r"^error: [\w-]+ command failed with exit code \d+")
+SEV = {"error": "error", "warning": "warning", "warn": "warning", "info": "warning", "hint": "warning",
+       "information": "warning", "e": "error", "w": "warning", "i": "warning"}
 
 
 def _loc_after(lines: list[str], i: int) -> str | None:
@@ -568,9 +669,41 @@ def _loc_after(lines: list[str], i: int) -> str | None:
     return None
 
 
+def _parse_mobile(ln: str) -> tuple[str, str] | None:
+    """dart / flutter analyze, dart format, Android lint, Kotlin compiler lines
+    and swift build's driver tally. Returns a diagnostic, ("", "") for a line
+    to drop, or None when the line is not one of these."""
+    m = RX_DART.match(ln)
+    if m:
+        sev = SEV[m.group(1)]
+        rule = f" ({m.group(6)})" if m.group(6) else ""
+        return sev, f"{m.group(2)}:{m.group(3)}:{m.group(4)} {sev} {m.group(5)}{rule}"
+    m = RX_FLUTTER.match(ln)
+    if m:
+        sev = SEV[m.group(1)]
+        return sev, f"{m.group(3)}:{m.group(4)}:{m.group(5)} {sev} {m.group(2)} ({m.group(6)})"
+    m = RX_DART_FMT.match(ln)
+    if m:
+        return "error", f"{m.group(1)}: not formatted (run the formatter)"
+    m = RX_ANDROID_LINT.match(ln)
+    if m:
+        sev = SEV[m.group(3).lower()]
+        rule = f" ({m.group(5)})" if m.group(5) else ""
+        return sev, f"{m.group(1)}:{m.group(2)} {sev} {m.group(4)}{rule}"
+    m = RX_KOTLIN.match(ln) or RX_KOTLIN_OLD.match(ln)
+    if m:
+        sev = SEV[m.group(1)]
+        return sev, f"{m.group(2)}:{m.group(3)}:{m.group(4)} {sev} {m.group(5)}"
+    if RX_SWIFT_DRIVER.match(ln):
+        return "", ""  # "error: emit-module command failed …": the real errors follow
+    return None
+
+
 def parse(output: str) -> tuple[list[tuple[str, str]], bool]:
     """Pull (severity, one-line text) diagnostics out of ESLint stylish, tsc,
-    ruff (full/concise/format), ast-grep and ty output. Returns (diags,
+    ruff (full/concise/format), ast-grep, ty, go, cargo, and (v1.9.0) dart /
+    flutter analyze, dart format, swift build, SwiftLint, swift-format,
+    Android lint and Kotlin output. Returns (diags,
     saw_eslint_ignored_notice). ESLint's "File ignored" warning is dropped."""
     lines = output.splitlines()
     diags: list[tuple[str, str]] = []
@@ -590,6 +723,11 @@ def parse(output: str) -> tuple[list[tuple[str, str]], bool]:
         m = RX_TSC.match(ln) or RX_TSC_PRETTY.match(ln)
         if m:
             diags.append((m.group(4), f"{m.group(1)}:{m.group(2)}:{m.group(3)} {m.group(4)} {m.group(5)}: {m.group(6)}"))
+            continue
+        mobile = _parse_mobile(ln)
+        if mobile:
+            if mobile[0]:
+                diags.append(mobile)
             continue
         m = RX_REFORMAT.match(ln)
         if m:
@@ -762,7 +900,7 @@ def mode_pre(data: dict) -> int:
     if not hit:
         return 0
     part, rel = hit
-    pats = [p for p in part.get("protectedFiles") or [] if isinstance(p, str)]
+    pats = guarded_patterns(part)
     if any(glob_match(p, rel) for p in pats):
         emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                      "permissionDecisionReason": deny_reason(rel, part, False)}})
@@ -782,6 +920,25 @@ def _note(res: Result, timeout: int) -> str:
     return f"cook: `{res.missing}` is not installed here, so `{res.name}` was skipped. Install the project's dev dependencies."
 
 
+def _mark_dirty(root: Path, part: dict) -> None:
+    st = load_state(root)
+    dirty = set(st.get("dirty", []))
+    key = str(part.get("root") or ".")
+    if key not in dirty:
+        st["dirty"] = sorted(dirty | {key})
+        save_state(root, st)
+
+
+def relocate(diags: list[tuple[str, str]], rel: str) -> list[tuple[str, str]]:
+    """Some per-file checkers name the file relative to its own folder
+    (`dart analyze lib/a.dart` prints `a.dart:3:11`). Put the part-relative
+    path back so the agent can find it."""
+    base = rel.rsplit("/", 1)[-1]
+    if base == rel:
+        return diags
+    return [(s, rel + t[len(base):] if t.startswith(base + ":") else t) for s, t in diags]
+
+
 def mode_post(data: dict) -> int:
     proj = project_of(data)
     file = target_path(data)
@@ -794,17 +951,19 @@ def mode_post(data: dict) -> int:
     part, rel = hit
     if not _wanted(rel, part):
         return 0
+    off = part_off(part)
+    if "hook.post" in off:
+        if "hook.stop" not in off:
+            _mark_dirty(root, part)
+        return 0
     session = str(data.get("session_id") or "")
     if not custom_allowed(root, lock, part, session):
         if note_once(root, session, "wrong-repo"):
             emit({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": WRONG_REPO_NOTE}})
         return 0
     proot = part_root(root, part)
-    st = load_state(root)
-    dirty = set(st.get("dirty", []))
-    if str(part.get("root") or ".") not in dirty:
-        st["dirty"] = sorted(dirty | {str(part.get("root") or ".")})
-        save_state(root, st)
+    if "hook.stop" not in off:
+        _mark_dirty(root, part)
     cmds = part.get("commands") or {}
     env = tool_env(root, proot)
     problems: list[str] = []
@@ -817,7 +976,8 @@ def mode_post(data: dict) -> int:
         if not isinstance(tpl, str) or not tpl.strip():
             continue
         cmd = tpl.replace("{file}", shlex.quote(rel))
-        ran[name] = run_command(name, cmd, proot, env, POST_TIMEOUT, is_custom(part))
+        ran[name] = run_command(name, cmd, proot, env, POST_TIMEOUT, noisy(part, name))
+        ran[name].diags = relocate(ran[name].diags, rel)
     dedupe(ran.get("lintFile"), ran.get("floorFile"))
     for name, res in ran.items():
         if res.uv_needed:
@@ -860,6 +1020,9 @@ def mode_stop(data: dict) -> int:
         return 0
     st["dirty"] = sorted(dirty - {str(p.get("root") or ".") for p in parts})
     save_state(root, st)
+    parts = [p for p in parts if "hook.stop" not in part_off(p)]
+    if not parts:
+        return 0
     session = str(data.get("session_id") or "")
     wrong_repo = False
     if any(is_custom(p) for p in parts):
@@ -873,7 +1036,7 @@ def mode_stop(data: dict) -> int:
         if not proot.is_dir():
             continue
         env = tool_env(root, proot)
-        for name in ("typecheck", "lint", "floor"):
+        for name in STOP_COMMANDS:
             cmd = (part.get("commands") or {}).get(name)
             if isinstance(cmd, str) and cmd.strip():
                 jobs.append((part, name, cmd, proot, env))
@@ -883,7 +1046,7 @@ def mode_stop(data: dict) -> int:
         return 0
     with ThreadPoolExecutor(max_workers=min(len(jobs), 4)) as ex:
         results = list(ex.map(lambda j: (j[0], run_command(j[1], j[2], j[3], j[4], STOP_TIMEOUT,
-                                                           is_custom(j[0]))), jobs))
+                                                           noisy(j[0], j[1]))), jobs))
     by_part: dict[int, dict[str, Result]] = {}
     for part, res in results:
         by_part.setdefault(id(part), {})[res.name] = res

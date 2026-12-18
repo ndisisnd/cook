@@ -23,6 +23,17 @@ Interface (used by cook_stack.py; see workspace/update/v1.7.0-build-contract.md)
   apply(project_root, plan) -> list[dict]                  `changes` entries for the lock
   revert(project_root, change) -> str | None               warning string if it left the file
 
+v1.9.0 (workspace/update/v1.9.0-build-contract.md, Agent C):
+  differences(project_root, stack_dir, manifest) -> list[dict]
+      the "looser than cook" findings as structured, ranked items, each with a
+      severity (security / correctness / clash / style, see SEVERITY) and a
+      stable diffKey "<file>#<setting>". Pure, no writes.
+  use_cook(project_root, diff, text=None) -> (new_text, undo)
+      switch one difference to cook's value with a minimal text edit. Raises
+      LayerError for kinds it cannot change precisely.
+  apply_override(project_root, diff) -> dict
+      write use_cook's edit; returns a change record revert() undoes.
+
 Usage (debugging)
 -----
   cook_layer.py plan [--project DIR] [--stack web|python] [--json]
@@ -607,7 +618,8 @@ def plan(project_root: Path, stack_dir: Path, manifest: dict) -> LayerPlan:
     return _plan_web(root, stack, stack_dir, manifest)
 
 
-def _plan_web(root: Path, stack: str, stack_dir: Path, manifest: dict) -> LayerPlan:
+def _plan_web(root: Path, stack: str, stack_dir: Path, manifest: dict,
+              diffs: list[dict] | None = None) -> LayerPlan:
     lp = LayerPlan(stack=stack)
     cmds = {k: v for k, v in (manifest.get("commands") or {}).items()
             if k in ("typecheck", "lint", "lintFile", "test")}
@@ -680,6 +692,8 @@ def _plan_web(root: Path, stack: str, stack_dir: Path, manifest: dict) -> LayerP
                                  "entry of its \"extends\".")
                 continue
             lp.report += _ts_looser(rel, read_json_loose(p) or {}, base_opts)
+            if diffs is not None:
+                diffs += _ts_diffs(rel, text, read_json_loose(p) or {}, base_opts)
     elif ts_entry:
         lp.report.append("No tsconfig: cook did not add TypeScript, so there is no typecheck.")
         cmds.pop("typecheck", None)
@@ -689,6 +703,8 @@ def _plan_web(root: Path, stack: str, stack_dir: Path, manifest: dict) -> LayerP
     if flat and es_entry:
         if others:
             lp.report.append(f"Also found {', '.join(others)}; cook layered the flat ESLint config only.")
+            if diffs is not None:
+                diffs += _clash_diffs(root, others, "ESLint", flat)
         p = root / flat
         spec = rel_spec(p, root / COOK_DIR / stack / es_entry["base"], dot=True)
         lp.actions.append(_base_action(stack, stack_dir, es_entry["base"]))
@@ -707,6 +723,8 @@ def _plan_web(root: Path, stack: str, stack_dir: Path, manifest: dict) -> LayerP
                 lp.report.append(f"Manual step: {flat} has a shape cook does not edit ({exc}). Add:\n"
                                  + eslint_snippet(spec))
             lp.report += _eslint_looser(flat, text)
+            if diffs is not None:
+                diffs += _eslint_diffs(flat, text)
     elif others:
         lp.lint_skipped = True
         lp.report.append(f"Found {', '.join(others)}: cook did not add ESLint (no second linter). "
@@ -767,7 +785,8 @@ def _eslint_looser(rel: str, text: str) -> list[str]:
             "turns them on."]
 
 
-def _plan_python(root: Path, stack: str, stack_dir: Path, manifest: dict) -> LayerPlan:
+def _plan_python(root: Path, stack: str, stack_dir: Path, manifest: dict,
+                 diffs: list[dict] | None = None) -> LayerPlan:
     lp = LayerPlan(stack=stack)
     cmds = {k: v for k, v in (manifest.get("commands") or {}).items()
             if k in ("typecheck", "lint", "lintFile", "test")}
@@ -844,8 +863,12 @@ def _plan_python(root: Path, stack: str, stack_dir: Path, manifest: dict) -> Lay
                                                   "extend cook's Ruff base; the project's own settings win"))
         if data is not None:
             lp.report += _ruff_looser(rel, ruff, stack_dir / "layer" / entry["base"])
+            if diffs is not None:
+                diffs += _ruff_diffs(rel, text, ruff, stack_dir / "layer" / entry["base"], is_pp)
         if others:
             lp.report.append(f"Also found {', '.join(others)}; cook layered Ruff only.")
+            if diffs is not None:
+                diffs += _clash_diffs(root, others, "Ruff", rel)
         cmds["lint"] = f"{run}ruff check ."
         cmds["lintFile"] = f"{run}ruff check {{file}}"
 
@@ -877,6 +900,17 @@ def _ruff_looser(rel: str, ruff: dict, base: Path) -> list[str]:
     if "select" in lint or "select" in ruff:
         out.append(f"Looser than cook: {rel} sets Ruff `select`, which replaces cook's rule list "
                    "(cook uses extend-select). Rename it to extend-select to keep cook's rules.")
+    ignored = _ruff_ignored(ruff, base)
+    if ignored:
+        more = f" and {len(ignored) - 12} more" if len(ignored) > 12 else ""
+        out.append(f"Looser than cook: {rel} ignores Ruff {', '.join(ignored[:12])}{more}, which cook turns on. "
+                   "The project's ignore wins.")
+    return out
+
+
+def _ruff_ignored(ruff: dict, base: Path) -> list[str]:
+    """Codes the project's Ruff config ignores that cook's base turns on."""
+    lint = ruff.get("lint") if isinstance(ruff.get("lint"), dict) else {}
     try:
         base_lint = tomllib.loads(base.read_text("utf-8")).get("lint", {})
     except (OSError, tomllib.TOMLDecodeError):
@@ -889,11 +923,7 @@ def _ruff_looser(rel: str, ruff: dict, base: Path) -> list[str]:
             for code in src.get(key, []) or []:
                 if _ruff_selected(code, cook_sel) and code not in cook_ign and code not in ignored:
                     ignored.append(code)
-    if ignored:
-        more = f" and {len(ignored) - 12} more" if len(ignored) > 12 else ""
-        out.append(f"Looser than cook: {rel} ignores Ruff {', '.join(ignored[:12])}{more}, which cook turns on. "
-                   "The project's ignore wins.")
-    return out
+    return ignored
 
 
 def _dep_names(pyproject: dict) -> set[str]:
@@ -919,6 +949,530 @@ def _uv_floor_report(pyproject: dict, stack_dir: Path) -> list[str]:
     msg = ("Not layered: uv has no `extend` for [tool.uv], so cook's dependency security minimums "
            "(constraint-dependencies) and the 7-day exclude-newer cooldown are not applied.")
     return [msg + (f" For packages this project uses, add: {', '.join(hits)}." if hits else "")]
+
+
+# --------------------------------------------------------------------------
+# differences (v1.9.0): the "looser than cook" findings as structured, ranked items
+
+SEVERITY_ORDER = ("security", "correctness", "clash", "style")
+
+# Severity is data. A setting no entry matches is "style": listed in the report, never asked.
+SEVERITY = {
+    # Ruff: (full-match pattern on the ignored code, severity); first match wins.
+    "ruff": (
+        (r"S\d*", "security"),        # flake8-bandit: S608 SQL injection, S602 shell=True, S301 pickle...
+        (r"TID251", "security"),      # banned-api: cook bans pickle and python-jose through it
+        (r"F\d*", "correctness"),     # Pyflakes
+        (r"E9\d*", "correctness"),    # syntax and IO errors
+        (r"B\d*", "correctness"),     # flake8-bugbear
+        (r"PLE\d*", "correctness"),   # Pylint errors
+    ),
+    "eslint": {
+        "security": (
+            "no-eval", "no-implied-eval", "no-new-func", "no-script-url",
+            "@typescript-eslint/no-implied-eval", "react/no-danger", "react/jsx-no-script-url",
+            "react/jsx-no-target-blank", "@eslint-react/dom/no-dangerously-set-innerhtml",
+            "@eslint-react/dom/no-dangerously-set-innerhtml-with-children", "@eslint-react/dom/no-script-url",
+            "@eslint-react/dom/no-unsafe-target-blank", "@eslint-react/dom/no-unsafe-iframe-sandbox",
+        ),
+        "correctness": (
+            "@typescript-eslint/no-explicit-any", "@typescript-eslint/no-floating-promises",
+            "@typescript-eslint/no-misused-promises", "@typescript-eslint/switch-exhaustiveness-check",
+            "react-hooks/rules-of-hooks",
+        ),
+    },
+    "tsconfig": {
+        "correctness": ("strict", *TS_STRICT_FAMILY, "noUncheckedIndexedAccess"),
+    },
+}
+
+# Plain names for the settings a user is most likely to meet in an ask.
+SETTING_NAMES = {
+    "S": "all security rules", "S101": "assert", "S105": "hardcoded password", "S106": "hardcoded password",
+    "S301": "pickle", "S307": "eval", "S310": "URL open", "S324": "weak hash", "S501": "TLS check off",
+    "S506": "unsafe YAML load", "S602": "shell=True", "S603": "subprocess input", "S604": "shell=True",
+    "S605": "shell command", "S608": "SQL injection", "S113": "request without timeout",
+    "TID251": "banned imports", "F": "Pyflakes", "B": "bugbear", "E9": "syntax errors",
+    "no-eval": "eval", "no-implied-eval": "eval in strings", "no-new-func": "new Function",
+    "no-script-url": "javascript: URLs", "react/no-danger": "dangerouslySetInnerHTML",
+    "@eslint-react/dom/no-dangerously-set-innerhtml": "dangerouslySetInnerHTML",
+    "@typescript-eslint/no-explicit-any": "any allowed",
+    "@typescript-eslint/no-floating-promises": "unhandled promises",
+    "strict": "strict type checks", "noUncheckedIndexedAccess": "index access may be undefined",
+    "strictNullChecks": "null checks", "noImplicitAny": "implicit any",
+}
+
+# Settings a shipped floor rule still covers when the user turns the linter rule off.
+FLOOR_COVERS = {
+    "no-eval": "no-eval", "no-implied-eval": "no-eval", "@typescript-eslint/no-implied-eval": "no-eval",
+    "no-new-func": "no-new-function", "no-script-url": "javascript-url",
+    "react/jsx-no-script-url": "javascript-url", "@eslint-react/dom/no-script-url": "javascript-url",
+    "react/no-danger": "dangerous-html-unsanitised",
+    "@eslint-react/dom/no-dangerously-set-innerhtml": "dangerous-html-unsanitised",
+    "S602": "subprocess-shell-true", "S604": "subprocess-shell-true",
+    "S301": "unsafe-deserialisation", "S506": "unsafe-deserialisation",
+}
+
+USE_COOK_KINDS = ("tsconfig-option", "ruff-ignore", "eslint-off")
+
+# Config file per other tool, for clash items (first that exists wins).
+CLASH_FILES = {
+    "legacy ESLint (.eslintrc)": ("eslintrc", (*ESLINT_LEGACY, "package.json"), "lint"),
+    "Biome": ("biome", BIOME, "lint"),
+    "oxlint": ("oxlint", OXLINT, "lint"),
+    "Prettier": ("prettier", (*PRETTIER, "package.json"), "format"),
+    "flake8": ("flake8", (".flake8", "setup.cfg", "tox.ini", "pyproject.toml"), "lint"),
+    "pylint": ("pylint", (".pylintrc", "pylintrc", "setup.cfg", "pyproject.toml"), "lint"),
+    "black": ("black", ("pyproject.toml",), "format"),
+}
+
+
+def severity_of(tool: str, setting: str) -> str:
+    """Severity of one loosened setting: tool is "ruff", "eslint" or "tsconfig"."""
+    table = SEVERITY.get(tool)
+    if tool == "ruff":
+        return next((sev for pat, sev in table if re.fullmatch(pat, setting)), "style")
+    for sev in SEVERITY_ORDER:
+        if setting in (table or {}).get(sev, ()):
+            return sev
+    return "style"
+
+
+def _named(setting: str) -> str:
+    name = SETTING_NAMES.get(setting)
+    return f" ({name})" if name else ""
+
+
+def _line_at(text: str, pos: int) -> int:
+    return text.count("\n", 0, pos) + 1
+
+
+def _diff(file: str, setting: str, piece: str, kind: str, severity: str, yours: str, cook: str,
+          line: int | None, text: str, trade: str) -> dict:
+    return {"diffKey": f"{file}#{setting}", "piece": piece, "severity": severity, "setting": setting,
+            "yours": yours, "cook": cook, "file": file, "line": line, "text": text, "trade": trade,
+            "useCook": False, "kind": kind}
+
+
+def _ts_option_span(text: str, key: str) -> tuple[int, int, int] | None:
+    """(key start, value start, value end) of compilerOptions.<key> (the last one), or None."""
+    _o, _c, members = jsonc_top(text)
+    for name, _k0, v0, v1 in reversed(members):
+        if name == "compilerOptions" and text[v0] == "{":
+            _io, _ic, inner = jsonc_top(text[v0:v1])
+            for k, k0, iv0, iv1 in reversed(inner):
+                if k == key:
+                    return v0 + k0, v0 + iv0, v0 + iv1
+            return None
+    return None
+
+
+def _ts_diffs(rel: str, text: str, data: dict, base_opts: dict) -> list[dict]:
+    opts = data.get("compilerOptions") or {}
+    off = [k for k, v in base_opts.items() if v is True and opts.get(k) is False]
+    off += [k for k in TS_STRICT_FAMILY if opts.get(k) is False and k not in off]
+    out = []
+    for k in off:
+        try:
+            span = _ts_option_span(text, k)
+        except JsonCError:
+            span = None
+        out.append(_diff(
+            rel, k, "types", "tsconfig-option", severity_of("tsconfig", k), "false", "true",
+            _line_at(text, span[0]) if span else None,
+            f"your {rel} turns off {k}{_named(k)}. cook recommends on.",
+            f"Switching sets \"{k}\": true in {rel}. tsc then reports what it catches in the existing code; "
+            "your other options stay."))
+    return out
+
+
+def _eslint_diffs(rel: str, text: str) -> list[dict]:
+    out, seen = [], set()
+    for m in _ESLINT_OFF.finditer(text):
+        name = m.group(1)
+        if name in seen:
+            continue
+        seen.add(name)
+        out.append(_diff(
+            rel, name, "lint", "eslint-off", severity_of("eslint", name), "off", "on",
+            _line_at(text, m.start()),
+            f"your {rel} turns off {name}{_named(name)}. cook recommends on.",
+            f"Switching adds one entry at the end of {rel}: {{ rules: {{ '{name}': 'error' }} }}. "
+            "The rule is then on for every file, after your other entries."))
+    return out
+
+
+# TOML arrays (Ruff config), read as text so an edit can remove one entry exactly.
+
+_TOML_KEY = re.compile(r"""[ \t]*((?:[A-Za-z0-9_-]+|"[^"\n]*"|'[^'\n]*')"""
+                       r"""(?:[ \t]*\.[ \t]*(?:[A-Za-z0-9_-]+|"[^"\n]*"|'[^'\n]*'))*)[ \t]*=[ \t]*""")
+_TOML_HEADER = re.compile(r"[ \t]*\[(?!\[)([^\]\n]*)\][ \t]*(#.*)?$")
+
+
+def _toml_parts(dotted: str) -> tuple[str, ...]:
+    return tuple(s.strip().strip("\"'") for s in re.findall(r"""\s*(?:"[^"]*"|'[^']*'|[^.]+)\s*""", dotted)
+                 if s.strip())
+
+
+def _toml_scan_array(t: str, i: int) -> tuple[int, list[tuple[str, int, int]]]:
+    """t[i] is '['. Returns (index of the matching ']', [(string value, start, end)] at depth 1)."""
+    depth, n, toks = 0, len(t), []
+    while i < n:
+        c = t[i]
+        if c == "#":
+            j = t.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        if c in "\"'":
+            j = i + 1
+            while j < n and t[j] != c and t[j] != "\n":
+                j += 2 if (c == '"' and t[j] == "\\") else 1
+            if j >= n or t[j] != c:
+                raise LayerError("unclosed string in a TOML array")
+            if depth == 1:
+                raw = t[i:j + 1]
+                toks.append((json.loads(raw) if c == '"' else raw[1:-1], i, j + 1))
+            i = j + 1
+            continue
+        if c == "[":
+            depth += 1
+        elif c == "]":
+            depth -= 1
+            if depth == 0:
+                return i, toks
+        i += 1
+    raise LayerError("unclosed TOML array")
+
+
+def _toml_arrays(t: str) -> list[tuple[tuple[str, ...], int, int, list[tuple[str, int, int]]]]:
+    """Every array-valued key: (full dotted key, key start, closing ']', string entries)."""
+    out = []
+    table: tuple[str, ...] | None = ()
+    i, n = 0, len(t)
+    while i < n:
+        end = t.find("\n", i)
+        end = n if end < 0 else end
+        line = t[i:end]
+        h = _TOML_HEADER.match(line)
+        if line.lstrip().startswith("[["):
+            table = None
+        elif h:
+            table = _toml_parts(h.group(1))
+        else:
+            m = _TOML_KEY.match(line)
+            if m and table is not None and i + m.end() < n and t[i + m.end()] == "[":
+                close, toks = _toml_scan_array(t, i + m.end())
+                out.append((table + _toml_parts(m.group(1)), i + m.start(1), close, toks))
+                j = t.find("\n", close)
+                i = n if j < 0 else j + 1
+                continue
+        i = end + 1
+    return out
+
+
+def _ruff_keys(is_pp: bool, *names: str) -> set[tuple[str, ...]]:
+    pre = ("tool", "ruff") if is_pp else ()
+    return {pre + (k,) for k in names} | {pre + ("lint", k) for k in names}
+
+
+def _ruff_diffs(rel: str, text: str, ruff: dict, base: Path, is_pp: bool) -> list[dict]:
+    lint = ruff.get("lint") if isinstance(ruff.get("lint"), dict) else {}
+    try:
+        arrays = _toml_arrays(text)
+    except LayerError:
+        arrays = []
+    out = []
+    if "select" in lint or "select" in ruff:
+        sel = list(lint.get("select") or []) + list(ruff.get("select") or [])
+        keys = _ruff_keys(is_pp, "select")
+        line = next((_line_at(text, k0) for key, k0, _c, _t in arrays if key in keys), None)
+        covers_s = any(s == "ALL" or re.fullmatch(r"S\d*", str(s)) for s in sel)
+        out.append(_diff(
+            rel, "select", "lint", "ruff-select", "correctness" if covers_s else "security",
+            "select", "extend-select", line,
+            f"your {rel} sets Ruff `select`, which replaces cook's rule list"
+            + ("" if covers_s else ", security rules (S) included") + ". cook recommends extend-select.",
+            "Switching renames select to extend-select, so cook's rules run as well as yours; Ruff may then "
+            "report more in the existing code."))
+    keys = _ruff_keys(is_pp, "ignore", "extend-ignore")
+    for code in _ruff_ignored(ruff, base):
+        line = next((_line_at(text, s) for key, _k0, _c, toks in arrays if key in keys
+                     for v, s, _e in toks if v == code), None)
+        out.append(_diff(
+            rel, code, "lint", "ruff-ignore", severity_of("ruff", code), "ignored", "on", line,
+            f"your {rel} ignores Ruff {code}{_named(code)}. cook recommends on.",
+            f"Switching removes \"{code}\" from the ignore list in {rel}; Ruff then reports {code} in the "
+            "existing code. Your other settings stay."))
+    return out
+
+
+def _clash_diffs(root: Path, others: list[str], cook_tool: str, cook_file: str) -> list[dict]:
+    out = []
+    for name in others:
+        slug, files, piece = CLASH_FILES.get(name, (re.sub(r"\W+", "-", name.lower()).strip("-"), (), "lint"))
+        found = next((f for f in files if (root / f).is_file()), None) or cook_file
+        out.append(_diff(
+            found, slug, piece, "clash", "clash", name, cook_tool, None,
+            f"you also run {name} ({found}) next to {cook_tool} ({cook_file}): two tools check the same files "
+            "and can disagree.",
+            f"cook keeps both. To use only {cook_tool}, remove {name}'s config yourself; cook never deletes "
+            "your tools."))
+    return out
+
+
+def _format_clash(root: Path) -> list[dict]:
+    prettier = next((f for f in PRETTIER if (root / f).is_file()), None)
+    biome = next((f for f in BIOME if (root / f).is_file()), None)
+    if not (prettier and biome):
+        return []
+    return [_diff(biome, "prettier", "format", "clash", "clash", "Prettier and Biome", "one formatter", None,
+                  f"you run two formatters: Prettier ({prettier}) and Biome ({biome}). They can rewrite each "
+                  "other's output.",
+                  "cook keeps both and never adds a third. Pick one and remove the other's config yourself.")]
+
+
+def differences(project_root: Path, stack_dir: Path, manifest: dict) -> list[dict]:
+    """Where the project's config is looser than cook's or clashes with it, ranked most important
+    first (security, correctness, clash, style). Pure: reads files, writes nothing.
+
+    Each item: diffKey, piece, severity, setting, yours, cook, file, line, text, trade, useCook
+    (cook can switch it precisely with use_cook) and kind (what use_cook would edit)."""
+    root = Path(project_root).resolve()
+    stack_dir = Path(stack_dir)
+    stack = manifest.get("name") or stack_dir.name
+    diffs: list[dict] = []
+    python = manifest.get("language") == "python" or stack == "python"
+    if python:
+        _plan_python(root, stack, stack_dir, manifest, diffs)
+    else:
+        _plan_web(root, stack, stack_dir, manifest, diffs)
+        diffs += _format_clash(root)
+    rules = stack_dir / ((manifest.get("floor") or {}).get("rules") or "floor/rules/")
+    stems = {p.stem for p in rules.glob("*.yml")} if rules.is_dir() else set()
+    out, seen = [], set()
+    for d in diffs:
+        if d["diffKey"] in seen:
+            continue
+        seen.add(d["diffKey"])
+        floor = FLOOR_COVERS.get(d["setting"])
+        if floor in stems:
+            d["trade"] += f" cook's security floor rule floor.{floor} also checks this pattern while that rule is on."
+        if d["kind"] in USE_COOK_KINDS:
+            try:
+                use_cook(root, d)
+                d["useCook"] = True
+            except (LayerError, JsonCError):
+                d["useCook"] = False
+        if not d["useCook"] and d["kind"] != "clash":     # a clash's trade already says what to remove
+            where = f"{d['file']} line {d['line']}" if d["line"] else d["file"]
+            d["text"] += f" cook cannot change this for you: edit {where} by hand."
+        out.append(d)
+    out.sort(key=lambda d: SEVERITY_ORDER.index(d["severity"]))
+    return out
+
+
+# use_cook: switch one difference to cook's value with a minimal, reversible edit
+
+
+def _undo_for(before: str, after: str, start: int, end_before: int, end_after: int) -> list[dict]:
+    """One undo record for a change of before[start:end_before] into after[start:end_after], with
+    enough surrounding lines that its `find` text occurs exactly once in `after`."""
+    lo, hb, ha = start, end_before, end_after
+    while True:
+        find = after[lo:ha]
+        if find and after.count(find) == 1:
+            return [{"find": find, "replace": before[lo:hb]}]
+        if lo == 0 and ha == len(after):
+            raise LayerError("cannot make a unique undo record")
+        lo = after.rfind("\n", 0, max(lo - 1, 0)) + 1 if lo > 0 else 0
+        nxt = after.find("\n", ha + 1) if ha < len(after) else -1
+        grow = (len(after) if nxt < 0 else nxt) - ha
+        ha, hb = ha + grow, hb + grow
+
+
+def _check_undo(before: str, after: str, undo: list[dict]) -> None:
+    """Same steps as revert(): every find once in `after`, then replace in order, gives `before`."""
+    text = after
+    if any(text.count(u["find"]) != 1 for u in undo):
+        raise LayerError("undo record is not unique")
+    for u in undo:
+        text = text.replace(u["find"], u["replace"], 1)
+    if text != before:
+        raise LayerError("undo does not restore the file")
+
+
+def _use_cook_ts(text: str, key: str) -> tuple[str, list[dict]]:
+    span = _ts_option_span(text, key)
+    if span is None:
+        raise LayerError(f"compilerOptions.{key} not found")
+    _k0, v0, v1 = span
+    if parse_jsonc(text[v0:v1]) is not False:
+        raise LayerError(f"compilerOptions.{key} is not false")
+    after = text[:v0] + "true" + text[v1:]
+    want = parse_jsonc(text)
+    want["compilerOptions"][key] = True
+    if parse_jsonc(after) != want:
+        raise LayerError("the edit did not give the expected tsconfig")
+    return after, _undo_for(text, after, v0, v1, v0 + 4)
+
+
+def _toml_remove_span(t: str, s: int, e: int) -> tuple[int, int]:
+    """The text to cut so one array entry t[s:e] goes, with its comma and (if alone) its line."""
+    ls = t.rfind("\n", 0, s) + 1
+    le = t.find("\n", e)
+    le = len(t) if le < 0 else le
+    if not t[ls:s].strip() and re.fullmatch(r"[ \t]*,?[ \t]*(#[^\n]*)?\r?", t[e:le]):
+        return ls, min(le + 1, len(t))
+    m = re.compile(r"[ \t]*,[ \t]*").match(t, e)
+    if m:
+        return s, m.end()
+    k = s
+    while k > 0 and t[k - 1] in " \t":
+        k -= 1
+    if k > 0 and t[k - 1] == ",":
+        return k - 1, e
+    return s, e
+
+
+def _use_cook_ruff(text: str, code: str, is_pp: bool) -> tuple[str, list[dict]]:
+    keys = _ruff_keys(is_pp, "ignore", "extend-ignore")
+    want = tomllib.loads(text)
+    node = want.get("tool", {}).get("ruff", {}) if is_pp else want
+    for tbl in (node, node.get("lint") if isinstance(node.get("lint"), dict) else {}):
+        for k in ("ignore", "extend-ignore"):
+            if isinstance(tbl.get(k), list):
+                tbl[k] = [c for c in tbl[k] if c != code]
+    cur, undo = text, []
+    while True:
+        hit = next(((s, e) for key, _k0, _c, toks in _toml_arrays(cur) if key in keys
+                    for v, s, e in toks if v == code), None)
+        if hit is None:
+            break
+        a, b = _toml_remove_span(cur, *hit)
+        nxt = cur[:a] + cur[b:]
+        undo = _undo_for(cur, nxt, a, b, a) + undo
+        cur = nxt
+    if cur == text:
+        raise LayerError(f"{code} not found in an ignore list cook can edit")
+    try:
+        got = tomllib.loads(cur)
+    except tomllib.TOMLDecodeError as exc:
+        raise LayerError(f"the edit broke the TOML ({exc})") from exc
+    if got != want:
+        raise LayerError("the edit did not give the expected Ruff settings")
+    return cur, undo
+
+
+def _js_close(t: str, open_at: int) -> tuple[int, int]:
+    """t[open_at - 1] opens a list or call. Returns (index of its closing bracket, index of the
+    last code character before it, the opener itself when empty). Skips strings and comments."""
+    depth, i, n, last = 1, open_at, len(t), open_at - 1
+    while i < n:
+        c = t[i]
+        if t.startswith("//", i):
+            j = t.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        if t.startswith("/*", i):
+            j = t.find("*/", i + 2)
+            if j < 0:
+                break
+            i = j + 2
+            continue
+        if c in "\"'`":
+            j = i + 1
+            while j < n and t[j] != c:
+                j += 2 if t[j] == "\\" else 1
+            last, i = j, j + 1
+            continue
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+            if depth == 0:
+                return i, last
+        if not c.isspace():
+            last = i
+        i += 1
+    raise LayerError("the exported config list is not closed")
+
+
+def _use_cook_eslint(text: str, rule: str) -> tuple[str, list[dict]]:
+    exports = list(re.finditer(r"^export\s+default\s+", text, re.M))
+    if len(exports) != 1:
+        raise LayerError("no single `export default` found")
+    pos = exports[0].end()
+    open_at = _array_or_call_open(text, pos)
+    if open_at is None:
+        m = re.compile(r"([A-Za-z_$][\w$]*)\s*;?[ \t]*$", re.M).match(text, pos)
+        if m:
+            d = re.search(rf"^\s*(?:const|let|var)\s+{re.escape(m.group(1))}\s*=\s*", text, re.M)
+            if d:
+                open_at = _array_or_call_open(text, d.end())
+    if open_at is None:
+        raise LayerError("the exported config is not an array, defineConfig(...) or tseslint.config(...)")
+    close, last = _js_close(text, open_at)
+    q = "'" if text.count("'") >= text.count('"') else '"'
+    entry = f"{{ rules: {{ {q}{rule}{q}: {q}error{q} }} }}"
+    c = text[last]
+    if "\n" in text[last + 1:close]:
+        ls = text.rfind("\n", 0, last) + 1
+        line = text[ls:last + 1]
+        indent = line[:len(line) - len(line.lstrip(" \t"))]
+        if last == open_at - 1:
+            indent += "  "
+        ins = ("" if c in ",[(" else ",") + newline_of(text) + indent + entry + ","
+    else:
+        ins = entry if c in "[(" else (" " + entry if c == "," else ", " + entry)
+    at = last + 1
+    after = text[:at] + ins + text[at:]
+    if _js_close(after, open_at)[0] != close + len(ins):
+        raise LayerError("the edit did not land inside the exported config")
+    return after, _undo_for(text, after, at, at, at + len(ins))
+
+
+def use_cook(project_root: Path, diff: dict, text: str | None = None) -> tuple[str, list[dict]]:
+    """Switch one difference (from differences()) to cook's value. Returns the new file text and
+    undo records in the format revert() reads. `text` is the file's current text (read from disk
+    when None). Pure: writes nothing. Raises LayerError when cook cannot change it precisely."""
+    kind = diff.get("kind")
+    if kind not in USE_COOK_KINDS:
+        raise LayerError(f"cook cannot change this kind of difference ({kind}); edit {diff.get('file')} by hand")
+    rel = diff["file"]
+    if text is None:
+        text = read_text(Path(project_root).resolve() / rel)
+        if text is None:
+            raise LayerError(f"cannot read {rel}")
+    setting = diff["setting"]
+    try:
+        if kind == "tsconfig-option":
+            after, undo = _use_cook_ts(text, setting)
+        elif kind == "ruff-ignore":
+            after, undo = _use_cook_ruff(text, setting, Path(rel).name == "pyproject.toml")
+        else:
+            if rel.endswith((".cjs", ".cts")):
+                raise LayerError(f"{rel} is CommonJS; cook does not edit it")
+            after, undo = _use_cook_eslint(text, setting)
+    except (JsonCError, tomllib.TOMLDecodeError) as exc:
+        raise LayerError(f"cook could not read {rel} ({exc})") from exc
+    _check_undo(text, after, undo)
+    return after, undo
+
+
+def apply_override(project_root: Path, diff: dict) -> dict:
+    """Write use_cook's edit. Returns a change record (lock `overrides` entry) that revert() undoes:
+    it takes out exactly cook's edit, even when the file was edited again later."""
+    root = Path(project_root).resolve()
+    p = root / diff["file"]
+    before = read_text(p)
+    if before is None:
+        raise LayerError(f"cannot read {diff['file']}")
+    after, undo = use_cook(root, diff, before)
+    new = after.encode("utf-8")
+    p.write_bytes(new)
+    return {"diffKey": diff["diffKey"], "path": diff["file"], "action": "layered",
+            "sha256After": sha256_bytes(new), "backup": None,
+            "inserted": f"{diff['setting']}: {diff.get('yours')} -> {diff.get('cook')}", "undo": undo}
 
 
 # --------------------------------------------------------------------------
@@ -964,7 +1518,8 @@ def revert(project_root: Path, change: dict) -> str | None:
     otherwise the file is left alone and the warning says what to remove by hand."""
     root = Path(project_root).resolve()
     p = root / change["path"]
-    action = change.get("action")
+    # An override record (apply_override) written without its action still reverts by its undo.
+    action = change.get("action") or ("layered" if change.get("diffKey") else None)
     if not p.is_file():
         return "file is gone; nothing to undo"
     cur = p.read_bytes()

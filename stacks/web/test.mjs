@@ -12,7 +12,16 @@ import path from 'node:path';
 
 const here = import.meta.dirname;
 const work = path.join(here, '.work');
-const deps = path.join(work, 'deps');
+const deps = path.join(work, 'deps'); // shared install cache, keyed by .stamp
+const keep = process.argv.includes('--keep');
+// Scratch projects live in a folder of their own per run, so concurrent runs never
+// share files. Removed when the run ends (pass or fail) unless --keep is given.
+fs.mkdirSync(work, { recursive: true });
+const runDir = fs.mkdtempSync(path.join(work, 'run-'));
+process.on('exit', () => {
+  if (keep) console.log(`work folder kept: ${runDir}`);
+  else fs.rmSync(runDir, { recursive: true, force: true });
+});
 const stack = JSON.parse(fs.readFileSync(path.join(here, 'stack.json'), 'utf8'));
 const failures = [];
 const fail = (msg) => failures.push(msg);
@@ -33,7 +42,7 @@ if (!fs.existsSync(stampFile) || fs.readFileSync(stampFile, 'utf8') !== stamp) {
 
 // 2. Build a scratch project from the manifest.
 function project(name, fixtureDirs) {
-  const dir = path.join(work, name);
+  const dir = path.join(runDir, name);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'package.json'), pkgText);
@@ -122,6 +131,5 @@ for (const f of badFiles) {
 }
 console.log(`ok   bad: ${passed}/${badFiles.length} fail with the expected diagnostic only`);
 
-if (!process.argv.includes('--keep')) { fs.rmSync(good, { recursive: true, force: true }); fs.rmSync(bad, { recursive: true, force: true }); }
 if (failures.length) { console.error(`\nFAIL (${failures.length})\n- ${failures.join('\n- ')}`); process.exit(1); }
 console.log('\nPASS');

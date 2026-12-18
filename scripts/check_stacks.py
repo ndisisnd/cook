@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate cook stack manifests against stacks/stack.schema.json (v1.8.0).
+"""Validate cook stack manifests against stacks/stack.schema.json (v1.9.0).
 
 Stdlib only. It runs a small JSON Schema interpreter that covers just the
 keywords stack.schema.json uses, then checks things a schema cannot see:
@@ -8,6 +8,11 @@ name matches its folder, the floor commands point at the floor config,
 project manifests (parts[]) name real cook stacks, and custom stacks
 (source: custom, v1.8.0) keep at least one check, have a proof for every
 command and sit in the folder their part root names.
+
+v1.9.0 pieces: a shipped stack must have a `pieces` map; every file, layer
+entry, package, install tool and command belongs to exactly one piece,
+`needs` names real pieces and has no cycles, and the floor piece points at
+the floor rules.
 
 Usage
 -----
@@ -26,6 +31,7 @@ import argparse
 import json
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 STACKS = Path(__file__).resolve().parent.parent / "stacks"
@@ -141,6 +147,9 @@ def custom_checks(doc: dict, manifest: Path) -> list[str]:
         errs.append(f"proof.{k}: missing (every command must have been checked)")
     for k in sorted(set(proof) - set(cmds)):
         errs.append(f"proof.{k}: no command {k!r}")
+    other = doc.get("other") if isinstance(doc.get("other"), dict) else {}
+    for k in sorted(set(other) - set(cmds)):
+        errs.append(f"other.{k}: no command {k!r} (a typed command must also be in commands)")
     try:
         inside = manifest.resolve().is_relative_to(STACKS.resolve())
     except OSError:
@@ -153,6 +162,114 @@ def custom_checks(doc: dict, manifest: Path) -> list[str]:
             and not re.fullmatch(re.escape(custom_slug(root)) + r"(-[0-9]+)?", parent.name)):
         # A "-N" suffix is how setup keeps colliding slugs apart (apps/web vs apps-web).
         errs.append(f"partRoot: {root!r} belongs in .cook/stacks/{custom_slug(root)}/, not {parent.name}/")
+    return errs
+
+
+def _norm_py(name: str) -> str:
+    m = re.match(r"[A-Za-z0-9._-]+", name.strip())
+    return re.sub(r"[-_.]+", "-", m.group(0)).lower() if m else name
+
+
+def _py_dev_names(doc: dict, stack_dir: Path) -> list[str] | None:
+    """Package names in the dev group of the stack's pyproject.toml (the file copied to pyproject.toml)."""
+    for f in doc.get("files", []):
+        if isinstance(f, dict) and f.get("to") == "pyproject.toml" and isinstance(f.get("from"), str):
+            try:
+                data = tomllib.loads((stack_dir / f["from"]).read_text(encoding="utf-8"))
+            except (OSError, tomllib.TOMLDecodeError):
+                return None
+            dev = (data.get("dependency-groups") or {}).get("dev") or []
+            return [_norm_py(s) for s in dev if isinstance(s, str)]
+    return []
+
+
+def _cycle(needs: dict[str, list[str]]) -> list[str] | None:
+    state: dict[str, int] = {}
+    stack: list[str] = []
+
+    def visit(n: str) -> list[str] | None:
+        state[n] = 1
+        stack.append(n)
+        for m in needs.get(n, []):
+            if state.get(m) == 1:
+                return stack[stack.index(m):] + [m]
+            if m in needs and not state.get(m):
+                found = visit(m)
+                if found:
+                    return found
+        stack.pop()
+        state[n] = 2
+        return None
+
+    for n in needs:
+        if not state.get(n):
+            found = visit(n)
+            if found:
+                return found
+    return None
+
+
+def pieces_checks(doc: dict, stack_dir: Path, shipped: bool) -> list[str]:
+    """v1.9.0: everything in the manifest belongs to exactly one piece (SPEC "Pieces")."""
+    pieces = doc.get("pieces")
+    if pieces is None:
+        return ["pieces: required for stacks shipped in cook's stacks/ folder (v1.9.0)"] if shipped else []
+    if not isinstance(pieces, dict):
+        return []
+    errs: list[str] = []
+    python = doc.get("language") == "python"
+    files = [f.get("to") for f in doc.get("files", []) if isinstance(f, dict)]
+    layer = [e.get("file") for e in doc.get("layer", []) if isinstance(e, dict)]
+    if python:
+        pkgs = _py_dev_names(doc, stack_dir)
+        if pkgs is None:
+            errs.append("pieces: cannot read the dev group of the stack's pyproject.toml")
+            pkgs = []
+    else:
+        pkgs = list((doc.get("devDependencies") or {}).keys())
+    tools = [str(t) for t in doc.get("installTools") or []]
+    cmds = list((doc.get("commands") or {}).keys())
+    norm = _norm_py if python else (lambda s: s)
+    for field, wanted, what in (("files", files, "files[].to"), ("layer", layer, "layer[].file"),
+                                ("packages", pkgs, "dev dependency"), ("installTools", tools, "installTools entry"),
+                                ("commands", cmds, "command")):
+        owners: dict[str, list[str]] = {}
+        for pid, piece in pieces.items():
+            if not isinstance(piece, dict):
+                continue
+            for item in piece.get(field) or []:
+                key = norm(item) if field == "packages" else item
+                owners.setdefault(key, []).append(pid)
+        for item in wanted:
+            got = owners.get(item, [])
+            if not got:
+                errs.append(f"pieces: {what} {item!r} belongs to no piece")
+            elif len(got) > 1:
+                errs.append(f"pieces: {what} {item!r} belongs to {len(got)} pieces ({', '.join(got)})")
+        for item in sorted(set(owners) - set(wanted)):
+            errs.append(f"pieces.{owners[item][0]}.{field}: {item!r} is not a {what} of this stack")
+    needs = {pid: [n for n in (p.get("needs") or [])] for pid, p in pieces.items() if isinstance(p, dict)}
+    for pid, ns in needs.items():
+        for n in ns:
+            if n == pid:
+                errs.append(f"pieces.{pid}.needs: a piece cannot need itself")
+            elif n not in pieces:
+                errs.append(f"pieces.{pid}.needs: {n!r} is not a piece of this stack")
+    cyc = _cycle({k: [n for n in v if n != k] for k, v in needs.items()})
+    if cyc:
+        errs.append(f"pieces: needs go round in a circle ({' -> '.join(cyc)})")
+    floor = doc.get("floor")
+    fp = pieces.get("floor") if isinstance(pieces.get("floor"), dict) else None
+    if isinstance(floor, dict):
+        if fp is None:
+            errs.append("pieces.floor: required when the stack has a floor")
+        elif fp.get("rules") != floor.get("rules"):
+            errs.append(f"pieces.floor.rules: must be {floor.get('rules')!r} (floor.rules)")
+    elif fp is not None and "rules" in fp:
+        errs.append("pieces.floor.rules: the stack has no floor")
+    for pid, p in pieces.items():
+        if pid != "floor" and isinstance(p, dict) and "rules" in p:
+            errs.append(f"pieces.{pid}.rules: only the floor piece has rules")
     return errs
 
 
@@ -207,6 +324,7 @@ def disk_checks(doc: dict, manifest: Path) -> list[str]:
             cmd = cmds.get(key)
             if isinstance(cmd, str) and want not in cmd:
                 errs.append(f"commands.{key}: must point at {want}")
+    errs += pieces_checks(doc, stack_dir, manifest.parent.parent.resolve() == STACKS.resolve())
     return errs
 
 

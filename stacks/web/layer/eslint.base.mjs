@@ -1,4 +1,4 @@
-// cook web stack 0.3.0, layer base. cook owns this file: it is copied to .cook/web/ and the
+// cook web stack 0.4.0, layer base. cook owns this file: it is copied to .cook/web/ and the
 // project's eslint.config spreads it first (`...cook`), so every project entry after it wins.
 // Same rules as the stack's eslint.config.js; only the ignores, tsconfigRootDir and the default-project list differ.
 import js from '@eslint/js';

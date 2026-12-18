@@ -39,11 +39,11 @@ With little to zero software engineering knowledge, expertise, and skills, you c
 
 </div>
 
-<!-- mkpub:release v1.8.0 -->
+<!-- mkpub:release v1.9.0 -->
 > [!NOTE]
-> **🚀 New in v1.8.0 · One setup for repos with several parts, even in languages cook has no stack for**
+> **🚀 New in v1.9.0 · Choose your stack, piece by piece**
 >
-> A React front end with a Go back end, or a monorepo with `apps/*` and `packages/*`: `/cook --setup` now covers every part in one plan. cook uses its own stack where one fits, and elsewhere builds checks from the tools the folder already uses, running each once to prove it works. Each edit is then checked by its own folder's tools. Single-project repos work exactly as before. Re-run the installer to pick it up.
+> `/cook --setup` now reads your project first, recommends what to add, and shows one table per part with a row for every piece: type check, lint, format, tests, each security rule, each hook. Take all of it, some of it, or none of it. Your own settings win unless you say otherwise, and cook asks only when a difference matters. Want to pick everything yourself? `/cook --setup --custom` walks you through a menu. Flutter, Dart, Swift, Android and React Native folders are now found and set up from the tools they already use. Re-run the installer to pick it up.
 > Update with `curl -fsSL https://raw.githubusercontent.com/ndisisnd/cook/main/install.sh | bash` · [Release notes](RELEASES.md)
 <!-- /mkpub:release -->
 
@@ -188,7 +188,40 @@ When enabled, each successful fire appends one record — the intent, the raw pr
 
 cook can set up a project's checking tools for you: the type checker, the linter, and a small set of security rules. After setup, your coding agent gets those checks automatically while it works. You do not have to remember to run them.
 
+Setup is a conversation you steer, not a package you accept or refuse whole. cook reads the project first, recommends what to add, and you take all of it, some of it, or none of it.
+
 **How to start.** Type `/cook --setup`, or ask your agent to "set up this project with cook". You can name the stack or package manager up front: `/cook --setup --stack web --pm pnpm`. In a repo with several parts, choose per folder with `--part backend=custom` (or `=web`, `=python`, `=skip`). cook's skill tells the agent to offer setup when you ask, or when a new project has no cook setup yet. It never sets anything up unasked.
+
+### Choose your stack, piece by piece
+
+Each stack is split into pieces: type checking, linting, formatting, tests, each security rule, packages, `.gitignore` lines, each hook, and the agent rules. The dry run shows one table per part, one row per piece:
+
+```
+api/  (python)   Recommended: hybrid — keep your Ruff + pytest, add type check and security floor
+
+ #  Piece                           cook recommends     Yours today            Issues  Choice  Why
+ 1  types                           ty (strict)         —                              ADD     nothing checks types yet
+ 2  lint                            Ruff (cook rules)   Ruff (pyproject.toml)  12      KEEP    yours stays; 1 difference ↓
+ 5  floor.subprocess-needs-timeout  subprocess timeout  —                              ADD     jobs.py:12 has no timeout
+ 7  hook.post                       lint changed file   PostToolUse: ruff              ASK     you already lint on edit
+
+ Differences worth your call (cook will not change these unless you say so):
+ 2a  lint: your pyproject.toml ignores Ruff S608 (SQL injection). cook recommends on.   [keep yours]
+```
+
+- **Choice** is `ADD` (cook adds it), `KEEP` (yours stays as it is), `ASK` (cook needs your call), `OFF` (you turned it off) or `SKIP` (cook can't do it here, with the reason).
+- **cook reads the project first.** Its code, project files, tool configs, your Claude Code hooks, formatter, commit hooks (pre-commit, husky, lefthook) and CI workflows. Your agent also reads `CLAUDE.md` / `AGENTS.md` and passes on any tool preferences ("use Biome", "pnpm only"). A stated preference beats cook's default. cook never writes to those files.
+- **cook recommends a starting point per part.** Pre-built (`web`, `python`) when the part fits, custom when it already has its own tools or no pre-built stack exists, hybrid when it has its own tools and a pre-built stack adds something they lack.
+- **Existing issues.** The dry run runs each check once and counts what it would flag in today's code ("cook's rules would flag 214 issues: 180 from 3 rules"). Rules that flag a lot are pointed out as ones you might turn off. cook doesn't decide for you.
+
+**Two modes.**
+
+- **Recommended (default).** cook fills every row. You answer only the `ASK` rows (at most about 5), and "take the recommendation" is always the first answer. Then you approve.
+- **Custom** (`/cook --setup --custom`, or "let me choose"). Your agent walks you through a menu, a few questions at a time: which parts, the starting point, a tool for each piece (yours, cook's, "Other" with your own command, or off), each security rule, each hook. Nothing is pre-ticked, but cook's pick is marked on every question. "Use the recommendation for the rest" is always on offer. Choices can also be written by hand as a JSON file and passed with `--choices`, which works without an agent and in CI. A part the file doesn't mention gets the recommended setup; write `"<part>": "skip"` to leave it out.
+
+**Turning things off.** Any row can be off: `--off lint,hook.stop` for every part, or `--off api:hook.stop` for one. cook remembers it, `update` keeps it off, and `status` lists everything that is off, one line per part. A security rule is turned off only when you name it yourself (`--off api:floor.subprocess-shell-true`). Your agent never does it on its own, and `status` always shows it.
+
+**Your setup wins.** Where your settings differ from cook's, yours stay. cook asks only when a difference matters: a switched-off security rule, a correctness check (such as `strict` off), or a clash (two linters, two formatters, two hooks doing the same job). Style differences (quotes, line length, import order) are listed with `status --differences` and never asked. If you say "use cook's" for one (`--use-cook <key>`), cook records your old value so `remove` puts it back. Two things that used to happen without asking now ask first: the TypeScript 6 alias swap for ESLint, and adding a cook hook next to one of yours that does the same job. Guarding your own lint configs from the agent is now its own row, on by default, that you can turn off.
 
 ### What setup does
 
@@ -196,7 +229,7 @@ cook can set up a project's checking tools for you: the type checker, the linter
 - **Shows a plan first.** Every run is a dry run by default. It lists each file it would add or change, the lines it would append, the packages it would install, and the hooks it would add. Your agent shows you this plan. Nothing changes until you say yes.
 - **Checks uv first (Python).** If uv is missing or older than the stack needs, setup stops before changing anything and tells you to run `uv self update`.
 - **Adds the tool configs.** In an empty project, cook copies its ready-made configs. In a project that already has its own configs, cook layers on top instead (see below). For a new Python project, cook looks at the layout: one package under `src/` keeps packaging on (the project is built and installed), while loose scripts turn it off. The plan says which.
-- **Installs the tools** with the package manager the project already uses (npm, pnpm, yarn or bun, read from the lockfile; uv for Python). If there is no lockfile, it asks. When cook installs ESLint, it also swaps the project's `typescript` package for a TypeScript 6 compatibility alias that ESLint needs; `tsc` still runs TypeScript 7. The plan lists this swap. Without ESLint there is no swap.
+- **Installs the tools** with the package manager the project already uses (npm, pnpm, yarn or bun, read from the lockfile; uv for Python). If there is no lockfile, it asks. When cook installs ESLint, it also swaps the project's `typescript` package for a TypeScript 6 compatibility alias that ESLint needs; `tsc` still runs TypeScript 7. When your project already has its own `typescript` package, the swap is an `ASK` row: cook asks first. Without ESLint there is no swap.
 - **Adds missing `.gitignore` lines.** Lines already there are left alone.
 - **Adds Claude Code hooks** to the project's `.claude/settings.json`, next to any hooks you already have.
 - **Keeps a record** in `.cook/stack.lock.json`, plus a backup of every file it changed. That record is what makes undo possible.
@@ -228,20 +261,21 @@ When a config has a shape cook doesn't recognise, cook doesn't touch it. It prin
 
 Many repos mix things: a React `frontend/` next to a Go `backend/`, or a monorepo with `apps/*` and `packages/*`. One setup covers all of them, in one plan.
 
-- **Finding the parts.** cook looks at the repo root, each top-level folder, and `apps/*`, `packages/*` and `services/*`. A folder is a part when it has its own project file (`package.json`, `go.mod`, `pyproject.toml`, `Cargo.toml`).
+- **Finding the parts.** cook looks at the repo root, each top-level folder, and `apps/*`, `packages/*` and `services/*`. A folder is a part when it has its own project file (`package.json`, `go.mod`, `pyproject.toml`, `Cargo.toml`, `pubspec.yaml`, `Package.swift`, an Xcode project, or a Gradle build).
 - **cook's own stacks where they fit.** A part that matches `web` or `python` is set up exactly as above, inside its own folder.
 - **A custom stack where none fits.** cook reads what the part already uses (Makefile or Taskfile targets, `package.json` scripts, Go, Rust and Python tool settings, linter configs) and turns it into checks. Nothing is invented and the agent never writes it by hand.
 - **Proven before saved.** During the dry run cook runs each command it found once. A command that can't run (tool not installed, missing script, broken config) is dropped, and the plan says why. A command that runs and finds problems is kept, because it works. Tests are never run here.
 - **Nothing found means nothing set up.** A part with no checking tools is skipped, and the plan says so.
 - **Checks only.** A custom stack runs the project's own tools. It adds no cook rules, no security floor and no config files. The linter configs it relies on are protected from the agent.
 - **This repo only.** A custom stack is stored in `.cook/stacks/` and belongs to the repo it was built in. Copied into another repo, it is refused. Clones and forks of the same repo are fine. So are CI checkouts that download only recent history.
-- **When cook later ships a stack for that language** (Go is planned for v1.9.0), `status` tells you and shows the command to switch. cook never switches by itself.
+- **Mobile parts.** Flutter, Dart, Swift (SwiftPM or Xcode), Android and React Native folders are found and set up as custom parts from the tools they already run (`dart analyze`, `dart format`, `swift build`, SwiftLint, swift-format, Gradle lint, a React Native app's own scripts). cook also offers its mobile kits as rows you can take: a Dart `analysis_options.yaml`, a SwiftLint config, a swift-format config, and an Apple release check script (off by default). cook never edits Xcode project files; it prints the setting to change. A React Native app is never given the web stack.
+- **When cook later ships a stack for that language** (Go is planned for v1.11.0), `status` tells you and shows the command to switch. cook never switches by itself.
 
 After setup, each edit runs the checks of the part it belongs to, and the end-of-turn warning lists results per part.
 
 ### The security floor
 
-Every setup installs a small set of security rules under `.cook/<stack>/floor/`. Examples: no `eval`, no unsanitised HTML, no secrets in browser code, no unverified login tokens, no subprocess calls without a timeout. These run in both empty and layered projects. Your own lint config cannot switch them off, and the hooks stop the agent from editing them.
+Every setup installs a small set of security rules under `.cook/<stack>/floor/`. Examples: no `eval`, no unsanitised HTML, no secrets in browser code, no unverified login tokens, no subprocess calls without a timeout. These run in both empty and layered projects. Your own lint config cannot switch them off, and the hooks stop the agent from editing them. You can turn one rule off yourself (see "Turning things off"); `status` keeps showing it.
 
 ### The hooks
 
@@ -249,12 +283,15 @@ Every setup installs a small set of security rules under `.cook/<stack>/floor/`.
 - **After an edit:** the linter and the security rules run on the file that just changed. Problems go straight back to the agent so it can fix them.
 - **When the agent finishes its turn:** the type checker, the linter and the security rules run on the whole project. This is a warning only. It never stops the turn, and it reports errors and warnings separately. Tests do not run here; ask for them when you want them.
 
+Each hook is its own row in the setup table, so you can turn any of them off per part. Protection of cook's own files under `.cook/` always stays on.
+
 Output is kept short (the first 10 problems) to save tokens. A teammate without cook installed sees no errors from these hooks.
 
 ### Check, update or remove
 
 ```bash
-python3 ~/.claude/skills/cook/scripts/cook_stack.py status          # what is installed, and is it current
+python3 ~/.claude/skills/cook/scripts/cook_stack.py status          # what is installed, what is off, and is it current
+python3 ~/.claude/skills/cook/scripts/cook_stack.py status --differences  # every place your configs differ from cook's, most important first
 python3 ~/.claude/skills/cook/scripts/cook_stack.py update --apply  # move to a newer stack version, re-check custom parts
 python3 ~/.claude/skills/cook/scripts/cook_stack.py remove --apply  # undo everything setup did
 ```
@@ -262,6 +299,8 @@ python3 ~/.claude/skills/cook/scripts/cook_stack.py remove --apply  # undo every
 Each one shows its plan first when run without `--apply`. `remove` puts back the original files and deletes only cook's own hooks. If you edited a file after setup, cook leaves it and tells you. When `remove` puts back a package lockfile, it prints the command that brings installed packages back in line (for example `npm ci`); it does not run it. It also clears Python's `__pycache__` folders inside folders cook created, but nowhere else.
 
 `status` also tells you if the package install failed during setup.
+
+`update` keeps your choices: pieces you turned off stay off. If a new part appeared since setup, `update` shows it as its own table and sets it up only on your yes. To change one choice later, run custom setup again: the menu opens with today's choices filled in.
 
 If Heph already set the project up, cook changes nothing.
 
