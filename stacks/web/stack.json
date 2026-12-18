@@ -1,8 +1,8 @@
 {
   "name": "web",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "language": "typescript",
-  "last_reviewed": "2026-12-17",
+  "last_reviewed": "2026-12-18",
   "targets": {
     "typescript": "7.0.x",
     "vitest": "5.x",
@@ -113,6 +113,108 @@
   "installTools": [
     "@ast-grep/cli@~0.51.4"
   ],
+  "pieces": {
+    "types": {
+      "label": "tsc (strict, TS 7)",
+      "files": [
+        "tsconfig.json"
+      ],
+      "layer": [
+        "tsconfig.json"
+      ],
+      "packages": [
+        "@typescript/native",
+        "@types/react",
+        "@types/react-dom"
+      ],
+      "commands": [
+        "typecheck"
+      ],
+      "needs": [
+        "packages"
+      ]
+    },
+    "lint": {
+      "label": "ESLint 10 + typescript-eslint, React, a11y, testing rules",
+      "files": [
+        "eslint.config.js"
+      ],
+      "layer": [
+        "eslint.config.*"
+      ],
+      "packages": [
+        "typescript",
+        "eslint",
+        "@eslint/js",
+        "typescript-eslint",
+        "eslint-plugin-react-hooks",
+        "@eslint-react/eslint-plugin",
+        "globals",
+        "@eslint-community/eslint-plugin-eslint-comments",
+        "@vitest/eslint-plugin",
+        "eslint-plugin-jsx-a11y-x",
+        "eslint-plugin-testing-library"
+      ],
+      "commands": [
+        "lint",
+        "lintFile"
+      ],
+      "needs": [
+        "packages"
+      ]
+    },
+    "format": {
+      "label": "none (the project's formatter stays)",
+      "note": "cook's web stack ships no formatter and never proposes a second one."
+    },
+    "tests": {
+      "label": "Vitest 5 + Testing Library + MSW",
+      "files": [
+        "vitest.config.ts"
+      ],
+      "packages": [
+        "vitest",
+        "@vitest/coverage-v8",
+        "vite",
+        "@vitejs/plugin-react",
+        "jsdom",
+        "@testing-library/react",
+        "@testing-library/dom",
+        "@testing-library/user-event",
+        "msw"
+      ],
+      "commands": [
+        "test",
+        "coverage"
+      ],
+      "needs": [
+        "packages"
+      ]
+    },
+    "floor": {
+      "label": "ast-grep security floor",
+      "rules": "floor/rules/",
+      "installTools": [
+        "@ast-grep/cli@~0.51.4"
+      ],
+      "commands": [
+        "floor",
+        "floorFile"
+      ],
+      "needs": []
+    },
+    "packages": {
+      "label": "devDependencies with the project's package manager",
+      "note": "The install step. Each piece lists the packages it brings."
+    },
+    "skill": {
+      "label": "cook-web SKILL.md",
+      "files": [
+        ".claude/skills/cook-web/SKILL.md"
+      ],
+      "needs": []
+    }
+  },
   "commands": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint --max-warnings 0 .",

@@ -4,6 +4,30 @@ All notable changes to this project are documented here, newest first.
 
 ---
 
+## 2026-12-18
+
+### [28] — cook v1.9.0: choose your stack, piece by piece
+
+Setup becomes a conversation the user steers: cook reads the project first, recommends a stack per part, and shows one table with a row for every piece, so the user can take all of it, some of it, or none of it. The user's own settings win unless they say otherwise, and a second, custom mode lets them pick every piece from a menu. Mobile folders (Flutter, Dart, Swift, Android, React Native) are now found and set up from their own tools.
+
+Spec: v1.9.0-plan (workspace/update/v1.9.0-plan.md)
+
+- `scripts/cook_pieces.py`: Added — pure pieces model: recommendation (pre-built / custom / hybrid), rows with ADD/KEEP/ASK/OFF/SKIP, dependency drops, 5-question cap, fixed-width table and summary, custom-mode menu with rounds, choices-file validation, prefs
+- `scripts/cook_stack.py`: Changed — setup/update run through the table; new flags `--off`, `--use-cook`, `--prefs`, `--choices`, `--width` (setup + update), `--custom`, `--menu` (setup), `status --differences`
+  - lock v2 (`setupMode`, `start`, `pieces`, `off`, `origin`, `guardFiles`, `issues`, `overrides`); v1 locks still read and upgrade on next apply
+  - ask-first rows for the TS 6 alias swap and overlapping hooks; floor rules off only by explicit user flag; `remove` restores overrides; `update` offers new parts; `COOK_VERSION` 1.9.0
+- `scripts/cook_detect.py`: Changed — mobile part kinds and checks, `format` slot and wider script names, `prove_other`, `read_harness`, `count_issues`, `floor_evidence`, `kit_suggestions`
+- `scripts/cook_layer.py`: Changed — `differences` ranked security/correctness/clash/style; `use_cook` / `apply_override` with undo records; `plan()` output unchanged
+- `scripts/cook_hook.py`: Changed — per-part `off` honoured (hook.pre, guard.configs, hook.post, hook.stop; `.cook/**` always protected), `needed_events`, origin-aware noise handling for hybrid parts, end-of-turn format check, Dart/Flutter/Swift/SwiftLint/swift-format/Gradle parsing
+- `stacks/*/stack.json`, `stacks/stack.schema.json`, `stacks/SPEC.md`, `scripts/check_stacks.py`: Changed — `pieces` map (every file/package/command in exactly one piece, `needs`); web 0.4.0, python 0.3.0; config file headers bumped to match
+- `stacks/*/test.mjs`: Fixed — own temp folder per run, resolved real path (macOS `/var` link)
+- `refs/protocol-setup.md`: Added — agent setup protocol (prefs from CLAUDE.md/AGENTS.md, table, ASK rows, custom menu rounds, floor and `--use-cook` rules)
+- `SKILL.md`: Changed — setup line points to the setup protocol
+- `standards/swift/refs/tooling.md`: Added — `.swift-format` config block (read by the swift-format kit)
+- `scripts/gen_install_files.py`, `install.sh`: Changed — ship `cook_pieces.py`, `protocol-setup.md` and the Dart / Apple kit files
+- `README.md`, `RELEASES.md`, `ARCHITECTURE.md`, `FLAG-LIST.md`: Changed — setup docs rewritten around the table and the two modes; v1.9.0 notes
+- Follow-up: Flutter, Gradle and React Native proofs used stand-in tools; `test_payload_cache` P2.3 fails independently of this change; cook_cache concurrent writes need a lock
+
 ## 2026-12-17
 
 ### [27] — cook v1.8.0: one setup for repos with several parts

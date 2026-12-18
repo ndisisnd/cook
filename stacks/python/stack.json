@@ -1,8 +1,8 @@
 {
   "name": "python",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "language": "python",
-  "last_reviewed": "2026-12-17",
+  "last_reviewed": "2026-12-18",
   "targets": {
     "python": "3.15 (floor 3.14)",
     "uv": ">=0.13",
@@ -50,6 +50,40 @@
   ],
   "floor": { "config": "floor/sgconfig.yml", "rules": "floor/rules/" },
   "installTools": ["ast-grep-cli>=0.51.2,<0.52"],
+  "pieces": {
+    "types": { "label": "ty (strict)", "packages": ["ty"], "commands": ["typecheck"], "needs": ["packages"] },
+    "lint": {
+      "label": "Ruff (cook rules) + ast-grep rules",
+      "files": [
+        "sgconfig.yml",
+        ".ast-grep/rules/anthropic-forced-tool-choice.yml", ".ast-grep/rules/commit-after-yield.yml",
+        ".ast-grep/rules/cors-wildcard-credentials.yml", ".ast-grep/rules/fastapi-debug-true.yml",
+        ".ast-grep/rules/fastapi-max-body-size.yml", ".ast-grep/rules/jwt-decode-unverified.yml",
+        ".ast-grep/rules/no-asyncio-run-in-tests.yml", ".ast-grep/rules/no-file-suppression.yml",
+        ".ast-grep/rules/script-needs-inline-metadata.yml", ".ast-grep/rules/subprocess-needs-timeout.yml",
+        ".ast-grep/rules/suppression-needs-reason.yml", ".ast-grep/rules/testclient-needs-with.yml"
+      ],
+      "layer": ["pyproject.toml"],
+      "packages": ["ruff", "ast-grep-cli"],
+      "commands": ["lint", "lintFile"],
+      "needs": ["packages"]
+    },
+    "format": { "label": "ruff format (check only)", "note": "ruff format --check runs inside the lint command; cook never adds a second formatter." },
+    "tests": {
+      "label": "pytest 9 + anyio + pytest-socket",
+      "files": ["tests/conftest.py"],
+      "packages": ["pytest", "pytest-cov", "pytest-socket", "anyio"],
+      "commands": ["test", "coverage", "testByTag"],
+      "needs": ["packages"]
+    },
+    "floor": { "label": "ast-grep security floor", "rules": "floor/rules/", "installTools": ["ast-grep-cli>=0.51.2,<0.52"], "commands": ["floor", "floorFile"], "needs": [] },
+    "packages": { "label": "pyproject.toml dev group with uv", "files": ["pyproject.toml"], "commands": ["install", "audit"], "needs": [] },
+    "skill": {
+      "label": "cook-python SKILL.md",
+      "files": [".claude/skills/cook-python/SKILL.md", ".claude/skills/cook-python/refs/api.md", ".claude/skills/cook-python/refs/data.md", ".claude/skills/cook-python/refs/ai.md"],
+      "needs": []
+    }
+  },
   "commands": {
     "install": "uv sync --locked",
     "typecheck": "uv run ty check",

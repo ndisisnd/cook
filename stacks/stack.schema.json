@@ -17,7 +17,38 @@
     "glob": { "type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$)).+$" },
     "globList": { "type": "array", "items": { "$ref": "#/$defs/glob" }, "uniqueItems": true },
     "partRoot": { "type": "string", "minLength": 1, "pattern": "^(\\.|(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+)$" },
-    "slot": { "type": "string", "enum": ["typecheck", "lint", "lintFile", "test"] },
+    "slot": { "type": "string", "enum": ["typecheck", "lint", "lintFile", "format", "test"] },
+    "pieceId": { "type": "string", "enum": ["types", "lint", "format", "tests", "floor", "packages", "skill"] },
+    "piece": {
+      "description": "What one piece of a stack owns (v1.9.0). Every files[].to, layer[].file, devDependency (or python dev-group package), installTools entry and command key belongs to exactly one piece; check_stacks.py enforces it.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "label": { "type": "string", "minLength": 1 },
+        "note": { "type": "string", "minLength": 1 },
+        "files": { "type": "array", "items": { "$ref": "#/$defs/relPath" }, "uniqueItems": true },
+        "layer": { "$ref": "#/$defs/globList" },
+        "packages": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "installTools": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "commands": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "needs": { "type": "array", "items": { "$ref": "#/$defs/pieceId" }, "uniqueItems": true },
+        "rules": { "$ref": "#/$defs/relPath" }
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["web", "python", "go", "rust", "node", "flutter", "dart", "swift", "android", "react-native", "unknown"]
+    },
+    "issueCount": {
+      "type": "object",
+      "required": ["total"],
+      "additionalProperties": false,
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "byRule": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+        "source": { "type": "string", "enum": ["proof", "apply", "none"] }
+      }
+    },
     "notProject": {
       "if": { "required": ["source"], "properties": { "source": { "const": "custom" } } },
       "then": { "$ref": "#/$defs/customStack" },
@@ -44,6 +75,7 @@
         },
         "partRoot": { "$ref": "#/$defs/partRoot" },
         "language": { "type": "string", "pattern": "^[a-z][a-z0-9+#-]*$" },
+        "kind": { "$ref": "#/$defs/kind" },
         "detectedFrom": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
         "commands": {
           "type": "object",
@@ -52,8 +84,25 @@
             "typecheck": { "type": "string", "minLength": 1 },
             "lint": { "type": "string", "minLength": 1 },
             "lintFile": { "type": "string", "pattern": "\\{file\\}" },
+            "format": { "type": "string", "minLength": 1 },
             "test": { "type": "string", "minLength": 1 }
           }
+        },
+        "other": {
+          "description": "Commands the user typed in the menu (D7), by slot. Each slot here is also in commands.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "typecheck": { "$ref": "#/$defs/otherCommand" },
+            "lint": { "$ref": "#/$defs/otherCommand" },
+            "format": { "$ref": "#/$defs/otherCommand" },
+            "test": { "$ref": "#/$defs/otherCommand" }
+          }
+        },
+        "issues": {
+          "description": "Issues each check found in the existing code when it was proven or installed (v1.9.0).",
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/issueCount" }
         },
         "fileGlobs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/glob" }, "uniqueItems": true },
         "protectedFiles": { "$ref": "#/$defs/globList" },
@@ -64,6 +113,7 @@
             "typecheck": { "type": "string", "enum": ["passed", "findings"] },
             "lint": { "type": "string", "enum": ["passed", "findings"] },
             "lintFile": { "type": "string", "enum": ["passed", "findings"] },
+            "format": { "type": "string", "enum": ["passed", "findings"] },
             "test": { "const": "not-run" }
           }
         },
@@ -80,6 +130,15 @@
             }
           }
         }
+      }
+    },
+    "otherCommand": {
+      "type": "object",
+      "required": ["command"],
+      "additionalProperties": false,
+      "properties": {
+        "command": { "type": "string", "minLength": 1 },
+        "file": { "type": "string", "pattern": "\\{file\\}" }
       }
     },
     "stackManifest": {
@@ -153,6 +212,20 @@
           }
         },
         "installTools": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "pieces": {
+          "description": "The stack split into pieces the user can choose one by one (v1.9.0). Required for stacks shipped in cook's stacks/ folder (check_stacks.py).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "types": { "$ref": "#/$defs/piece" },
+            "lint": { "$ref": "#/$defs/piece" },
+            "format": { "$ref": "#/$defs/piece" },
+            "tests": { "$ref": "#/$defs/piece" },
+            "floor": { "$ref": "#/$defs/piece" },
+            "packages": { "$ref": "#/$defs/piece" },
+            "skill": { "$ref": "#/$defs/piece" }
+          }
+        },
         "commands": {
           "type": "object",
           "required": ["typecheck", "lint", "lintFile", "test"],

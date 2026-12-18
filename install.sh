@@ -20,10 +20,13 @@ RESET='\033[0m'
 
 FILES=(
   SKILL.md
+  kits/apple/verify-release.sh
+  kits/dart/analysis_options.yaml
   refs/payload-reuse.md
   refs/protocol-cook.md
   refs/protocol-explicit.md
   refs/protocol-manual.md
+  refs/protocol-setup.md
   refs/telemetry.md
   scripts/check_freshness.py
   scripts/check_index_routes.py
@@ -33,6 +36,7 @@ FILES=(
   scripts/cook_detect.py
   scripts/cook_hook.py
   scripts/cook_layer.py
+  scripts/cook_pieces.py
   scripts/cook_route.py
   scripts/cook_run.py
   scripts/cook_stack.py

@@ -1,4 +1,4 @@
-# cook python stack 0.2.0. Installed by copy; this project owns its copy.
+# cook python stack 0.3.0. Installed by copy; this project owns its copy.
 # ast-grep: the stack's own patterns that Ruff cannot express. Rules live in .ast-grep/rules/.
 ruleDirs:
   - .ast-grep/rules

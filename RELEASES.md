@@ -2,6 +2,41 @@
 
 What's new for you, release by release.
 
+## v1.9.0 — 2026-12-18
+
+> Setup is now a conversation you steer. cook reads your project first, recommends a stack for each part, and shows one table with a row for every piece. You take all of it, some of it, or none of it. Your own settings stay unless you say otherwise, and cook only asks when a difference is worth your call.
+
+### ✨ New
+
+- The setup table. One row per piece (type check, lint, format, tests, each security rule, packages, `.gitignore`, each hook, agent rules), with what cook recommends, what you have today, the issues it would find in today's code, and a choice: `ADD`, `KEEP`, `ASK`, `OFF` or `SKIP`. Every row says why.
+- Two setup modes. Recommended (the default) fills every row, and you answer only the few `ASK` rows. Custom (`/cook --setup --custom`) walks you through a menu, a few questions at a time. Nothing is pre-ticked, cook's pick is marked, and "use the recommendation for the rest" is always on offer.
+- Partial setups. Keep your own linter and add cook's type check and security rules (hybrid). Use a tool cook doesn't know by typing its command ("Other"), with an optional per-file form so it runs after each edit.
+- Turn anything off with `--off lint` (every part) or `--off api:hook.stop` (one part). It stays off across updates, and `status` lists it. You can turn a security rule off too, but only by naming it yourself.
+- cook reads your project before planning: your Claude Code hooks, formatter, commit hooks, CI workflows, and the tool preferences your agent finds in `CLAUDE.md` / `AGENTS.md`.
+- Existing issues. The dry run counts what each check it can already run would flag in today's code (cook's own checks are counted right after install), and points out the rules that flag the most so you can decide.
+- Mobile parts. Flutter, Dart, Swift (SwiftPM and Xcode), Android and React Native folders are found and set up from the tools they already run. cook's Dart, SwiftLint and swift-format kits and the Apple release check are offered as rows.
+- `status --differences` lists every place your configs differ from cook's, most important first. `--use-cook <key>` switches one to cook's value, and `remove` puts yours back.
+- Choices files (`--choices`). Write your choices as JSON by hand and run setup without an agent, including in CI.
+- `update` shows parts added since setup as their own table, and sets them up only on your yes.
+
+### 📈 Improved
+
+- The stacks are now web 0.4.0 and python 0.3.0. Their content is the same, but every file, package and command is tagged with the piece it belongs to.
+- In mixed setups, your own commands get the same output clean-up as custom stacks.
+- An end-of-turn format check (report only, never fixes) when the part has a formatter.
+- Two flaky tests are fixed: the routing-arguments check that broke when runs overlapped, and the Python stack test's shared temp folder.
+
+### Behaviour change
+
+- Two things that used to happen silently now ask first: the TypeScript 6 alias swap for ESLint (when you already have `typescript`), and adding a cook hook next to one of yours that does the same job. Guarding your own lint configs from the agent is now its own row, on by default, that you can turn off.
+- The record file is now `lockVersion` 2. It adds per-part fields: `setupMode`, `start`, `pieces`, `off`, `origin`, `guardFiles`, `issues` and `overrides`. Old records still work, and they are upgraded on the next setup or update. Heph reads it as before.
+
+### Not in this release
+
+- A shipped Go stack, and new security rules built from your code: v1.11.0.
+- Named support for Biome, Prettier and Jest (today they come in through `package.json` scripts or "Other"): a v1.10.0 candidate.
+- Flutter, Android (Gradle) and a full React Native install were tested with stand-in tools only. Dart, Swift, SwiftLint and swift-format were tested for real.
+
 ## v1.8.0 — 2026-12-17
 
 > Setup now works on repos that mix languages or hold several projects, like a React front end with a Go back end. cook sets up its own stack where one fits, and for everything else it builds checks from the tools the project already uses, after running each one to make sure it works. One plan, one yes, and every edit is checked by the tools of the folder it belongs to.

@@ -21,9 +21,13 @@ Usage
   cook_stack.py setup  [--stack NAME] [--part ROOT=STACK|custom|skip ...]
                        [--pm npm|pnpm|yarn|bun] [--apply] [--json]
                        [--no-install] [--project DIR]
-  cook_stack.py status [--json] [--project DIR]
+                       [--off PIECE|ROOT:PIECE,...] [--use-cook DIFFKEY|PIECE|kit:NAME ...]
+                       [--prefs FILE|JSON] [--custom] [--menu] [--choices FILE|JSON]
+                       [--width N]
+  cook_stack.py status [--json] [--differences] [--project DIR]
   cook_stack.py update [--part ROOT=STACK|custom|skip ...] [--apply] [--json]
                        [--no-install] [--force] [--project DIR]
+                       [--off ...] [--use-cook ...] [--prefs ...] [--choices ...] [--width N]
   cook_stack.py remove [--apply] [--json] [--project DIR]
 
   --stack       skip detection (needed when the folder is empty or ambiguous);
@@ -36,6 +40,25 @@ Usage
                 (several parts: fills only the parts with no lockfile).
   --no-install  plan and apply everything except the package install (tests).
   --force       `update` even when the stack version has not changed.
+
+v1.9.0 (choose your stack, piece by piece): every stack is a list of pieces
+(types, lint, format, tests, floor.<rule>, packages, packages.swap, gitignore,
+hook.pre, guard.configs, hook.post, hook.stop, skill, release, kit.<name>).
+The dry run prints one table per part (cook_pieces.render_table: ADD / KEEP /
+ASK / OFF / SKIP per piece) and a summary, then the file plan.
+  --off         switch pieces off: `lint` (every part) or `api:floor.x`
+                (one part; floor rules only by exact name, D1).
+  --use-cook    answer an ASK: a difference's diffKey, `packages.swap`,
+                `hook.post`, `kit:<name>`... (unanswered ASK = yours stays).
+  --prefs       preferences the agent read from CLAUDE.md / AGENTS.md (D3).
+  --custom      Mode B: no choices file yet -> print the menu (`--menu`).
+  --menu        print the custom-setup menu as data (with --json).
+  --choices     a choices file (D9, validated; flags win over it).
+  --width       table width (default: the terminal's).
+  status --differences  every difference between your configs and cook's.
+The lock is v2 (`lockVersion` 2): per part setupMode, start, pieces, off,
+overrides (switched to cook's value; `remove` puts yours back), issues,
+origin, guardFiles. A v1 lock still reads; the next apply rewrites it as v2.
 
 What setup does (dry run lists it, --apply does it):
   - fresh mode: copies the stack's `files[]` into the project;
@@ -75,8 +98,8 @@ SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
 STACKS = SCRIPTS.parent / "stacks"
 
-COOK_VERSION = "1.8.0"
-LOCK_VERSION = 1
+COOK_VERSION = "1.9.0"
+LOCK_VERSION = 2
 LOCK = ".cook/stack.lock.json"
 COOK_DIR = ".cook"
 BACKUP = ".cook/backup"
@@ -85,11 +108,12 @@ SETTINGS = ".claude/settings.json"
 HOOK_MARKER = "cook_hook.py"
 LOCK_COMMANDS = ("typecheck", "lint", "lintFile", "floor", "floorFile", "test")
 STACKS_REL = ".cook/stacks"   # v1.8.0: custom stacks, one folder per part slug
-CUSTOM_SLOTS = ("typecheck", "lint", "lintFile", "test")
-CUSTOM_FILE_KEYS = ("name", "version", "source", "repoId", "partRoot", "language", "detectedFrom",
-                    "commands", "fileGlobs", "protectedFiles", "proof", "dropped")
+CUSTOM_SLOTS = ("typecheck", "lint", "lintFile", "format", "test")
+CUSTOM_FILE_KEYS = ("name", "version", "source", "repoId", "partRoot", "language", "kind", "detectedFrom",
+                    "commands", "fileGlobs", "protectedFiles", "proof", "dropped", "issues")
 PROOF_WORDS = {"passed": "passed", "findings": "ran and found problems (kept: real findings)",
-               "not-run": "not run (hooks never run tests)"}
+               "not-run": "not run (hooks never run tests)",
+               "kit": "cook's kit config, added with this setup (runs from the first edit)"}
 
 LOCKFILES = {
     "package-lock.json": "npm", "npm-shrinkwrap.json": "npm",
@@ -113,8 +137,6 @@ FALLBACK_GLOBS = {
 # Packages that belong to the linter cook would add; dropped when the project
 # already has a different linter (D2, cook_layer reports lint_skipped).
 LINTER_PACKAGE = re.compile(r"eslint|^ruff$")
-# Another harness's per-edit lint hook (D2: no duplicate hooks).
-OTHER_LINT_HOOK = re.compile(r"\b(eslint|ruff|biome|oxlint|flake8|lint)\b|post-edit")
 # How to bring installed packages back in line with a restored lockfile (F2).
 # cook prints it after `remove`; it never runs it.
 REINSTALL = {"npm": "npm ci", "pnpm": "pnpm install --frozen-lockfile",
@@ -309,6 +331,8 @@ class Plan:
     layout: dict = field(default_factory=dict)            # P1: python src/flat choice
     blockers: list[str] = field(default_factory=list)     # F5: must be fixed first
     created_dirs: list[str] = field(default_factory=list)  # F4: folders setup creates
+    extra: dict = field(default_factory=dict)              # v1.9.0: lock v2 piece fields
+    guard_files: list[str] = field(default_factory=list)   # v1.9.0: configs guard.configs covers
 
     def paths(self) -> list[str]:
         """Every project path apply writes (git-visible), lock included."""
@@ -469,18 +493,20 @@ def gitignore_op(plan: Plan) -> dict | None:
             "lines": missing}
 
 
-def hooks_op(plan: Plan) -> dict | None:
+def hooks_op(plan: Plan, wanted: list[str] | None = None) -> dict | None:
+    """The settings.json events cook adds. v1.9.0: `wanted` comes from
+    cook_hook.needed_events (pieces switched off); a user hook doing the same
+    job is an ASK row (cook_pieces), no longer a silent skip."""
     settings = read_json(plan.root / SETTINGS) if (plan.root / SETTINGS).exists() else {}
     if settings is None:
         raise CookError(f"{SETTINGS} is not valid JSON; fix it and run setup again.")
     existing = settings.get("hooks") or {}
     events = []
     for event in hook_entries():
+        if wanted is not None and event not in wanted:
+            continue
         groups = existing.get(event) or []
         if any(has_marker(g) for g in groups):
-            continue
-        if event == "PostToolUse" and any(OTHER_LINT_HOOK.search(json.dumps(g)) for g in groups):
-            plan.report.append("another lint hook already runs after edits; cook adds no PostToolUse hook")
             continue
         events.append(event)
     if not events:
@@ -667,6 +693,7 @@ def plan_setup(root: Path, stack: str | None = None, pm: str | None = None, *,
         plan.report.append("requirements.txt found: move its dependencies with `uv add -r requirements.txt`")
     plan.commands = resolve_commands(plan)
     plan.lint_configs = project_lint_configs(root, python)
+    tag_plan(plan)
     plan.created_dirs = created_dirs(root, [op["path"] for op in plan.ops])
     # Pre-existing files apply modifies get a backup.
     plan.backups = [p for p in plan.paths() if p not in (LOCK, COOK_GITIGNORE)
@@ -679,7 +706,7 @@ def plan_setup(root: Path, stack: str | None = None, pm: str | None = None, *,
 
 
 def plan_json(plan: Plan) -> dict:
-    ops = [{k: v for k, v in op.items() if k not in ("src", "content")} for op in plan.ops]
+    ops = [{k: v for k, v in op.items() if k not in ("src", "content", "diff")} for op in plan.ops]
     return {"stack": plan.stack, "stackVersion": plan.manifest.get("version"), "mode": plan.mode,
             "packageManager": plan.pm, "ops": ops, "backups": plan.backups,
             "pythonLayout": {k: v for k, v in plan.layout.items() if k != "line"} or None,
@@ -698,7 +725,8 @@ def render_plan(plan: Plan, *, shared: bool = True, where: str | None = None) ->
     if plan.layout:
         out.append(plan.layout["line"])
     groups = {"create": "Create", "layer": "Layer (one-line extend)", "floor": "Security floor",
-              "append": "Append", "hooks": "Hooks"}
+              "append": "Append", "hooks": "Hooks",
+              "override": "Use cook's setting (yours is recorded; `remove` puts it back)"}
     for kind, title in groups.items():
         ops = [op for op in plan.ops if op["kind"] == kind]
         if not ops:
@@ -712,6 +740,8 @@ def render_plan(plan: Plan, *, shared: bool = True, where: str | None = None) ->
             elif kind == "layer":
                 ins = (op.get("inserted") or "").strip().replace("\n", " / ")
                 out.append(f"  {op['path']} ({op['action']}){': ' + ins if ins else ''}")
+            elif kind == "override":
+                out.append(f"  {op['path']}: {op['text']} ({op['diffKey']})")
             else:
                 out.append(f"  {op['path']}")
     for step in plan.install:
@@ -833,6 +863,8 @@ def apply_setup(plan: Plan, *, packages_owned: list[str] | None = None) -> dict:
             if c.get("backup") is None:
                 c["backup"] = backups.get(c["path"])
             changes.append(c)
+    overrides, warns = apply_overrides(root, ".", plan.ops, changes, backups)
+    plan.report += warns
     for p in plan.keep:
         change(p, "created")
 
@@ -846,6 +878,8 @@ def apply_setup(plan: Plan, *, packages_owned: list[str] | None = None) -> dict:
                     change(t, "installed")
         if installed_ok:
             added = list(plan.packages)
+            plan.extra.setdefault("issues", {}).update(
+                count_after_apply(root, ".", plan.commands, plan.extra.get("origin") or {}))
     for c in changes:
         c["sha256After"] = sha256(root / c["path"])
     protected = list(plan.manifest.get("protectedFiles") or [])
@@ -874,6 +908,8 @@ def apply_setup(plan: Plan, *, packages_owned: list[str] | None = None) -> dict:
             "lintSkipped": plan.lint_skipped,
             "protectedFiles": protected,
             "fileGlobs": list(plan.manifest.get("fileGlobs") or FALLBACK_GLOBS.get(plan.stack, [])),
+            **plan.extra,
+            "overrides": overrides,
         }],
         "changes": changes,
         "packagesAdded": added or list(packages_owned or []),
@@ -885,15 +921,69 @@ def apply_setup(plan: Plan, *, packages_owned: list[str] | None = None) -> dict:
             "installError": err}
 
 
+def apply_overrides(repo: Path, r: str, ops: list[dict], changes: list[dict],
+                    backups: dict) -> tuple[list[dict], list[str]]:
+    """Point 6 rule 6: switch each chosen difference to cook's value (after
+    layering), recording the old value so `remove` puts it back."""
+    todo = [op for op in ops if op["kind"] == "override"]
+    if not todo:
+        return [], []
+    layer = load_layer()
+    errors = tuple(e for e in (getattr(layer, "LayerError", None), getattr(layer, "JsonCError", None)) if e)
+    recs, warns = [], []
+    for op in todo:
+        try:
+            rec = layer.apply_override(pabs(repo, r), op["diff"])
+        except (OSError, ValueError, *errors) as exc:
+            warns.append(f"{pjoin(r, op['path'])}: cook's value for {op['diffKey']} was not set ({exc})")
+            continue
+        path = pjoin(r, rec["path"])
+        rec = dict(rec, path=path)
+        if r != ".":
+            rec["partRoot"] = r
+        recs.append(rec)
+        if not any(c["path"] == path for c in changes):
+            changes.append({"path": path, "action": "override", "sha256After": None,
+                            "backup": backups.get(path)})
+    return recs, warns
+
+
+def select_single(root: Path, plan: Plan, pc: "PieceCtx", kind: str) -> "Pieces":
+    """v1.7.0 single-part path: the table, then the plan filtered by it."""
+    facts = [cook_facts(root, ".", plan, kind, pc)]
+    ps = build_pieces(facts, pc, [])
+    if ps.menu is not None:
+        return ps
+    select_cook(root, ".", plan, ps.built[0], facts[0], ps.mode, kind)
+    idx = next((i for i, op in enumerate(plan.ops) if op["kind"] == "hooks"), None)
+    if idx is not None:
+        op = hooks_op(plan, lock_events([{"off": plan.extra.get("off") or []}]))
+        if op:
+            plan.ops[idx] = dict(op, piece="hooks")
+        else:
+            del plan.ops[idx]
+    plan.created_dirs = created_dirs(root, [op["path"] for op in plan.ops])
+    plan.backups = [p for p in plan.paths() if p not in (LOCK, COOK_GITIGNORE)
+                    and not p.startswith(COOK_DIR + "/") and (root / p).is_file()]
+    return ps
+
+
 # --------------------------------------------------------------------------
 # remove
 
 
 def plan_remove(root: Path, lock: dict, *, keep_edited_created: bool = False) -> list[dict]:
-    """One step per path, newest first. kinds: restore, delete, strip, leave, gone."""
+    """One step per path, newest first. kinds: restore, delete, strip, leave, gone.
+    v1.9.0: a path with overrides (settings switched to cook's value) that is
+    not restored whole from its backup has them undone first (`overrides`)."""
     by_path: dict[str, list[dict]] = {}
     for c in lock.get("changes", []):
         by_path.setdefault(c["path"], []).append(c)
+    ovs: dict[str, list[dict]] = {}
+    for part in lock.get("parts", []):
+        for o in part.get("overrides") or []:
+            if isinstance(o, dict) and o.get("path"):
+                ovs.setdefault(o["path"], []).append(o)
     steps = []
     for path in reversed(list(by_path)):
         cs = by_path[path]
@@ -909,6 +999,8 @@ def plan_remove(root: Path, lock: dict, *, keep_edited_created: bool = False) ->
             steps.append({"path": path, "kind": "delete", "dir": True})
         elif sha256(p) == final:
             steps.append({"path": path, "kind": "restore" if bak else "delete", "backup": bak})
+        elif actions <= {"override"}:
+            steps.append({"path": path, "kind": "strip", "how": "override", "overrides": ovs.get(path, [])})
         elif "hooks" in actions:
             steps.append({"path": path, "kind": "strip", "how": "hooks", "created": not bak})
         elif "appended" in actions and actions <= {"appended"}:
@@ -926,6 +1018,8 @@ def plan_remove(root: Path, lock: dict, *, keep_edited_created: bool = False) ->
                 hint = " Remove cook's packages with your package manager if you no longer want them."
             steps.append({"path": path, "kind": "leave",
                           "note": f"{path} changed since setup; left as it is.{hint}"})
+        if steps and steps[-1]["path"] == path and steps[-1]["kind"] == "strip" and ovs.get(path):
+            steps[-1]["overrides"] = ovs[path]
     return steps
 
 
@@ -982,6 +1076,15 @@ def apply_remove(root: Path, steps: list[dict], dirs: list[str] | None = None) -
     for s in steps:
         p = root / s["path"]
         kind = s["kind"]
+        for o in s.get("overrides") or []:   # cook's values out first; then cook's other edits
+            layer = load_layer()
+            where, rec = root, o
+            if o.get("partRoot"):
+                where = root / o["partRoot"]
+                rec = dict(o, path=o["path"][len(o["partRoot"]) + 1:])
+            msg = layer.revert(where, dict(rec, sha256After=None, backup=None)) if layer else "cook_layer.py missing"
+            if msg:
+                warnings.append(f"{s['path']}: your value for {o.get('diffKey')} was not put back: {msg}")
         if kind == "restore":
             shutil.copy2(root / s["backup"], p)
         elif kind == "delete":
@@ -1073,7 +1176,10 @@ def status_of(root: Path) -> dict:
         current = stacks.get(part["stack"], (None, {}))[1].get("version")
         parts.append({"root": part["root"], "stack": part["stack"],
                       "stackVersion": part.get("stackVersion"), "currentVersion": current,
-                      "upToDate": current == part.get("stackVersion"), "mode": part.get("mode")})
+                      "upToDate": current == part.get("stackVersion"), "mode": part.get("mode"),
+                      "setupMode": part.get("setupMode") or "recommended", "start": part.get("start"),
+                      "off": list(part.get("off") or []), "offLines": status_off_lines(part),
+                      "overrides": [o.get("diffKey") for o in part.get("overrides") or []]})
     edited, missing = [], []
     for c in lock.get("changes", []):
         p = root / c["path"]
@@ -1088,7 +1194,8 @@ def status_of(root: Path) -> dict:
             edited.append(c["path"])
     settings = read_json(root / SETTINGS) or {}
     hooks = [e for e, gs in (settings.get("hooks") or {}).items() if any(has_marker(g) for g in gs)]
-    out = {"installed": True, "cookVersion": lock.get("cookVersion"), "parts": parts,
+    out = {"installed": True, "cookVersion": lock.get("cookVersion"), "lockVersion": lock.get("lockVersion", 1),
+           "parts": parts,
            "edited": sorted(set(edited)), "missing": sorted(set(missing)), "hooks": hooks,
            "install": lock.get("install") or {}}
     if any(p.get("source") == "custom" and p.get("repoOk") for p in parts) and git_id_fill(root, lock):
@@ -1106,6 +1213,9 @@ def render_status(st: dict) -> list[str]:
             continue
         ver = "current" if p["upToDate"] else f"update available: {p['currentVersion']} (run `cook_stack.py update`)"
         out.append(f"cook stack {p['stack']} {p['stackVersion']} at {p['root']} ({p['mode']}) - {ver}")
+        out += [f"  {ln}" for ln in p.get("offLines") or []]
+        if p.get("overrides"):
+            out.append(f"  using cook's value (yours comes back on remove): {', '.join(p['overrides'])}")
     out.append(f"Hooks: {', '.join(st['hooks']) or 'none (missing from ' + SETTINGS + ')'}")
     if st["edited"]:
         out.append(f"Edited since setup: {', '.join(st['edited'])}")
@@ -1159,9 +1269,12 @@ def update_inputs(root: Path, lock: dict) -> tuple[str, str, list[str], set[str]
     return part["stack"], part.get("packageManager"), keep, owned
 
 
-def run_update(root: Path, lock: dict, *, no_install: bool) -> tuple[list[str], dict]:
-    """Remove, then set up again against the current stack version."""
+def run_update(root: Path, lock: dict, *, no_install: bool,
+               pc: "PieceCtx | None" = None) -> tuple[list[str], dict, "Pieces"]:
+    """Remove, then set up again against the current stack version. The
+    lock's piece choices carry over (off stays off; overrides are re-applied)."""
     stack, pm, keep, owned = update_inputs(root, lock)
+    pc = pc or PieceCtx(lock=lock)
     steps = plan_remove(root, lock)
     for s in steps:
         if s["path"] in keep:
@@ -1169,9 +1282,25 @@ def run_update(root: Path, lock: dict, *, no_install: bool) -> tuple[list[str], 
     warnings = apply_remove(root, [s for s in steps if s["kind"] != "keep"], lock.get("createdDirs"))
     plan = plan_setup(root, stack, None if pm == "uv" else pm, no_install=no_install,
                       keep=keep, owned=owned)
+    part = lock["parts"][0]
+    ps = select_single(root, plan, with_kept_overrides(pc, lock), part.get("kind") or
+                       part_kind(root, ".", None, stack))
+    n = len(plan.report)
     res = apply_setup(plan, packages_owned=lock.get("packagesAdded") if no_install else None)
+    warnings += plan.report[n:]
     warnings += [f"{k}: you edited cook's copy, so the new stack version of it was not applied" for k in keep]
-    return warnings, res
+    return warnings, res, ps
+
+
+def with_kept_overrides(pc: "PieceCtx", lock: dict) -> "PieceCtx":
+    """An update re-applies the overrides the lock holds (their diffKeys)."""
+    kept = [o.get("diffKey") for p in lock.get("parts", []) for o in p.get("overrides") or [] if o.get("diffKey")]
+    if not kept:
+        return pc
+    out = copy.copy(pc)
+    out.use_cook = list(dict.fromkeys(list(pc.use_cook) + kept))
+    out.lock = lock
+    return out
 
 
 def file_diff(a: Path, b: Path, label: str, limit: int = 40) -> list[str]:
@@ -1184,12 +1313,12 @@ def file_diff(a: Path, b: Path, label: str, limit: int = 40) -> list[str]:
     return d[:limit] + ([f"... {len(d) - limit} more diff lines"] if len(d) > limit else [])
 
 
-def preview_update(root: Path, lock: dict) -> tuple[list[str], dict]:
+def preview_update(root: Path, lock: dict, pc: "PieceCtx | None" = None) -> tuple[list[str], dict]:
     """Run the update on a copy of the project's relevant files; diff the result."""
     with tempfile.TemporaryDirectory(prefix="cook-update-") as tmp:
         sim = Path(tmp)
         snapshot(root, lock, sim)
-        warnings, res = run_update(sim, lock, no_install=True)
+        warnings, res, ps = run_update(sim, lock, no_install=True, pc=pc)
         new_lock = res["lock"]
         paths = sorted({c["path"] for c in lock["changes"]} | {c["path"] for c in new_lock["changes"]})
         out = []
@@ -1200,7 +1329,7 @@ def preview_update(root: Path, lock: dict) -> tuple[list[str], dict]:
             if d:
                 out += d
         out += file_diff(root / LOCK, sim / LOCK, LOCK, limit=60)
-    return out + [f"Warning: {w}" for w in warnings], new_lock
+    return ps.lines() + out + [f"Warning: {w}" for w in warnings], new_lock
 
 
 # --------------------------------------------------------------------------
@@ -1324,8 +1453,16 @@ def find_parts(repo: Path) -> list[dict]:
     det = load_detect()
     parts = det.find_parts(repo) if det is not None else None
     if not parts:
-        return [{"root": ".", "markers": [], "workspaceRoot": False}]
+        return [{"root": ".", "markers": [], "workspaceRoot": False, "kind": "unknown"}]
     return [dict(p, root=norm_root(str(p.get("root") or "."))) for p in parts]
+
+
+def match_stacks(repo: Path, part: dict, stacks: dict) -> list[str]:
+    """detect_stacks for a part, except kinds no pre-built stack fits (M3:
+    React Native is never web; mobile parts are custom or hybrid)."""
+    if part.get("kind") in NO_COOK_KINDS:
+        return []
+    return detect_stacks(pabs(repo, part["root"]), stacks)
 
 
 def parse_parts(values: list[str] | None, stacks: dict) -> dict[str, str]:
@@ -1350,7 +1487,9 @@ def add_override_parts(repo: Path, parts: list[dict], overrides: dict[str, str])
         raise Decision(f"--part names a folder that does not exist: {', '.join(missing)}.",
                        f"Parts found: {', '.join(sorted(roots))}.",
                        "Run again with --part <folder>=<stack>|custom|skip for one of them.")
-    extra = [{"root": r, "markers": [], "workspaceRoot": False} for r in overrides if r not in roots]
+    extra = [{"root": r, "markers": [], "workspaceRoot": False,
+              "kind": det_call("part_kind", repo / r, default=None) or "unknown"}
+             for r in overrides if r not in roots]
     if not extra:
         return parts
     return sorted(parts + extra, key=lambda p: (p["root"] != ".", p["root"]))
@@ -1368,7 +1507,8 @@ def add_root_part(repo: Path, parts: list[dict], stacks: dict) -> list[dict]:
     workspace root stays out: its packages are the parts."""
     if any(p["root"] == "." for p in parts) or is_workspace_root(repo) or not detect_stacks(repo, stacks):
         return parts
-    return [{"root": ".", "markers": [], "workspaceRoot": False}, *parts]
+    return [{"root": ".", "markers": [], "workspaceRoot": False,
+             "kind": det_call("part_kind", repo, default=None) or "unknown"}, *parts]
 
 
 def root_only(args, repo: Path, parts: list[dict], overrides: dict[str, str],
@@ -1385,7 +1525,7 @@ def root_only(args, repo: Path, parts: list[dict], overrides: dict[str, str],
     rest = parts[1:]
     for p in rest:  # cheap checks first: anything that will not be skipped
         o = overrides.get(p["root"])
-        if (o is not None and o != "skip") or (o is None and detect_stacks(pabs(repo, p["root"]), stacks)):
+        if (o is not None and o != "skip") or (o is None and match_stacks(repo, p, stacks)):
             return None
     notes, customs = [], {}
     for p in rest:
@@ -1413,7 +1553,7 @@ def choose_parts(repo: Path, parts: list[dict], overrides: dict[str, str], stack
         if r in overrides:
             out.append((p, overrides[r]))
             continue
-        found = detect_stacks(pabs(repo, r), stacks)
+        found = match_stacks(repo, p, stacks)
         if len(found) > 1:
             asks += [f"  {label(r)} matches several stacks ({', '.join(found)}): "
                      f"answer with --part {r}={'|'.join([*found, 'custom', 'skip'])}"]
@@ -1475,7 +1615,8 @@ def build_custom(repo: Path, r: str) -> dict:
     if det is None:
         return {"skipped": True, "reason": "cook_detect.py is missing, so cook cannot build a custom stack "
                                            "(reinstall cook)"}
-    return det.prove(repo, det.detect(repo, r))
+    d = det.detect(repo, r)
+    return with_candidates(det.prove(repo, d), d)
 
 
 @dataclass
@@ -1489,6 +1630,11 @@ class PartPlan:
     dropped: list = field(default_factory=list)  # skipped parts: what prove() threw out
     slug: str = ""                   # R3: unique per repo; custom parts' file folder
     leftovers: list = field(default_factory=list)  # R8: files the proof runs left behind
+    kind: str = "unknown"            # v1.9.0 part kind (web, python, swift, react-native...)
+    ops: list = field(default_factory=list)       # custom parts: kit files to create
+    extra: dict = field(default_factory=dict)     # lock v2 piece fields
+    report: list = field(default_factory=list)    # custom parts: notes from the choices
+    raw: dict | None = None          # custom parts: the proved manifest (with candidates)
 
     @property
     def file(self) -> str:
@@ -1521,6 +1667,7 @@ class RepoPlan:
     rid: str
     no_install: bool = False
     ids: dict = field(default_factory=dict)
+    pieces: "Pieces | None" = None
     kept: list[str] = field(default_factory=list)  # G7: edited skill files update keeps
     hooks: dict | None = None
     report: list[str] = field(default_factory=list)
@@ -1542,6 +1689,7 @@ class RepoPlan:
                 out += [pp.op_path(op) for op in pp.plan.ops]
             elif pp.source == "custom":
                 out.append(pp.file)
+                out += [pjoin(pp.root, op["path"]) for op in pp.ops]
         if self.hooks:
             out.append(SETTINGS)
         return out
@@ -1560,10 +1708,11 @@ class RepoPlan:
 def plan_repo(repo: Path, choices: list[tuple[dict, str]], pm: str | None = None, *,
               no_install: bool = False, pm_map: dict | None = None, keep: dict | None = None,
               owned: dict | None = None, customs: dict | None = None, rid: str | None = None,
-              ids: dict | None = None) -> RepoPlan:
+              ids: dict | None = None, pc: "PieceCtx | None" = None) -> RepoPlan:
     """Plan every part. cook parts reuse plan_setup (part root as the project,
     no hooks); custom parts are detected and proved unless `customs` already
-    holds their proven manifest (update reuses the one it showed)."""
+    holds their proven manifest (update reuses the one it showed). v1.9.0:
+    then the pieces table (`pc`: the user's choices) filters every part."""
     stacks = load_stacks()
     ids = ids or repo_ids(repo)
     rp = RepoPlan(root=repo, parts=[], rid=rid or ids.get("git") or ids.get("path") or repo_id(repo),
@@ -1582,21 +1731,55 @@ def plan_repo(repo: Path, choices: list[tuple[dict, str]], pm: str | None = None
                                          leftovers=list(m.get("leftovers") or [])))
                 continue
             cm = custom_manifest(m, r, rp.rid, slugs[r], rp.ids)
+            kind = m.get("kind") or part_kind(repo, r, p, "unknown")
+            cm["kind"] = kind
             rp.parts.append(PartPlan(r, "custom", stack=cm["name"], custom=cm, slug=slugs[r],
-                                     leftovers=list(m.get("leftovers") or [])))
+                                     leftovers=list(m.get("leftovers") or []), kind=kind, raw=m))
             continue
         manifest = stacks[choice][1]
         part_pm = resolve_pm(repo, r, choice, manifest, pm, pm_map)
         plan = plan_setup(pabs(repo, r), choice, part_pm, no_install=no_install,
                           keep=(keep or {}).get(r), owned=(owned or {}).get(r), with_hooks=False)
-        rp.parts.append(PartPlan(r, "cook", stack=choice, plan=plan, slug=slugs[r]))
+        rp.parts.append(PartPlan(r, "cook", stack=choice, plan=plan, slug=slugs[r],
+                                 kind=part_kind(repo, r, p, choice)))
     skills_to_repo_root(rp, (keep or {}).get(".") or [])
-    rp.hooks = hooks_op(SimpleNamespace(root=repo, report=rp.report))
+    select_parts(rp, pc or PieceCtx())
+    if rp.pieces is not None and rp.pieces.menu is not None:
+        return rp
+    live = [{"off": pp.extra.get("off") or []} for pp in rp.parts if pp.source != "skip"]
+    rp.hooks = hooks_op(SimpleNamespace(root=repo, report=rp.report), lock_events(live))
     # A part's own .cook/ folders go with their files (delete + prune), so not listed.
     rp.created_dirs = [d for d in created_dirs(repo, rp.op_paths()) if COOK_DIR not in Path(d).parts]
     rp.backups = [p for p in rp.paths() if p not in (LOCK, COOK_GITIGNORE)
                   and COOK_DIR not in Path(p).parts and (repo / p).is_file()]
     return rp
+
+
+def select_parts(rp: RepoPlan, pc: "PieceCtx") -> None:
+    """Facts for every part, the table, then each part filtered by its rows."""
+    facts, by = [], {}
+    for pp in rp.parts:
+        if pp.source == "cook":
+            f = cook_facts(rp.root, pp.root, pp.plan, pp.kind, pc)
+        elif pp.source == "custom":
+            f = custom_facts(rp.root, pp.root, pp.raw or pp.custom, pp.kind, pc)
+        else:
+            continue
+        facts.append(f)
+        by[pp.root] = f
+    rp.pieces = build_pieces(facts, pc, [pp.root for pp in rp.parts if pp.source == "skip"])
+    if rp.pieces.menu is not None:
+        return
+    for pp in rp.parts:
+        b = rp.pieces.entry(pp.root)
+        if b is None:
+            continue
+        if b["start"] == "skip":
+            pp.source, pp.reason = "skip", "skipped (your choices)"
+        elif pp.source == "cook":
+            select_cook(rp.root, pp.root, pp.plan, b, by[pp.root], rp.pieces.mode, pp.kind)
+        elif pp.source == "custom":
+            select_custom(rp.root, pp, b, by[pp.root], rp.pieces.mode)
 
 
 SKILLS_REL = ".claude/skills"
@@ -1659,18 +1842,22 @@ def render_custom(pp: PartPlan) -> list[str]:
             out.append(f"    {d.get('slot', '?')}: `{d.get('command', '')}` - {d.get('reason', '')}")
     out.append("  cook ran these commands once to check them.")
     out.append(f"  Create: {pp.file}")
+    for op in pp.ops:
+        out.append(f"  Create ({op.get('kit') or op.get('piece')}): {pjoin(pp.root, op['path'])}")
     if m.get("protectedFiles"):
         out.append(f"  Protect (the agent may not edit): {', '.join(pjoin(pp.root, f) for f in m['protectedFiles'])}")
     out.append("  Note: a custom stack runs these checks only: no cook rules and no security floor for this language.")
     line = leftover_line(pp.root, {"leftovers": pp.leftovers})
     if line:
         out.append(f"  Note: {line}")
+    out += [f"  Note: {r}" for r in pp.report]
     return out
 
 
 def render_repo(rp: RepoPlan) -> list[str]:
     n = len(rp.parts)
-    out = [f"cook setup - {n} part{'s' if n != 1 else ''} in this repo"]
+    out = rp.pieces.lines() if rp.pieces is not None else []
+    out.append(f"cook setup - {n} part{'s' if n != 1 else ''} in this repo")
     for b in rp.blockers:
         out.append(f"Blocker: {b}")
     for pp in rp.parts:
@@ -1712,8 +1899,10 @@ def repo_json(rp: RepoPlan) -> dict:
             parts.append({"root": pp.root, "source": "cook", **d})
         elif pp.source == "custom":
             m = pp.custom
-            parts.append({"root": pp.root, "source": "custom", "stack": m["name"],
+            parts.append({"root": pp.root, "source": "custom", "stack": m["name"], "kind": pp.kind,
                           "language": m.get("language"), "file": pp.file,
+                          "ops": [{k: v for k, v in op.items() if k not in ("src", "content")} for op in pp.ops],
+                          "notes": pp.report,
                           "detectedFrom": m.get("detectedFrom"), "commands": m.get("commands"),
                           "proof": m.get("proof"), "dropped": m.get("dropped"),
                           "protectedFiles": m.get("protectedFiles"), "fileGlobs": m.get("fileGlobs"),
@@ -1723,7 +1912,8 @@ def repo_json(rp: RepoPlan) -> dict:
                           "leftovers": pp.leftovers})
     return {"parts": parts, "hooks": rp.hooks["events"] if rp.hooks else [], "backups": rp.backups,
             "blockers": rp.blockers, "report": rp.report, "createdDirs": rp.created_dirs,
-            "repoId": rp.rid, "repoIds": ids_record(rp.ids), "paths": rp.paths()}
+            "repoId": rp.rid, "repoIds": ids_record(rp.ids), "paths": rp.paths(),
+            **(rp.pieces.data() if rp.pieces is not None else {})}
 
 
 def install_label(r: str, cmd: list[str]) -> str:
@@ -1754,13 +1944,23 @@ def apply_repo(rp: RepoPlan, *, owned_specs: dict | None = None) -> dict:
             path = pp.file
             write_json(repo / path, pp.custom)
             change(path, "created")
+            for op in pp.ops:
+                dest = repo / pjoin(pp.root, op["path"])
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                if op.get("content") is not None:
+                    dest.write_text(op["content"], encoding="utf-8")
+                else:
+                    shutil.copyfile(op["src"], dest)
+                    if op["path"].endswith(".sh"):
+                        dest.chmod(0o755)
+                change(pjoin(pp.root, op["path"]), "created")
             m = pp.custom
             parts.append({"root": pp.root, "stack": m["name"], "stackVersion": "custom", "source": "custom",
                           "customStack": path, "language": m.get("language", "unknown"),
                           "repoId": rp.rid, "repoIds": ids_record(rp.ids), "commands": dict(m.get("commands") or {}),
                           "protectedFiles": list(m.get("protectedFiles") or []),
                           "fileGlobs": list(m.get("fileGlobs") or []),
-                          "checkedStacks": sorted(load_stacks())})
+                          "checkedStacks": sorted(load_stacks()), **pp.extra, "overrides": []})
             continue
         if pp.source != "cook":
             continue
@@ -1796,6 +1996,8 @@ def apply_repo(rp: RepoPlan, *, owned_specs: dict | None = None) -> dict:
                 elif c.get("backup") is None:
                     c["backup"] = backups.get(c["path"])
                 changes.append(c)
+        overrides, warns = apply_overrides(repo, r, plan.ops, changes, backups)
+        rp.report += warns
         for p in plan.keep:
             change(pjoin(r, p), "created")
         added: list[str] = []
@@ -1811,6 +2013,8 @@ def apply_repo(rp: RepoPlan, *, owned_specs: dict | None = None) -> dict:
                         change(t, "installed")
             if ok:
                 added = list(plan.packages)
+                plan.extra.setdefault("issues", {}).update(
+                    count_after_apply(repo, r, plan.commands, plan.extra.get("origin") or {}))
             elif status_ok:
                 status_ok, err = False, e
         if not added and plan.no_install:
@@ -1823,7 +2027,7 @@ def apply_repo(rp: RepoPlan, *, owned_specs: dict | None = None) -> dict:
                       "commands": plan.commands, "lintSkipped": plan.lint_skipped,
                       "protectedFiles": protected,
                       "fileGlobs": list(plan.manifest.get("fileGlobs") or FALLBACK_GLOBS.get(plan.stack, [])),
-                      "packagesAdded": added})
+                      "packagesAdded": added, **plan.extra, "overrides": overrides})
     for p in rp.kept:
         change(p, "created")
     if rp.hooks:
@@ -1857,16 +2061,22 @@ def apply_repo(rp: RepoPlan, *, owned_specs: dict | None = None) -> dict:
     return {"lock": lock, "installed": status_ok, "installSeconds": round(seconds, 1), "installError": err}
 
 
-def setup_choices(args, root: Path) -> tuple[list[tuple[dict, str]] | None, str | None, list[str], dict]:
+def setup_choices(args, root: Path, pc: "PieceCtx | None" = None
+                  ) -> tuple[list[tuple[dict, str]] | None, str | None, list[str], dict]:
     """(choices, None, [], customs) for the parts path, or (None, stack, notes, {})
-    for the v1.7.0 path (notes: parts the R1 safety net left out)."""
+    for the v1.7.0 path (notes: parts the R1 safety net left out). A choices
+    file's starting points (custom / skip / web / python) act like --part
+    for the parts it names (--part wins)."""
     stacks = load_stacks()
     overrides = parse_parts(getattr(args, "part", None), stacks)
+    for r, v in choice_overrides(pc or PieceCtx()).items():
+        if r not in overrides and (root / r).is_dir():
+            overrides[r] = v
     parts = add_override_parts(root, find_parts(root), overrides)
     parts = add_root_part(root, parts, stacks)
     if len(parts) == 1 and parts[0]["root"] == "." and overrides.get(".") not in ("custom", "skip"):
         stack = args.stack or overrides.get(".")
-        if stack or detect_stacks(root, stacks):
+        if stack or match_stacks(root, parts[0], stacks):
             return None, stack, [], {}  # one part at the root with a cook stack: v1.7.0, unchanged
         return [(parts[0], "custom")], None, [], {}
     net = root_only(args, root, parts, overrides, stacks)
@@ -1900,8 +2110,11 @@ def nothing_to_set_up(rp: RepoPlan) -> Decision:
     return Decision(*lines)
 
 
-def setup_parts(args, root: Path, choices: list[tuple[dict, str]], customs: dict | None = None) -> int:
-    rp = plan_repo(root, choices, args.pm, no_install=args.no_install, customs=customs)
+def setup_parts(args, root: Path, choices: list[tuple[dict, str]], customs: dict | None = None,
+                pc: "PieceCtx | None" = None) -> int:
+    rp = plan_repo(root, choices, args.pm, no_install=args.no_install, customs=customs, pc=pc)
+    if rp.pieces is not None and rp.pieces.menu is not None:
+        return menu_out(args, rp.pieces, root)
     if not any(pp.source != "skip" for pp in rp.parts):
         raise nothing_to_set_up(rp)
     lines = render_repo(rp)
@@ -1914,6 +2127,7 @@ def setup_parts(args, root: Path, choices: list[tuple[dict, str]], customs: dict
         emit(args, lines + ["", "Dry run: nothing changed. Run again with --apply to do this."],
              {"status": "plan", **data})
         return 0
+    n_report = len(rp.report)
     res = apply_repo(rp)
     data = {"status": "applied", **data, "installed": res["installed"], "installSeconds": res["installSeconds"]}
     if not res["installed"]:
@@ -1923,8 +2137,16 @@ def setup_parts(args, root: Path, choices: list[tuple[dict, str]], customs: dict
     else:
         ran = any(pp.source == "cook" and pp.plan.install for pp in rp.parts) and not rp.no_install
         lines.append(f"Applied.{' Install took ' + str(res['installSeconds']) + 's.' if ran else ''}")
+    lines += applied_issue_lines(res["lock"])
+    lines += [f"Note: {r}" for r in rp.report[n_report:]]
     emit(args, lines, data)
     return 0 if res["installed"] else 1
+
+
+def applied_issue_lines(lock: dict) -> list[str]:
+    return issue_line({str(p.get("root") or "."): {k: v for k, v in (p.get("issues") or {}).items()
+                                                   if isinstance(v, dict) and v.get("source") == "apply"}
+                       for p in lock.get("parts", [])})
 
 
 # ---- status / update for parts
@@ -1954,7 +2176,9 @@ def custom_status(root: Path, lock: dict, part: dict, stacks: dict) -> dict:
     return {"root": r, "stack": part.get("stack"), "source": "custom", "stackVersion": "custom",
             "currentVersion": "custom", "upToDate": True, "language": part.get("language"),
             "repoOk": ok, "commands": dict(part.get("commands") or {}) if ok else {},
-            "cookStackAvailable": cook_stack_available(root, part, stacks)}
+            "cookStackAvailable": cook_stack_available(root, part, stacks),
+            "kind": part.get("kind"), "setupMode": part.get("setupMode") or "recommended",
+            "off": list(part.get("off") or []), "offLines": status_off_lines(part)}
 
 
 def _git_missing(stored, cur: dict) -> bool:
@@ -2018,6 +2242,7 @@ def render_custom_status(p: dict) -> list[str]:
         out = [f"custom stack {p['stack']} at {label(r)} ({p.get('language') or 'unknown'}) - "
                "checks built from this repo's code"]
         out += [f"  {k}: {v}" for k, v in p["commands"].items()]
+        out += [f"  {ln}" for ln in p.get("offLines") or []]
     if p.get("cookStackAvailable"):
         out.append(f2_line(r, p["cookStackAvailable"]))
     return out
@@ -2049,10 +2274,11 @@ def update_parts_plan(root: Path, lock: dict, overrides: dict, force: bool) -> d
     re-proved here (once); the result is reused by preview and apply."""
     stacks = load_stacks()
     roots = [str(p.get("root") or ".") for p in lock.get("parts", [])]
-    unknown = [r for r in overrides if r not in roots]
+    found = {p["root"]: p for p in new_parts(root, lock)}
+    unknown = [r for r in overrides if r not in roots and r not in found]
     if unknown:
         raise Decision(f"--part names a folder that is not a part here: {', '.join(unknown)}.",
-                       f"Parts: {', '.join(roots)}.")
+                       f"Parts: {', '.join(roots + list(found))}.")
     choices, customs, head, notes = [], {}, [], []
     changed = force
     for part in lock.get("parts", []):
@@ -2112,11 +2338,67 @@ def update_parts_plan(root: Path, lock: dict, overrides: dict, force: bool) -> d
                 changed = True
             else:
                 head.append(f"  {label(r)}: {name} {cur} (current)")
+    for r, ov in overrides.items():   # Q2/L1: a new part is set up only when the user names it
+        if r in roots:
+            continue
+        if ov == "skip":
+            continue
+        if ov == "custom":
+            new = build_custom(root, r)
+            if new.get("skipped"):
+                head.append(f"  {label(r)}: new part - {new.get('reason') or 'no checks found'}; not added")
+                continue
+            customs[r] = new
+        choices.append((found[r], ov))
+        head.append(f"  {label(r)}: new part, added ({'custom stack' if ov == 'custom' else ov})")
+        changed = True
     return {"choices": choices, "customs": customs, "head": head, "notes": notes, "changed": changed}
 
 
+def new_parts(root: Path, lock: dict) -> list[dict]:
+    """Q2/L1: parts found now that the lock does not have (never set up by themselves)."""
+    have = [str(p.get("root") or ".") for p in lock.get("parts", [])]
+    out = []
+    for p in find_parts(root):
+        r = p["root"]
+        if r in have or not p.get("markers"):
+            continue
+        if r == "." and have:   # the root of a repo already set up per part
+            continue
+        out.append(p)
+    return out
+
+
+def new_part_lines(root: Path, lock: dict, pc: "PieceCtx", width: int | None) -> tuple[list[str], list[dict]]:
+    """Each new part as its own table (dry run only: detected, not proved)."""
+    stacks = load_stacks()
+    lines, facts = [], []
+    for p in new_parts(root, lock):
+        r = p["root"]
+        found = match_stacks(root, p, stacks)
+        f = None
+        if len(found) == 1:
+            try:
+                plan = plan_setup(pabs(root, r), found[0], None, no_install=True, with_hooks=False)
+            except (Decision, CookError):
+                plan = None
+            if plan is not None:
+                f = cook_facts(root, r, plan, p.get("kind") or found[0], PieceCtx(prefs=pc.prefs))
+        if f is None:
+            d = det_call("detect", root, r, default=None) or {}
+            f = custom_facts(root, r, d, p.get("kind") or d.get("kind") or "unknown", PieceCtx(prefs=pc.prefs))
+        facts.append(f)
+        opts = "|".join(found + ["custom"])
+        lines.append(f"New part found: {label(r)} ({p.get('kind') or 'unknown'}) - not set up. "
+                     f"Add it with `cook_stack.py update --part {r}={opts}` (nothing is set up without a yes).")
+    if facts:
+        ps = Pieces(facts=facts, width=width, built=load_pieces().build_all(facts))
+        lines += ps.lines()[:-2]
+    return lines, facts
+
+
 def run_update_parts(root: Path, lock: dict, up: dict, *, no_install: bool, rid: str,
-                     ids: dict) -> tuple[list[str], dict]:
+                     ids: dict, pc: "PieceCtx | None" = None) -> tuple[list[str], dict, RepoPlan]:
     """Undo the whole setup, then set every part up again with the choices made."""
     steps = plan_remove(root, lock)
     created = {c["path"] for c in lock.get("changes", []) if c["action"] == "created"}
@@ -2144,19 +2426,22 @@ def run_update_parts(root: Path, lock: dict, up: dict, *, no_install: bool, rid:
         owned_specs[r] = list(specs or [])
         owned[r] = {spec_name(s, pm == "uv") for s in owned_specs[r]}
     rp = plan_repo(root, up["choices"], no_install=no_install, pm_map=pm_map, keep=keep, owned=owned,
-                   customs=up["customs"], rid=rid, ids=ids)
+                   customs=up["customs"], rid=rid, ids=ids, pc=with_kept_overrides(pc or PieceCtx(lock=lock), lock))
+    n = len(rp.report)
     res = apply_repo(rp, owned_specs=owned_specs if no_install else None)
+    warnings += rp.report[n:]
     for r, ks in keep.items():
         warnings += [f"{pjoin(r, k)}: you edited cook's copy, so the new stack version of it was not applied"
                      for k in ks]
-    return warnings, res
+    return warnings, res, rp
 
 
-def preview_update_parts(root: Path, lock: dict, up: dict, rid: str, ids: dict) -> tuple[list[str], dict]:
+def preview_update_parts(root: Path, lock: dict, up: dict, rid: str, ids: dict,
+                         pc: "PieceCtx | None" = None) -> tuple[list[str], dict]:
     with tempfile.TemporaryDirectory(prefix="cook-update-") as tmp:
         sim = Path(tmp)
         snapshot(root, lock, sim)
-        warnings, res = run_update_parts(sim, lock, up, no_install=True, rid=rid, ids=ids)
+        warnings, res, rp = run_update_parts(sim, lock, up, no_install=True, rid=rid, ids=ids, pc=pc)
         new_lock = res["lock"]
         paths = sorted({c["path"] for c in lock["changes"]} | {c["path"] for c in new_lock["changes"]})
         out = []
@@ -2165,10 +2450,12 @@ def preview_update_parts(root: Path, lock: dict, up: dict, rid: str, ids: dict) 
                 continue
             out += file_diff(root / p, sim / p, p)
         out += file_diff(root / LOCK, sim / LOCK, LOCK, limit=60)
-    return out + [f"Warning: {w}" for w in warnings], new_lock
+    head = rp.pieces.lines() if rp.pieces is not None else []
+    return head + out + [f"Warning: {w}" for w in warnings], new_lock
 
 
-def update_parts(args, root: Path, lock: dict, overrides: dict) -> int:
+def update_parts(args, root: Path, lock: dict, overrides: dict, pc: "PieceCtx | None" = None) -> int:
+    pc = pc or PieceCtx(lock=lock)
     st = status_of(root)
     foreign = [p["root"] for p in st["parts"] if p.get("source") == "custom" and not p.get("repoOk")]
     if foreign:
@@ -2176,10 +2463,13 @@ def update_parts(args, root: Path, lock: dict, overrides: dict) -> int:
                  "Run setup again (`cook_stack.py remove --apply`, then `cook_stack.py setup`)." for r in foreign]
         emit(args, lines, {"status": "refused", "foreign": foreign})
         return 2
-    up = update_parts_plan(root, lock, overrides, args.force)
+    up = update_parts_plan(root, lock, overrides, args.force or pc.flagged)
+    offered, new_facts = new_part_lines(root, lock, pc, pc.width)
+    up["notes"] += offered
     if not up["changed"]:
         lines = ["cook stack is current; nothing to update (use --force to re-apply)."] + up["head"] + up["notes"]
-        data = {"status": "current", "parts": up["head"], "notes": up["notes"]}
+        data = {"status": "current", "parts": up["head"], "notes": up["notes"],
+                "newParts": [f["root"] for f in new_facts]}
         todo = git_id_fill(root, lock)
         if todo and args.apply:
             warnings = apply_git_id_fill(root, lock, todo)
@@ -2208,16 +2498,752 @@ def update_parts(args, root: Path, lock: dict, overrides: dict) -> int:
     if not args.no_install and any(c in stacks for _p, c in up["choices"]):
         head.append("Packages are installed again with the new versions.")
     if not args.apply:
-        diff, new_lock = preview_update_parts(root, lock, up, rid, ids)
+        diff, new_lock = preview_update_parts(root, lock, up, rid, ids, pc)
         emit(args, head + up["notes"] + diff + ["", "Dry run: nothing changed. Run again with --apply to do this."],
-             {"status": "plan", "parts": up["head"], "notes": up["notes"], "diff": diff, "lock": new_lock})
+             {"status": "plan", "parts": up["head"], "notes": up["notes"], "diff": diff, "lock": new_lock,
+              "newParts": [f["root"] for f in new_facts]})
         return 0
-    warnings, res = run_update_parts(root, lock, up, no_install=args.no_install, rid=rid, ids=ids)
+    warnings, res, _rp = run_update_parts(root, lock, up, no_install=args.no_install, rid=rid, ids=ids, pc=pc)
     lines = ["Updated:"] + [f"  {label(p['root'])}: {p['stack']} {p['stackVersion']}" for p in res["lock"]["parts"]]
     lines += up["notes"] + [f"Warning: {w}" for w in warnings]
     emit(args, lines, {"status": "applied", "warnings": warnings, "lock": res["lock"]})
     return 0 if res["installed"] else 1
 
+
+# --------------------------------------------------------------------------
+# pieces (v1.9.0): every stack is a list of pieces the user can choose
+
+
+PIECE_SLOTS = {"types": ("typecheck",), "lint": ("lint", "lintFile"), "format": ("format",),
+               "tests": ("test",)}
+ISSUE_PIECE = {"typecheck": "types", "lint": "lint", "format": "format"}
+HOOK_PIECES = ("hook.pre", "guard.configs", "hook.post", "hook.stop")
+# M3: these kinds never get a pre-built stack (a React Native app has a
+# package.json with react, but the web stack does not fit it).
+NO_COOK_KINDS = ("react-native", "flutter", "dart", "swift", "android")
+ON = ("ADD", "KEEP")
+# Lock `off` entries that a re-run keeps as the user's own pick (the rest are re-derived).
+NOT_USER_OFF = ("dependency", "default", "cap")
+# L5: the task-runner files a custom part's checks rely on (protected while hook.pre is on).
+TASK_FILES = ((re.compile(r"(?:^|[;&|]\s*)make\b"), ("GNUmakefile", "makefile", "Makefile")),
+              (re.compile(r"(?:^|[;&|]\s*)task\b"), ("Taskfile.yml", "Taskfile.yaml", "taskfile.yml",
+                                                      "taskfile.yaml")),
+              (re.compile(r"(?:^|[;&|]\s*)(?:npm|pnpm|yarn|bun)\s+run\b"), ("package.json",)))
+# Kits that bring a check with them when cook adds their config (and the tool is installed).
+KIT_COMMANDS = {
+    "swiftlint": ("swiftlint", {"lint": "swiftlint lint --quiet", "lintFile": "swiftlint lint --quiet {file}"}),
+    "swift-format": ("swift", {"format": "swift format lint --strict --recursive ."}),
+}
+COOK_ROOT = SCRIPTS.parent
+
+
+def load_pieces():
+    import cook_pieces  # noqa: PLC0415
+    return cook_pieces
+
+
+@dataclass
+class PieceCtx:
+    """What the user said for this run (flags, choices file, prefs), and the
+    lock a re-run starts from. Scripts never ask (D4): the agent turns the
+    user's answers into these."""
+    choices_file: dict | None = None
+    off: list[str] = field(default_factory=list)
+    use_cook: list[str] = field(default_factory=list)
+    prefs: list[dict] = field(default_factory=list)
+    mode: str = "recommended"
+    lock: dict | None = None
+    menu: bool = False
+    width: int | None = None
+
+    @property
+    def flagged(self) -> bool:
+        return bool(self.choices_file or self.off or self.use_cook)
+
+
+def read_value(value: str, what: str):
+    """A JSON file path or inline JSON (--prefs, --choices)."""
+    p = Path(value)
+    text = value
+    if not value.lstrip().startswith(("{", "[")):
+        try:
+            text = p.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise Decision(f"{what}: cannot read {value} ({exc.strerror or exc}).",
+                           f"Run again with {what} <file> or inline JSON.") from None
+    try:
+        return json.loads(text)
+    except ValueError as exc:
+        raise Decision(f"{what}: bad JSON: {exc}.", "Fix it and run again.") from None
+
+
+def parse_prefs(value: str | None) -> list[dict]:
+    """D3: preferences the agent read from CLAUDE.md / AGENTS.md."""
+    if not value:
+        return []
+    obj = read_value(value, "--prefs")
+    errs = []
+    if not isinstance(obj, dict) or obj.get("prefsVersion") != 1 or not isinstance(obj.get("prefs"), list):
+        raise Decision('--prefs: expected {"prefsVersion": 1, "prefs": [...]}.', "Fix it and run again.")
+    out = []
+    for i, p in enumerate(obj["prefs"]):
+        if not isinstance(p, dict) or not p.get("piece") or not isinstance(p.get("want"), str):
+            errs.append(f"  prefs[{i}]: needs a piece and a want (off|keep|cook|<tool name>)")
+            continue
+        out.append({"part": norm_root(str(p.get("part") or "*")) if p.get("part") not in (None, "*") else "*",
+                    **{k: v for k, v in p.items() if k != "part"}})
+    if errs:
+        raise Decision("--prefs has problems:", *errs, "Fix them and run again.")
+    return out
+
+
+def piece_ctx(args, lock: dict | None = None) -> PieceCtx:
+    pc = PieceCtx(lock=lock, width=getattr(args, "width", None))
+    pc.prefs = parse_prefs(getattr(args, "prefs", None))
+    if getattr(args, "choices", None):
+        obj = read_value(args.choices, "--choices")
+        if not isinstance(obj, dict):
+            raise Decision("--choices: the choices file must be a JSON object.", "Fix it and run again.")
+        pc.choices_file = obj
+        if obj.get("mode") == "custom":
+            pc.mode = "custom"
+    pc.off = [w.strip() for v in getattr(args, "off", None) or [] for w in str(v).split(",") if w.strip()]
+    pc.use_cook = [w.strip() for v in getattr(args, "use_cook", None) or [] for w in str(v).split(",") if w.strip()]
+    if getattr(args, "custom", False):
+        pc.mode = "custom"
+    pc.menu = bool(getattr(args, "menu", False) or (getattr(args, "custom", False) and not pc.choices_file))
+    return pc
+
+
+def choice_overrides(pc: PieceCtx) -> dict[str, str]:
+    """Starting points in a choices file that change how a part is planned
+    (custom / skip / a named cook stack). hybrid / blank plan as cook parts."""
+    out = {}
+    for r, v in ((pc.choices_file or {}).get("parts") or {}).items():
+        r = norm_root(str(r))
+        if v == "skip":
+            out[r] = "skip"
+        elif isinstance(v, dict) and v.get("start") in ("custom", "web", "python"):
+            out[r] = v["start"]
+    return out
+
+
+def lock_part_for(lock: dict | None, r: str) -> dict | None:
+    for p in (lock or {}).get("parts") or []:
+        if str(p.get("root") or ".") == r:
+            return p
+    return None
+
+
+def facts_lock(part: dict | None) -> dict | None:
+    """The lock part as cook_pieces reads it: `off` holds only what the user
+    switched off (a v1 lock part has none, so it reads as recommended)."""
+    if not part:
+        return None
+    pieces = part.get("pieces") if isinstance(part.get("pieces"), dict) else {}
+    off = [k for k, v in pieces.items() if isinstance(v, dict) and v.get("choice") == "OFF"
+           and v.get("by") not in NOT_USER_OFF]
+    return {**part, "off": off}
+
+
+def prefs_for(prefs: list[dict], r: str) -> list[dict]:
+    return [p for p in prefs if p.get("part", "*") in ("*", r)]
+
+
+def det_call(name: str, *a, default=None):
+    """A cook_detect helper, or `default` when the module (or a stub) lacks it."""
+    det = load_detect()
+    fn = getattr(det, name, None) if det is not None else None
+    return default if fn is None else fn(*a)
+
+
+def with_candidates(proved: dict, detected: dict) -> dict:
+    """prove() drops the candidate list; the menu offers them as alternatives."""
+    out = dict(proved)
+    if not out.get("skipped") and detected.get("candidates"):
+        # The proved command first; commands that failed their proof are not offered.
+        bad = {d.get("command") for d in out.get("dropped") or []}
+        cmds = out.get("commands") or {}
+        out["candidates"] = {s: list(dict.fromkeys(([cmds[s]] if cmds.get(s) else [])
+                                                   + [c for c in cs if c not in bad]))
+                             for s, cs in detected["candidates"].items()}
+    if detected.get("offered") and "offered" not in out:
+        out["offered"] = detected["offered"]
+    return out
+
+
+def proof_issues(custom: dict | None) -> dict:
+    out = {}
+    for slot, iss in ((custom or {}).get("issues") or {}).items():
+        piece = ISSUE_PIECE.get(slot)
+        if piece and isinstance(iss, dict):
+            out[piece] = dict(iss)
+    return out
+
+
+def part_kind(repo: Path, r: str, part: dict | None, fallback: str) -> str:
+    kind = (part or {}).get("kind")
+    if kind:
+        return kind
+    return det_call("part_kind", pabs(repo, r), default=None) or fallback
+
+
+def piece_map(stack: str, manifest: dict) -> dict:
+    return manifest.get("pieces") or load_pieces().DEFAULT_PIECES.get(stack, {})
+
+
+def op_piece(path: str, kind: str, stack: str, manifest: dict) -> str | None:
+    """Which piece a plan op (part-relative path) belongs to."""
+    if kind == "floor":
+        rules = f"{COOK_DIR}/{stack}/{(manifest.get('floor') or {}).get('rules', 'floor/rules/')}".rstrip("/") + "/"
+        if path.startswith(rules) and path.endswith((".yml", ".yaml")):
+            return "floor." + Path(path).stem
+        return "floor"
+    if kind == "append":
+        return "gitignore"
+    if kind == "hooks":
+        return "hooks"
+    pieces = piece_map(stack, manifest)
+    if kind == "create":
+        for name, spec in pieces.items():
+            if path in ((spec or {}).get("files") or []):
+                return name
+    targets = [path]
+    for entry in manifest.get("layer") or []:
+        if entry.get("base") and path == f"{COOK_DIR}/{stack}/{entry['base']}":
+            targets.append(entry.get("file", ""))
+    for t in targets:
+        for name, spec in pieces.items():
+            if any(t == g or fnmatch.fnmatch(t, g) for g in (spec or {}).get("layer") or []):
+                return name
+    for name, spec in pieces.items():
+        if path in ((spec or {}).get("files") or []):
+            return name
+    return None
+
+
+def tag_plan(plan: Plan) -> None:
+    for op in plan.ops:
+        op["piece"] = op_piece(op["path"], op["kind"], plan.stack, plan.manifest)
+    for a in get(plan.layer_plan, "actions") or []:
+        a["piece"] = op_piece(a["path"], "layer", plan.stack, plan.manifest)
+
+
+def package_owners(spec: str, plan: Plan) -> set[str]:
+    python = plan.pm == "uv"
+    name = spec_name(spec, python)
+    out = set()
+    for piece, info in piece_map(plan.stack, plan.manifest).items():
+        for p in list((info or {}).get("packages") or []) + list((info or {}).get("installTools") or []):
+            if spec_name(str(p), python) == name:
+                out.add(piece)
+    return out
+
+
+def user_swaps(plan: Plan) -> list[str]:
+    """P4 swaps of the user's own typescript (an alias install over nothing is not a swap)."""
+    return [s for s in plan.swaps if not s.startswith("typescript: not installed")]
+
+
+def cook_facts(repo: Path, r: str, plan: Plan, kind: str, pc: PieceCtx) -> dict:
+    """Facts (build contract) for a part planned with a cook stack. The
+    project's own checks are detected and proved too: they fill "Yours today"
+    and the Issues column (hybrid parts)."""
+    custom = None
+    det = load_detect()
+    if det is not None:
+        d = det.detect(repo, r)
+        if d.get("candidates"):
+            custom = with_candidates(det.prove(repo, d), d)
+            line = leftover_line(r, custom)
+            if line:
+                plan.report.append(line)
+    floor = plan.manifest.get("floor") or {}
+    rules = plan.stack_dir / floor.get("rules", "floor/rules/")
+    layer = load_layer()
+    diffs = list(layer.differences(plan.root, plan.stack_dir, plan.manifest)) \
+        if layer is not None and hasattr(layer, "differences") else []
+    cp = plan_json(plan)
+    cp["swaps"] = user_swaps(plan)
+    return {"root": r, "kind": kind, "cookStack": plan.stack, "stackManifest": plan.manifest,
+            "cookPlan": cp, "custom": custom, "harness": det_call("read_harness", repo, r, default={}),
+            "differences": diffs, "issues": proof_issues(custom),
+            "floorEvidence": det_call("floor_evidence", plan.root, rules, default={}) if floor.get("rules") else {},
+            "kits": [], "prefs": prefs_for(pc.prefs, r), "lockPart": facts_lock(lock_part_for(pc.lock, r))}
+
+
+def custom_facts(repo: Path, r: str, m: dict, kind: str, pc: PieceCtx) -> dict:
+    return {"root": r, "kind": kind, "cookStack": None, "cookPlan": None, "custom": m,
+            "harness": det_call("read_harness", repo, r, default={}), "differences": [],
+            "issues": proof_issues(m), "floorEvidence": {},
+            "kits": list(det_call("kit_suggestions", repo, {"root": r, "kind": kind}, default=[]) or []),
+            "prefs": prefs_for(pc.prefs, r), "lockPart": facts_lock(lock_part_for(pc.lock, r))}
+
+
+def expand_off(words: list[str], built: list[dict]) -> list[str]:
+    """`--off lint` hits every part that has a lint row; `--off api:lint` one.
+    A word no part has stays unprefixed so validation names it."""
+    out = []
+    for w in words:
+        root, sep, piece = w.rpartition(":")
+        if sep:
+            out.append(f"{norm_root(root)}:{piece}")
+            continue
+        hits = [b["root"] for b in built if any(row["piece"] == piece for row in b["rows"])]
+        out += [f"{h}:{piece}" for h in hits] or [w]
+    return out
+
+
+def make_choices(pc: PieceCtx, facts: list[dict], skipped: list[str]) -> dict | None:
+    """Choices file + flags (flags win), validated (D9). None when the user said nothing."""
+    if not pc.flagged:
+        return None
+    pieces = load_pieces()
+    base = json.loads(json.dumps(pc.choices_file)) if pc.choices_file else None
+    if base is not None:
+        parts = base.get("parts")
+        if isinstance(parts, dict):
+            base["parts"] = {norm_root(str(k)): v for k, v in parts.items()
+                             if not (v == "skip" and norm_root(str(k)) in skipped)}
+    over = None
+    if pc.off or pc.use_cook:
+        built = pieces.build_all(facts)
+        over = pieces.flags_to_choices(expand_off(pc.off, built), pc.use_cook,
+                                       {f["root"]: None for f in facts}, pc.mode)
+    choices = pieces.merge_choices(base, over)
+    choices.setdefault("choicesVersion", 1)
+    choices.setdefault("mode", pc.mode)
+    errs = pieces.validate_choices(choices, {f["root"]: f for f in facts})
+    if errs:
+        raise Decision("The choices have problems (nothing changed):", *[f"  {e}" for e in errs],
+                       "Fix them and run again.")
+    return choices
+
+
+@dataclass
+class Pieces:
+    """The table for one setup: facts, rows and what each part keeps."""
+    facts: list[dict] = field(default_factory=list)
+    built: list[dict] = field(default_factory=list)
+    choices: dict | None = None
+    mode: str = "recommended"
+    width: int | None = None
+    report: list[str] = field(default_factory=list)
+    menu: dict | None = None
+
+    def entry(self, r: str) -> dict | None:
+        return next((b for b in self.built if b["root"] == r), None)
+
+    def lines(self) -> list[str]:
+        if not self.built:
+            return []
+        cp = load_pieces()
+        by = {f["root"]: f for f in self.facts}
+        out: list[str] = []
+        for b in self.built:
+            out += cp.render_table(b["rows"], by[b["root"]], self.width, b["differences"], b["start"])
+            out += [f" Report: {ln}" for ln in b.get("report") or []]
+            out.append("")
+        out += cp.render_summary({b["root"]: b["rows"] for b in self.built})
+        out += [f"Note: {r}" for r in self.report]
+        return out + ["", "Plan:"]
+
+    def data(self) -> dict:
+        cp = load_pieces()
+        return {"rows": {"rowsVersion": 1,
+                         "parts": [{k: b[k] for k in ("root", "kind", "cookStack", "recommended", "start", "rows",
+                                                      "differences", "report")} for b in self.built],
+                         "summary": cp.render_summary({b["root"]: b["rows"] for b in self.built})},
+                "differences": {b["root"]: b["differences"] for b in self.built},
+                "setupMode": self.mode}
+
+
+def build_pieces(facts: list[dict], pc: PieceCtx, skipped: list[str]) -> Pieces:
+    cp = load_pieces()
+    ps = Pieces(facts=facts, mode=pc.mode, width=pc.width)
+    if pc.menu:
+        ps.menu = cp.build_menu(facts, "")
+        return ps
+    ps.choices = make_choices(pc, facts, skipped)
+    ps.built = cp.build_all(facts, ps.choices) if facts else []
+    # Overrides the lock already holds stay answered "use cook's" across re-runs.
+    kept = {o.get("diffKey") for p in (pc.lock or {}).get("parts") or [] for o in p.get("overrides") or []}
+    for b in ps.built:
+        for d in b["differences"].get("ask", []) + b["differences"].get("report", []):
+            if d.get("diffKey") in kept and d.get("useCook"):
+                d.update(answered=True, answer="use cook's")
+    return ps
+
+
+def lock_fields(b: dict, mode: str, kind: str) -> dict:
+    """Lock v2 per-part piece fields (setupMode, start, pieces, off)."""
+    pieces = {}
+    for r in b["rows"]:
+        if r["choice"] == "SKIP":
+            continue
+        rec = {"choice": r["choice"], "option": r["option"]}
+        if r.get("by"):
+            rec["by"] = r["by"]
+        pieces[r["piece"]] = rec
+    off = [r["piece"] for r in b["rows"] if r["choice"] in ("OFF", "ASK")]
+    return {"kind": kind, "setupMode": mode, "start": b["start"], "pieces": pieces, "off": off}
+
+
+def row_on(rows: dict, piece: str | None) -> bool:
+    """A cook piece is applied: its row is ADD/KEEP and runs cook's option
+    (not the user's own tool, not an `other` command). No row: applied."""
+    if piece in (None, "hooks"):
+        return True
+    if piece == "floor":
+        return any(p.startswith("floor.") and rows[p]["choice"] in ON for p in rows)
+    row = rows.get(piece)
+    if row is None:
+        return True
+    return row["choice"] in ON and not str(row["option"]).startswith(("yours:", "other"))
+
+
+def prune_dev_specs(text: str, drop: set[str]) -> str:
+    """Remove the given packages from pyproject's [dependency-groups] dev list (one spec per line)."""
+    out, inside = [], False
+    for ln in text.splitlines(keepends=True):
+        s = ln.strip()
+        if re.match(r"dev\s*=\s*\[", s):
+            inside = True
+        elif inside and s.startswith("]"):
+            inside = False
+        elif inside:
+            m = re.match(r'"([^"]+)"', s)
+            if m and spec_name(m.group(1), True) in drop:
+                continue
+        out.append(ln)
+    return "".join(out)
+
+
+def run_other(repo: Path, r: str, piece: str, other: dict, report: list[str],
+              proof: dict) -> dict:
+    """D7: prove an `other` command (and its {file} form) once; failing ones are dropped."""
+    slot = PIECE_SLOTS[piece][0]
+    res = det_call("prove_other", repo, r, other.get("command") or "", other.get("file"), slot, default=None)
+    if res is None:
+        return {slot: other.get("command")} if other.get("command") else {}
+    for d in res.get("dropped") or []:
+        report.append(f"{label(r)} {piece}: `{d.get('command')}` dropped - {d.get('reason')}")
+    out = {}
+    if res.get("command"):
+        out[slot] = res["command"]
+    if res.get("lintFile") and piece == "lint":
+        out["lintFile"] = res["lintFile"]
+    proof.update({k: v for k, v in (res.get("proof") or {}).items() if k in out})
+    return out
+
+
+def select_commands(repo: Path, r: str, cmds: dict, rows: dict, sel: dict, proven: dict,
+                    report: list[str], cook_part: bool, proof: dict | None = None) -> tuple[dict, dict]:
+    """The part's commands after the choices, and their `origin` (L3).
+    `proof` (custom parts) gets the verdicts of commands proved here."""
+    cmds = dict(cmds)
+    origin = {}
+    proof = {} if proof is None else proof
+    for piece, slots in PIECE_SLOTS.items():
+        row = rows.get(piece)
+        present = [s for s in slots if cmds.get(s)]
+        if row is None:
+            origin.update({s: "cook" if cook_part else "yours" for s in present})
+            continue
+        if row["choice"] not in ON:
+            for s in slots:
+                cmds.pop(s, None)
+            continue
+        opt = str(row["option"])
+        if opt == "other":
+            for s in slots:
+                cmds.pop(s, None)
+            got = run_other(repo, r, piece, row.get("other") or {}, report, proof)
+            cmds.update(got)
+            origin.update({s: "other" for s in got})
+        elif opt.startswith("yours:"):
+            c = sel["yours"].get(piece)
+            if not c or not c.get("command"):
+                if cook_part:  # the user's tool runs outside cook (e.g. Biome with no script)
+                    for s in slots:
+                        cmds.pop(s, None)
+                else:
+                    origin.update({s: "yours" for s in present})
+                continue
+            slot = slots[0]
+            if c["command"] != proven.get(slot):
+                got = run_other(repo, r, piece, c, report, proof)
+            else:
+                got = {slot: c["command"]}
+                if piece == "lint" and c.get("file"):
+                    got["lintFile"] = c["file"]
+            for s in slots:
+                cmds.pop(s, None)
+            cmds.update(got)
+            origin.update({s: "yours" for s in got})
+        else:
+            origin.update({s: "cook" if cook_part else "yours" for s in present})
+    if cook_part:
+        if row_on(rows, "floor"):
+            origin.update({s: "cook" for s in ("floor", "floorFile") if cmds.get(s)})
+        else:
+            cmds.pop("floor", None)
+            cmds.pop("floorFile", None)
+    return cmds, origin
+
+
+def override_ops(facts: dict, rows: dict, sel: dict, report: list[str]) -> list[dict]:
+    """--use-cook / choices `useCook`: one op per difference switched to cook's value."""
+    ops = []
+    for key in sel["use_cook"]:
+        d = next((d for d in facts.get("differences") or [] if d.get("diffKey") == key), None)
+        if d is None or not d.get("useCook"):
+            continue
+        if rows.get(d.get("piece")) and rows[d["piece"]]["choice"] not in ON:
+            report.append(f"{key}: not changed ({d['piece']} is off)")
+            continue
+        ops.append({"kind": "override", "path": d["file"], "action": "override", "piece": d.get("piece"),
+                    "diffKey": key, "diff": d,
+                    "text": f"{d.get('setting')}: {d.get('yours')} -> {d.get('cook')}"})
+    return ops
+
+
+def select_cook(repo: Path, r: str, plan: Plan, b: dict, facts: dict, mode: str, kind: str) -> None:
+    """Filter a cook part's plan by its rows: ops, layering, packages,
+    commands, floor rules, guard; record the lock v2 fields on the plan."""
+    cp = load_pieces()
+    rows = {row["piece"]: row for row in b["rows"]}
+    sel = cp.selected(b["rows"], b["differences"])
+    plan.ops = [op for op in plan.ops if op["kind"] == "hooks" or row_on(rows, op.get("piece"))]
+    lp = plan.layer_plan
+    if lp is not None:
+        acts = [a for a in get(lp, "actions") or [] if row_on(rows, a.get("piece"))]
+        if isinstance(lp, dict):
+            lp["actions"] = acts
+        else:
+            lp.actions = acts
+    # packages (+ the P4 swap, which asks first when it replaces the user's typescript)
+    swap_on = "packages.swap" in sel["pieces_on"] or not user_swaps(plan)
+    pk_on = row_on(rows, "packages")
+    keep, dropped = [], set()
+    for s in plan.packages:
+        owners = package_owners(s, plan)
+        name = spec_name(s, plan.pm == "uv")
+        if name == "typescript" and "npm:" in s and not swap_on:
+            ok = False
+        elif not pk_on:
+            ok = "floor" in owners and row_on(rows, "floor")
+        elif owners:
+            ok = any(row_on(rows, o) for o in owners)
+        else:
+            ok = True
+        (keep.append(s) if ok else dropped.add(name))
+    if not swap_on and user_swaps(plan):
+        plan.report.append("kept your typescript: the TS 6 alias swap was not applied "
+                           "(answer the packages.swap row with --use-cook packages.swap)")
+    if not any(spec_name(s, False) == "typescript" for s in keep):
+        plan.swaps = []
+    plan.packages = keep
+    pk = rows.get("packages")
+    if pk is not None and pk["choice"] in ON and str(pk.get("recommendLabel") or "").endswith("dev packages"):
+        n = len(keep)   # the row counts what is installed after the other choices
+        pk.update(recommendLabel=f"{n} dev packages",
+                  why=f"installs {n} dev package{'s' if n != 1 else ''}" if n else "nothing to install")
+    pyproj = next((op for op in plan.ops if op["kind"] == "create" and op["path"] == "pyproject.toml"), None)
+    if plan.pm == "uv":
+        if pyproj is not None and dropped:
+            text = pyproj.get("content") or Path(pyproj["src"]).read_text(encoding="utf-8")
+            pyproj["content"] = prune_dev_specs(text, dropped)
+        if plan.install and plan.install[0]["cmd"][:2] == ["uv", "sync"]:
+            if pyproj is None:
+                plan.install = []
+                if keep:
+                    plan.report.append("packages is off and there is no pyproject.toml, so the floor's "
+                                       "ast-grep was not installed")
+                plan.packages = []
+        elif plan.install:
+            plan.install = [dict(plan.install[0], cmd=["uv", "add", "--dev", *keep])] if keep else []
+    elif plan.install:
+        plan.install = [dict(plan.install[0], cmd=[*ADD_DEV[plan.pm], *keep])] if keep else []
+    proven = dict((facts.get("custom") or {}).get("commands") or {})
+    plan.commands, origin = select_commands(repo, r, plan.commands, rows, sel, proven, plan.report, True)
+    plan.guard_files = list(plan.lint_configs)
+    if not (row_on(rows, "guard.configs") and row_on(rows, "hook.pre")):
+        plan.lint_configs = []
+    plan.ops += override_ops(facts, rows, sel, plan.report)
+    fields = lock_fields(b, mode, kind)
+    fields["origin"] = origin
+    fields["guardFiles"] = plan.guard_files
+    fields["issues"] = {p: v for p, v in (facts.get("issues") or {}).items()
+                        if rows.get(p, {}).get("choice") in ON}
+    plan.extra = fields
+
+
+def task_files(folder: Path, cmds: dict) -> list[str]:
+    out = []
+    for rx, names in TASK_FILES:
+        if any(rx.search(str(c)) for c in cmds.values()):
+            out += [n for n in names if (folder / n).is_file() and n not in out][:1]
+    return out
+
+
+def kit_ops(repo: Path, r: str, facts: dict, rows: dict, cmds: dict,
+            report: list[str]) -> tuple[list[dict], list[str]]:
+    """Mobile kit rows the user keeps on: create their files (only where no
+    config exists yet); kits cook cannot apply itself become report lines.
+    Returns the ops and the check slots a kit added (SwiftLint, swift-format)."""
+    ops, added = [], []
+    folder = pabs(repo, r)
+    for kit in facts.get("kits") or []:
+        piece = "release" if kit.get("piece") == "release" else f"kit.{kit['kit']}"
+        row = rows.get(piece)
+        if not row or row["choice"] != "ADD" or not str(row["option"]).startswith("kit:"):
+            continue
+        if kit.get("lines"):   # warnings-as-errors: cook never edits Package.swift itself
+            report.append(f"{label(r)} {kit['kit']}: add to each target's swiftSettings in Package.swift: "
+                          + " ".join(kit["lines"]) + " (cook does not edit Package.swift)")
+            continue
+        made = 0
+        for f in kit.get("files") or []:
+            to = f.get("to")
+            if not to:
+                continue
+            if (folder / to).exists():
+                report.append(f"kept your {pjoin(r, to)} ({kit['kit']} not copied)")
+                continue
+            op = {"kind": "create", "path": to, "action": "created", "piece": piece, "kit": kit["kit"]}
+            if f.get("content") is not None:
+                op["content"] = f["content"]
+            else:
+                op["src"] = str(COOK_ROOT / f["from"])
+            ops.append(op)
+            made += 1
+            if kit.get("layer") == "include":
+                report.append(f"{label(r)}: add `include: {to}` to your analysis_options.yaml to use cook's lints")
+            elif kit.get("layer") == "parent_config":
+                report.append(f"{label(r)}: add `parent_config: {to}` to your .swiftlint.yml to use cook's rules")
+            elif piece == "release":
+                report.append(f"{label(r)}: run {pjoin(r, to)} before a release (the hooks never run it)")
+        tool = KIT_COMMANDS.get(kit["kit"])
+        if tool and made and not kit.get("layer") and shutil.which(tool[0]):
+            for slot, c in tool[1].items():
+                if not cmds.get(slot):
+                    cmds[slot] = c
+                    added.append((slot, kit["kit"]))
+    return ops, added
+
+
+def select_custom(repo: Path, pp: "PartPlan", b: dict, facts: dict, mode: str) -> None:
+    """Filter a custom part's checks by its rows; kits; L5 protection."""
+    cp = load_pieces()
+    rows = {row["piece"]: row for row in b["rows"]}
+    sel = cp.selected(b["rows"], b["differences"])
+    m = pp.custom
+    report: list[str] = []
+    proven = dict(m.get("commands") or {})
+    proof = dict(m.get("proof") or {})
+    cmds, origin = select_commands(repo, pp.root, proven, rows, sel, proven, report, False, proof)
+    pp.ops, added = kit_ops(repo, pp.root, facts, rows, cmds, report)
+    for slot, kit in added:
+        origin[slot] = "cook"
+        proof[slot] = "kit"
+        piece = "format" if slot == "format" else "lint"
+        row = rows.get(piece)
+        if row is not None and row["choice"] in ("SKIP", "OFF") and row.get("by") != "user":
+            row.update(choice="ADD", option=f"kit:{kit}", recommendLabel=f"{kit} (kit)", skipReason=None,
+                       why=f"runs cook's {kit} kit (row kit.{kit})")
+        if slot == "lintFile":   # the kit's per-file check brings the after-edit hook back
+            hp = rows.get("hook.post")
+            if hp is not None and hp["choice"] == "OFF" and hp.get("by") == "dependency":
+                hp.update(choice="ADD", option="on", by=None, droppedBy=None, why="checks each edited file")
+    m["commands"] = cmds
+    m["proof"] = {k: v for k, v in proof.items() if k in cmds}
+    guard = list(m.get("protectedFiles") or [])   # the configs its tools read: the user's own
+    if row_on(rows, "hook.pre"):
+        m["protectedFiles"] = guard + [f for f in task_files(pabs(repo, pp.root), cmds) if f not in guard]
+    pp.report = report
+    fields = lock_fields(b, mode, pp.kind)
+    fields["guardFiles"] = guard
+    fields["origin"] = {k: v for k, v in origin.items() if k in cmds}
+    fields["issues"] = {p: v for p, v in (facts.get("issues") or {}).items()
+                        if rows.get(p, {}).get("choice") in ON}
+    pp.extra = fields
+    if not any(cmds.get(s) for s in ("typecheck", "lint", "lintFile", "format")) and not pp.ops:
+        pp.source = "skip"
+        pp.reason = "every check is off (your choices)"
+
+
+def lock_events(parts: list[dict]) -> list[str]:
+    import cook_hook  # noqa: PLC0415
+    fn = getattr(cook_hook, "needed_events", None)
+    return fn(parts) if fn else list(hook_entries())
+
+
+def count_after_apply(repo: Path, r: str, cmds: dict, origin: dict) -> dict:
+    """Scope 11: after install, each cook check runs once (never tests); its
+    issues are counted with the hook's parser."""
+    det = load_detect()
+    if det is None or not hasattr(det, "count_issues"):
+        return {}
+    folder = pabs(repo, r)
+    env = det.tool_env(repo, folder)
+    out = {}
+    for slot in ("typecheck", "lint", "floor"):
+        cmd = cmds.get(slot)
+        if not cmd or origin.get(slot) != "cook":
+            continue
+        res = det.run(cmd, folder, env, 120)
+        if res.timed_out or res.start_error:
+            continue
+        piece = "floor" if slot == "floor" else ISSUE_PIECE[slot]
+        c = det.count_issues(res.output, cmd)
+        prev = out.get(piece)
+        out[piece] = {"total": c["total"] + (prev or {}).get("total", 0),
+                      "byRule": {**(prev or {}).get("byRule", {}), **c["byRule"]}, "source": "apply"}
+    return out
+
+
+def issue_line(issues_by_part: dict) -> list[str]:
+    total = sum(v.get("total", 0) for iss in issues_by_part.values() for v in iss.values())
+    if not total:
+        return []
+    bits = [f"{label(r)} {p} {v['total']}" for r, iss in issues_by_part.items() for p, v in iss.items() if v.get("total")]
+    return [f"cook's checks found {total} issues in your existing code ({', '.join(bits)}). "
+            "Turn a noisy rule off only if it doesn't fit your code; cook won't decide."]
+
+
+def menu_out(args, ps: Pieces, repo: Path) -> int:
+    menu = dict(ps.menu or {})
+    menu["repo"] = str(repo)
+    if args.json:
+        print(json.dumps({"status": "menu", "menu": menu}, indent=2))
+    else:
+        lines = [f"cook custom setup menu - {len(menu.get('parts') or [])} part(s). The agent asks these rounds:"]
+        for rd in menu.get("rounds") or []:
+            lines.append(f"  {rd['title']}: {', '.join(rd['pieces'])}")
+        lines.append("Answer with a choices file: cook_stack.py setup --choices <file> "
+                     "(run with --menu --json for the full menu as data).")
+        print("\n".join(lines))
+    return 0
+
+
+def status_off_lines(part: dict) -> list[str]:
+    """One line per part listing what is off (floor always shown)."""
+    pieces = part.get("pieces") if isinstance(part.get("pieces"), dict) else {}
+    r = str(part.get("root") or ".")
+    floor = [p for p, v in pieces.items() if p.startswith("floor.") and v.get("choice") == "OFF"]
+    other = [p for p, v in pieces.items() if not p.startswith("floor.") and v.get("choice") == "OFF"]
+    asked = [p for p, v in pieces.items() if v.get("choice") == "ASK"]
+    out = []
+    name = "the repo root" if r == "." else r
+    if floor:
+        n = len(floor)
+        out.append(f"{name}: {n} security rule{'s' if n != 1 else ''} off by you — {', '.join(floor)}")
+    if other:
+        out.append(f"{name}: off — {', '.join(other)}")
+    if asked:
+        out.append(f"{name}: not applied (asked, yours stays) — {', '.join(asked)}")
+    return out
 
 # --------------------------------------------------------------------------
 # CLI
@@ -2232,8 +3258,12 @@ def emit(args, lines: list[str], data: dict) -> None:
 
 def cmd_setup(args, root: Path) -> int:
     lock = read_lock(root)
+    pc = piece_ctx(args, lock)
     if lock is not None:
-        msg = "This project is already set up with cook. Use `cook_stack.py status` or `cook_stack.py update`."
+        if pc.menu:
+            return menu_existing(args, root, lock, pc)
+        msg = ("This project is already set up with cook. Use `cook_stack.py status` or `cook_stack.py update` "
+               "(to change pieces: `setup --custom --menu --json`, then `update --choices <file>`).")
         emit(args, [msg], {"status": "already", "message": msg})
         return 0
     marks = heph_markers(root)
@@ -2241,13 +3271,16 @@ def cmd_setup(args, root: Path) -> int:
         msg = f"Heph already set this project up ({', '.join(marks)}); cook changes nothing (D5)."
         emit(args, [msg], {"status": "heph", "message": msg, "markers": marks})
         return 0
-    choices, stack, notes, customs = setup_choices(args, root)
+    choices, stack, notes, customs = setup_choices(args, root, pc)
     if choices is not None:
-        return setup_parts(args, root, choices, customs)
+        return setup_parts(args, root, choices, customs, pc)
     plan = plan_setup(root, stack, args.pm, no_install=args.no_install)
     plan.report += notes  # R1: parts left out are a note only
-    lines = render_plan(plan)
-    data = plan_json(plan)
+    ps = select_single(root, plan, pc, part_kind(root, ".", None, plan.stack))
+    if ps.menu is not None:
+        return menu_out(args, ps, root)
+    lines = ps.lines() + render_plan(plan)
+    data = {**plan_json(plan), **ps.data()}
     if plan.blockers:
         emit(args, lines + ["", "Blocked: fix the blocker above first. Nothing changed."],
              {"status": "blocked", **data})
@@ -2256,6 +3289,7 @@ def cmd_setup(args, root: Path) -> int:
         emit(args, lines + ["", "Dry run: nothing changed. Run again with --apply to do this."],
              {"status": "plan", **data})
         return 0
+    n_report = len(plan.report)
     res = apply_setup(plan)
     data = {"status": "applied", **data, "installed": res["installed"],
             "installSeconds": res["installSeconds"]}
@@ -2265,13 +3299,73 @@ def cmd_setup(args, root: Path) -> int:
         data["installError"] = res["installError"]
     else:
         lines.append(f"Applied.{' Install took ' + str(res['installSeconds']) + 's.' if plan.install and not plan.no_install else ''}")
+    lines += applied_issue_lines(res["lock"])
+    lines += [f"Note: {r}" for r in plan.report[n_report:]]
     emit(args, lines, data)
     return 0 if res["installed"] else 1
 
 
+def menu_existing(args, root: Path, lock: dict, pc: "PieceCtx") -> int:
+    """`setup --custom` on a set-up repo: the menu with the current choices
+    filled in (`current`); answers go back through `update --choices`."""
+    stacks = load_stacks()
+    facts = []
+    for part in lock.get("parts", []):
+        r = str(part.get("root") or ".")
+        if part.get("source") == "custom":
+            f = root / str(part.get("customStack") or custom_stack_path(r))
+            m = read_json(f) if f.is_file() else {}
+            facts.append(custom_facts(root, r, m or {}, part.get("kind") or "unknown", pc))
+        elif part.get("stack") in stacks:
+            plan = plan_setup(pabs(root, r), part["stack"], part.get("packageManager") if
+                              part.get("packageManager") != "uv" else None, no_install=True, with_hooks=False)
+            facts.append(cook_facts(root, r, plan, part.get("kind") or part["stack"], pc))
+    return menu_out(args, Pieces(facts=facts, menu=load_pieces().build_menu(facts, str(root))), root)
+
+
+def status_differences(root: Path, lock: dict) -> list[dict]:
+    """status --differences: every difference between the user's configs and
+    cook's, ranked (security, correctness, clash, style), per cook part."""
+    layer = load_layer()
+    stacks = load_stacks()
+    out = []
+    if layer is None or not hasattr(layer, "differences"):
+        return out
+    for part in lock.get("parts", []):
+        if part.get("source") == "custom" or part.get("stack") not in stacks:
+            continue
+        r = str(part.get("root") or ".")
+        d, m = stacks[part["stack"]]
+        used = {o.get("diffKey") for o in part.get("overrides") or []}
+        for x in layer.differences(pabs(root, r), d, m):
+            out.append({"part": r, **x, "usingCook": x.get("diffKey") in used})
+        for k in used - {x["diffKey"] for x in out if x["part"] == r}:
+            out.append({"part": r, "diffKey": k, "severity": "-", "usingCook": True,
+                        "text": "switched to cook's value at setup (remove puts yours back)"})
+    return out
+
+
+def render_differences(diffs: list[dict]) -> list[str]:
+    if not diffs:
+        return ["Differences: none found between your configs and cook's."]
+    out = ["Differences between your configs and cook's (most important first):"]
+    for i, d in enumerate(diffs, 1):
+        tag = "using cook's" if d.get("usingCook") else ("cook can switch it: --use-cook " + d["diffKey"]
+                                                         if d.get("useCook") else "edit by hand")
+        out.append(f"  {i}. [{d.get('severity')}] {label(d['part'])} {d.get('piece', '')}: {d.get('text', '')}")
+        if d.get("trade"):
+            out.append(f"     {d['trade']}")
+        out.append(f"     {d['diffKey']} - {tag}")
+    return out
+
+
 def cmd_status(args, root: Path) -> int:
     st = status_of(root)
-    emit(args, render_status(st), st)
+    lines = render_status(st)
+    if getattr(args, "differences", False) and st.get("installed"):
+        st["differences"] = status_differences(root, read_lock(root) or {})
+        lines += render_differences(st["differences"])
+    emit(args, lines, st)
     foreign = any(p.get("source") == "custom" and not p.get("repoOk") for p in st.get("parts") or [])
     return 2 if foreign else 0
 
@@ -2283,12 +3377,16 @@ def cmd_update(args, root: Path) -> int:
              {"status": "not-set-up"})
         return 2
     overrides = parse_parts(args.part, load_stacks())
+    pc = piece_ctx(args, lock)
+    for r, v in choice_overrides(pc).items():
+        overrides.setdefault(r, v)
     if overrides or not is_v17_lock(lock):
-        return update_parts(args, root, lock, overrides)
+        return update_parts(args, root, lock, overrides, pc)
     st = status_of(root)
-    if all(p["upToDate"] for p in st["parts"]) and not args.force:
-        emit(args, ["cook stack is current; nothing to update (use --force to re-apply)."],
-             {"status": "current"})
+    if all(p["upToDate"] for p in st["parts"]) and not args.force and not pc.flagged:
+        offered, new_facts = new_part_lines(root, lock, pc, pc.width)
+        emit(args, ["cook stack is current; nothing to update (use --force to re-apply)."] + offered,
+             {"status": "current", "newParts": [f["root"] for f in new_facts]})
         return 0
     blockers = [] if args.no_install else tool_blockers(load_stacks().get(
         lock["parts"][0]["stack"], (None, {}))[1])
@@ -2297,7 +3395,7 @@ def cmd_update(args, root: Path) -> int:
              {"status": "blocked", "blockers": blockers})
         return 2
     if not args.apply:
-        diff, new_lock = preview_update(root, lock)
+        diff, new_lock = preview_update(root, lock, pc)
         part = lock["parts"][0]
         head = [f"cook update {part['stack']} {part.get('stackVersion')} -> "
                 f"{new_lock['parts'][0].get('stackVersion')} (undo the old setup, then set up again):"]
@@ -2306,7 +3404,7 @@ def cmd_update(args, root: Path) -> int:
         emit(args, head + diff + ["", "Dry run: nothing changed. Run again with --apply to do this."],
              {"status": "plan", "diff": diff, "lock": new_lock})
         return 0
-    warnings, res = run_update(root, lock, no_install=args.no_install)
+    warnings, res, _ps = run_update(root, lock, no_install=args.no_install, pc=pc)
     lines = [f"Updated to {res['lock']['parts'][0]['stack']} {res['lock']['parts'][0]['stackVersion']}."]
     lines += [f"Warning: {w}" for w in warnings]
     emit(args, lines, {"status": "applied", "warnings": warnings, "lock": res["lock"]})
@@ -2350,9 +3448,21 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--no-install", action="store_true")
             p.add_argument("--part", action="append", default=[], metavar="ROOT=STACK",
                            help="stack for one part folder: a cook stack, custom or skip (repeatable)")
+            p.add_argument("--off", action="append", default=[], metavar="PIECE",
+                           help="switch pieces off: lint,hook.stop or api:floor.<rule> (repeatable)")
+            p.add_argument("--use-cook", action="append", default=[], metavar="KEY",
+                           help="answer an ASK row: a difference's diffKey, packages.swap, hook.post, kit:<name>")
+            p.add_argument("--prefs", metavar="FILE|JSON", help="preferences read from CLAUDE.md / AGENTS.md")
+            p.add_argument("--choices", metavar="FILE|JSON", help="a choices file (custom setup answers)")
+            p.add_argument("--width", type=int, help="table width (default: the terminal's)")
         if name == "setup":
             p.add_argument("--stack")
             p.add_argument("--pm", choices=WEB_PMS)
+            p.add_argument("--custom", action="store_true", help="custom setup: pick every piece from a menu")
+            p.add_argument("--menu", action="store_true", help="print the custom-setup menu (with --json)")
+        if name == "status":
+            p.add_argument("--differences", action="store_true",
+                           help="list every difference between your configs and cook's")
         if name == "update":
             p.add_argument("--force", action="store_true")
     args = ap.parse_args(argv)

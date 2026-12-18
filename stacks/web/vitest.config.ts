@@ -1,4 +1,4 @@
-// cook web stack 0.3.0. Installed by copy; this project owns its copy.
+// cook web stack 0.4.0. Installed by copy; this project owns its copy.
 // If the project has a vite.config.ts with plugins or aliases, merge it:
 // export default mergeConfig(viteConfig, defineConfig({ test: { ... } })). A separate config drops them.
 import react from '@vitejs/plugin-react';
