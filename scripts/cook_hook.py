@@ -407,6 +407,19 @@ def guarded_patterns(part: dict) -> list[str]:
     return pats
 
 
+def own_config_released(part: dict, rel: str) -> bool:
+    """True when the user turned `guard.configs` off and `rel` is one of their
+    own configs (`guardFiles`, else the known config names). A wider stack glob
+    (e.g. `tsconfig*.json`) must not keep guarding the user's own file. Configs
+    cook created are never in `guardFiles`, so they stay guarded."""
+    off = part_off(part)
+    if "guard.configs" not in off or "hook.pre" in off:
+        return False
+    own = part.get("guardFiles")
+    own = [g for g in own if isinstance(g, str)] if isinstance(own, list) else list(GUARD_CONFIG_GLOBS)
+    return any(glob_match(g, rel) for g in own)
+
+
 def session_repo_ids(root: Path, session: str) -> dict:
     """repo_ids(root), computed at most once per session (cached in the state file)."""
     st = load_state(root)
@@ -901,7 +914,7 @@ def mode_pre(data: dict) -> int:
         return 0
     part, rel = hit
     pats = guarded_patterns(part)
-    if any(glob_match(p, rel) for p in pats):
+    if any(glob_match(p, rel) for p in pats) and not own_config_released(part, rel):
         emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                      "permissionDecisionReason": deny_reason(rel, part, False)}})
     return 0

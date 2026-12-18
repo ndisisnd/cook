@@ -2,6 +2,15 @@
 
 What's new for you, release by release.
 
+## v1.9.1 — 2026-12-18
+
+> A small clean-up after v1.9.0. Two fixes you might notice, nothing new to learn.
+
+### 🐛 Fixed
+
+- Turning off "guard your own lint configs" now really lets the agent edit your own configs, such as `tsconfig.json`. Before, a wider stack pattern kept guarding them. Configs cook created stay guarded.
+- cook's routing cache no longer loses entries when two cook runs write to it at the same time. In a test of 40 writes at once, the old version kept 17; this one keeps all 40.
+
 ## v1.9.0 — 2026-12-18
 
 > Setup is now a conversation you steer. cook reads your project first, recommends a stack for each part, and shows one table with a row for every piece. You take all of it, some of it, or none of it. Your own settings stay unless you say otherwise, and cook only asks when a difference is worth your call.
