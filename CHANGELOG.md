@@ -6,6 +6,18 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-18
 
+### [30] — cook v1.9.1: guard switch and cache clean-up
+
+Turning off the guard on the user's own lint configs now really lets the agent edit them, and the routing cache no longer loses entries when two cook runs write at once.
+
+Spec: v1.9.0-plan known limits (workspace/update/v1.9.0-plan.md)
+
+- `scripts/cook_hook.py`: Fixed — `own_config_released()`: with `guard.configs` off, a file listed in the part's `guardFiles` (else the known config names) is not denied even when a wider stack glob such as `tsconfig*.json` matches; cook-created configs stay guarded
+- `scripts/cook_cache.py`: Fixed — `atomic_write` uses a per-writer temp file (`tempfile.mkstemp`); new `routing_lock()` (fcntl, `.agent-skills/routing.json.lock`) wraps the read-modify-write in `do_write` and `heal`; 40 parallel writes keep 40/40 entries (was 17/40)
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.9.1
+- `RELEASES.md`: Added — v1.9.1 notes
+- Test-only (workspace, gitignored): `test_payload_cache.py` passes the compiler's degraded list to `write` like `cook_run.py` does (P2.3 fixed; stale fixture names deleted Next.js refs); `test_cook_hook.py` covers the guard fix
+
 ### [29] — cook v1.9.0: choose your stack, piece by piece (release)
 
 cook v1.9.0 is ready: setup reads the project first, recommends a stack per part, and lets people take all, some or none of it, in a recommended mode or a custom menu. Stacks move to web 0.4.0 and python 0.3.0.

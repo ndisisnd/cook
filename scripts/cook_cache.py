@@ -66,12 +66,14 @@ Paths
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -516,10 +518,37 @@ def load_routing() -> tuple[dict, bool]:
 
 
 def atomic_write(data: dict):
+    """Write the routing file through a temp file unique to this writer, then
+    rename it into place, so two writers never share (and clobber) one temp."""
     STATE_DIR.mkdir(parents=True, exist_ok=True)
-    tmp = ROUTING_FILE.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(data, indent=2))
-    os.replace(tmp, ROUTING_FILE)            # atomic rename
+    fd, tmp = tempfile.mkstemp(prefix=ROUTING_FILE.name + ".", suffix=".tmp", dir=STATE_DIR)
+    try:
+        with os.fdopen(fd, "w") as fh:
+            fh.write(json.dumps(data, indent=2))
+        os.replace(tmp, ROUTING_FILE)        # atomic rename
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+        raise
+
+
+@contextlib.contextmanager
+def routing_lock():
+    """Hold an exclusive lock on the routing file for one read-modify-write, so
+    concurrent `write` / `heal` runs can't drop each other's entries. Where
+    file locks are unavailable (no fcntl), runs unlocked as before."""
+    try:
+        import fcntl
+    except ImportError:                       # pragma: no cover - non-POSIX
+        yield
+        return
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    with open(STATE_DIR / (ROUTING_FILE.name + ".lock"), "a") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(fh, fcntl.LOCK_UN)
 
 
 def entry_is_fresh(entry: dict) -> bool:
@@ -763,7 +792,6 @@ def do_write(*, fingerprint, skills, intent="unspecified", tags="",
              flags=None, mode=None, payload=None, payload_budget=None) -> dict:
     """Callable core of `write`. `skills`, `tags`, `degraded`, `index` are the
     comma-separated strings the CLI takes. Raises CookError on a bad --payload."""
-    routing, _ = load_routing()           # a corrupt cache is overwritten fresh
     skills = [s for s in skills.split(",") if s]
     indexes = [i for i in (index or "").split(",") if i]
     flags = flags or []
@@ -811,8 +839,10 @@ def do_write(*, fingerprint, skills, intent="unspecified", tags="",
             "source_checksums": {s: source_checksum(s) for s in skills},
             "compiler_checksum": sha256_file(COMPILER_FILE),
         })
-    routing["entries"][fingerprint] = entry
-    atomic_write(routing)
+    with routing_lock():                  # re-read under the lock: keep other writers' entries
+        routing, _ = load_routing()       # a corrupt cache is overwritten fresh
+        routing["entries"][fingerprint] = entry
+        atomic_write(routing)
     return {"status": "written", "fingerprint": fingerprint}
 
 
@@ -841,6 +871,11 @@ def cmd_heal(args):
     ground truth: empty once the file is fixed (entry heals), or naming the new
     failure. Because the comparison happens here in code, the cache-hit caller
     stays model-free."""
+    with routing_lock():
+        _heal(args)
+
+
+def _heal(args):
     routing, corrupt = load_routing()
     if corrupt:
         print(json.dumps({"status": "noop", "reason": "cache-corrupt",
