@@ -1,7 +1,7 @@
 ---
 name: cook-web
-description: Rules for TypeScript + React + Vite + Vitest web code that the stack's tsc and ESLint config cannot check. Use when writing, reviewing or testing code in a project that uses the cook web stack.
-targets: "TypeScript 7.0 · React 19.3 · Vite 8 · Vitest 5 · ESLint 10 + typescript-eslint 8 · MSW 3"
+description: Rules for TypeScript + React + Vite + Vitest + Playwright web code that the stack's tsc and ESLint config cannot check. Use when writing, reviewing or testing code in a project that uses the cook web stack.
+targets: "TypeScript 7.0 · React 19.3 · Vite 8 · Vitest 5 · ESLint 10 + typescript-eslint 8 · MSW 3 · Playwright 1.66"
 last_reviewed: 2026-12-17
 ---
 
@@ -32,3 +32,5 @@ This file holds only rules that a tool cannot check: version changes since 2025,
 15. **Test what the user sees.** Query with `getByRole(…, { name })` first, then `getByLabelText`, then `getByText`. Use `getByTestId` last. With fake timers, pass `advanceTimers: vi.advanceTimersByTime` to `userEvent.setup()`.
 16. **Mock the network with MSW 3.** Use `http.get(…)` and `HttpResponse.json(…)`. Call `server.listen()` in `beforeAll`, `server.resetHandlers()` in `afterEach` and `server.close()` in `afterAll`. MSW 3 renamed `onUnhandledRequest` to `onUnhandledFrame`.
 17. **Type mocks without casts.** Write `vi.fn<Repo['save']>()` and check the mock object with `satisfies`. Cast through `unknown` only for a partial mock. Test behaviour, not private methods or internal state.
+18. **Put browser tests in `e2e/*.spec.ts`.** `playwright test` starts the Vite dev server itself, on port 4199, when the project uses cook's `playwright.config.ts`. A project that kept its own config needs `testDir` to cover `e2e/`, a `webServer` and a `baseURL`. A project that kept its own `tsconfig.json` needs `e2e` in `include`, or lint fails on these files. Use them for a feature's main journey, and Vitest for the rest. Keep Vitest's `include` on `src/`, or it runs these files too. Install the browser once with `npx playwright install --only-shell chromium`.
+19. **Act like a user in the browser.** Find elements by role or label, click them, and check the result with `await expect(…)`, which waits. Never use `waitForTimeout`, `click({ force: true })` or `evaluate` to get past a covered or missing button: that is the fault the test is there to find.

@@ -85,6 +85,7 @@ FILES=(
   stacks/web/floor/sgconfig.yml
   stacks/web/layer/eslint.base.mjs
   stacks/web/layer/tsconfig.base.json
+  stacks/web/playwright.config.ts
   stacks/web/stack.json
   stacks/web/tsconfig.json
   stacks/web/vitest.config.ts

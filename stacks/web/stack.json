@@ -1,6 +1,6 @@
 {
   "name": "web",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "language": "typescript",
   "last_reviewed": "2026-12-18",
   "targets": {
@@ -9,7 +9,8 @@
     "react": "19.3.x",
     "vite": "8.x",
     "linter": "eslint 10.x + typescript-eslint 8.x",
-    "msw": "3.x"
+    "msw": "3.x",
+    "playwright": "1.66.x"
   },
   "files": [
     {
@@ -23,6 +24,10 @@
     {
       "from": "vitest.config.ts",
       "to": "vitest.config.ts"
+    },
+    {
+      "from": "playwright.config.ts",
+      "to": "playwright.config.ts"
     },
     {
       "from": "SKILL.md",
@@ -52,11 +57,15 @@
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@vitest/eslint-plugin": "^1.6.28",
     "eslint-plugin-jsx-a11y-x": "~0.2.1",
-    "eslint-plugin-testing-library": "^7.16.3"
+    "eslint-plugin-testing-library": "^7.16.3",
+    "@playwright/test": "^1.66.1"
   },
   "testFiles": [
     "src/**/*.test.ts",
     "src/**/*.test.tsx"
+  ],
+  "e2eFiles": [
+    "e2e/**/*.spec.ts"
   ],
   "detect": {
     "files": [
@@ -82,7 +91,8 @@
   "protectedFiles": [
     "eslint.config.*",
     "tsconfig*.json",
-    "vitest.config.*"
+    "vitest.config.*",
+    "playwright.config.*"
   ],
   "gitignore": [
     "node_modules/",
@@ -91,6 +101,8 @@
     "*.tsbuildinfo",
     ".eslintcache",
     ".vitest/",
+    "test-results/",
+    "playwright-report/",
     ".env.local",
     ".env.*.local"
   ],
@@ -168,9 +180,10 @@
       "note": "cook's web stack ships no formatter and never proposes a second one."
     },
     "tests": {
-      "label": "Vitest 5 + Testing Library + MSW",
+      "label": "Vitest 5 + Testing Library + MSW, Playwright browser test",
       "files": [
-        "vitest.config.ts"
+        "vitest.config.ts",
+        "playwright.config.ts"
       ],
       "packages": [
         "vitest",
@@ -181,11 +194,14 @@
         "@testing-library/react",
         "@testing-library/dom",
         "@testing-library/user-event",
-        "msw"
+        "msw",
+        "@playwright/test"
       ],
       "commands": [
         "test",
-        "coverage"
+        "coverage",
+        "e2e",
+        "e2eSetup"
       ],
       "needs": [
         "packages"
@@ -222,6 +238,8 @@
     "floor": "ast-grep scan -c .cook/web/floor/sgconfig.yml",
     "floorFile": "ast-grep scan -c .cook/web/floor/sgconfig.yml {file}",
     "test": "vitest run",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "e2e": "playwright test --pass-with-no-tests",
+    "e2eSetup": "playwright install --only-shell chromium"
   }
 }

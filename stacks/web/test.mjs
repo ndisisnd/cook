@@ -4,6 +4,7 @@
 // fixtures/good passes every command and each fixtures/bad file fails with
 // exactly the diagnostics named on its first line
 // ("// expect: <step> <id>", several joined by " + " when one defect trips two tools).
+// It also runs the browser test (fixtures/e2e) and installs its browser with commands.e2eSetup.
 // Plain Node, no dependencies. Usage: node stacks/web/test.mjs [--keep]
 import { execSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -130,6 +131,56 @@ for (const f of badFiles) {
   fail(`bad/${f}: want [${want.join(', ')}] got [${got.join(', ') || 'nothing'}]`);
 }
 console.log(`ok   bad: ${passed}/${badFiles.length} fail with the expected diagnostic only`);
+
+// 6. Browser test: exits 0 in an empty project, passes on a working page, and fails for the faults it must catch.
+const setup = run(stack.commands.e2eSetup, good);
+if (setup.code !== 0) fail(`e2eSetup exited ${setup.code}\n${setup.out.slice(-2000)}`);
+const e2e = project('e2e', []);
+const wantE2e = (name, ok, text = '') => {
+  const r = run(stack.commands.e2e, e2e);
+  if ((r.code === 0) === ok && r.out.includes(text)) console.log(`ok   e2e: ${name}`);
+  else fail(`e2e, ${name}: want ${ok ? 'exit 0' : 'a failure'}${text && ` with "${text}"`}, got exit ${r.code}\n${r.out.slice(-2000)}`);
+};
+wantE2e('empty project exits 0', true);
+
+const fromE2e = (f, to) => {
+  fs.mkdirSync(path.dirname(path.join(e2e, to)), { recursive: true });
+  fs.copyFileSync(path.join(here, 'fixtures', 'e2e', f), path.join(e2e, to));
+};
+const swap = (file, from, to) => {
+  const p = path.join(e2e, file);
+  const before = fs.readFileSync(p, 'utf8');
+  if (!before.includes(from)) fail(`fixtures: ${file} no longer contains ${from}`);
+  fs.writeFileSync(p, before.replace(from, to));
+  return () => fs.writeFileSync(p, before);
+};
+for (const f of fs.readdirSync(path.join(here, 'fixtures', 'good'))) fs.copyFileSync(path.join(here, 'fixtures', 'good', f), path.join(e2e, 'src', f));
+fromE2e('index.html', 'index.html');
+fromE2e('main.tsx', 'src/main.tsx');
+wantE2e('app with no browser test yet exits 0', true);
+fromE2e('journey.spec.ts', 'e2e/journey.spec.ts');
+for (const step of ['typecheck', 'lint', 'test']) {
+  const r = run(stack.commands[step], e2e);
+  if (r.code !== 0) fail(`e2e project: ${step} exited ${r.code}\n${r.out.slice(-2000)}`);
+  else if (step === 'test' && r.out.includes('journey.spec')) fail('vitest ran the browser test');
+  else console.log(`ok   e2e project: ${step}`);
+}
+const matched = (globs) => globs.flatMap((g) => fs.globSync(g, { cwd: e2e }));
+const e2eMatched = matched(stack.e2eFiles);
+if (!e2eMatched.includes('e2e/journey.spec.ts')) fail('e2eFiles does not match e2e/journey.spec.ts');
+const unit = new Set(matched(stack.testFiles));
+for (const f of e2eMatched) if (unit.has(f)) fail(`${f} matches both testFiles and e2eFiles`);
+
+wantE2e('working page passes', true, '1 passed');
+let undo = swap('src/main.tsx', '<Counter label="Clicks" />', '<><Counter label="Clicks" /><div style={{ position: \'fixed\', inset: 0 }} /></>');
+wantE2e('covered button fails', false, 'intercepts pointer events');
+undo();
+undo = swap('e2e/journey.spec.ts', "test('a visitor", "test.only('a visitor");
+wantE2e('test.only fails', false, 'forbidOnly');
+undo();
+undo = swap('e2e/journey.spec.ts', '  await page.getByRole', '  page.getByRole');
+if (!lintOne('e2e/journey.spec.ts', e2e).out.includes('no-floating-promises')) fail('lint did not report a missing await in a browser test');
+undo();
 
 if (failures.length) { console.error(`\nFAIL (${failures.length})\n- ${failures.join('\n- ')}`); process.exit(1); }
 console.log('\nPASS');
