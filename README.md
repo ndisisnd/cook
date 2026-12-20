@@ -211,7 +211,7 @@ api/  (python)   Recommended: hybrid — keep your Ruff + pytest, add type check
 
 - **Choice** is `ADD` (cook adds it), `KEEP` (yours stays as it is), `ASK` (cook needs your call), `OFF` (you turned it off) or `SKIP` (cook can't do it here, with the reason).
 - **cook reads the project first.** Its code, project files, tool configs, your Claude Code hooks, formatter, commit hooks (pre-commit, husky, lefthook) and CI workflows. Your agent also reads `CLAUDE.md` / `AGENTS.md` and passes on any tool preferences ("use Biome", "pnpm only"). A stated preference beats cook's default. cook never writes to those files.
-- **cook recommends a starting point per part.** Pre-built (`web`, `python`) when the part fits, custom when it already has its own tools or no pre-built stack exists, hybrid when it has its own tools and a pre-built stack adds something they lack.
+- **cook recommends a starting point per part.** Pre-built (`web`, `python`, `go`) when the part fits, custom when it already has its own tools or no pre-built stack exists, hybrid when it has its own tools and a pre-built stack adds something they lack.
 - **Existing issues.** The dry run runs each check once and counts what it would flag in today's code ("cook's rules would flag 214 issues: 180 from 3 rules"). Rules that flag a lot are pointed out as ones you might turn off. cook doesn't decide for you.
 
 **Two modes.**
@@ -225,9 +225,10 @@ api/  (python)   Recommended: hybrid — keep your Ruff + pytest, add type check
 
 ### What setup does
 
-- **Picks the stack.** cook ships two stacks today. `web` is TypeScript 7, React 19.3, Vite 8, Vitest 5, Playwright and ESLint 10. `python` is uv, Ruff, ty, pytest and ast-grep, on Python 3.14 or later. cook detects which one fits from the project's files. If it can't tell, it asks.
+- **Picks the stack.** cook ships three stacks today. `web` is TypeScript 7, React 19.3, Vite 8, Vitest 5, Playwright and ESLint 10. `python` is uv, Ruff, ty, pytest and ast-grep, on Python 3.14 or later. `go` is go vet, golangci-lint v2 (with gosec and the HTTP and SQL linters on), go test, govulncheck and ast-grep, on Go 1.26 or later. cook detects which one fits from the project's files. If it can't tell, it asks.
 - **Shows a plan first.** Every run is a dry run by default. It lists each file it would add or change, the lines it would append, the packages it would install, and the hooks it would add. Your agent shows you this plan. Nothing changes until you say yes.
 - **Checks uv first (Python).** If uv is missing or older than the stack needs, setup stops before changing anything and tells you to run `uv self update`.
+- **Checks the Go tools first (Go).** The Go stack installs nothing: `go.mod` stays yours, and `go`, `golangci-lint` and `ast-grep` must already be installed. If one is missing or too old, setup stops before changing anything and says how to install it.
 - **Adds the tool configs.** In an empty project, cook copies its ready-made configs. In a project that already has its own configs, cook layers on top instead (see below). For a new Python project, cook looks at the layout: one package under `src/` keeps packaging on (the project is built and installed), while loose scripts turn it off. The plan says which.
 - **Installs the tools** with the package manager the project already uses (npm, pnpm, yarn or bun, read from the lockfile; uv for Python). If there is no lockfile, it asks. When cook installs ESLint, it also swaps the project's `typescript` package for a TypeScript 6 compatibility alias that ESLint needs; `tsc` still runs TypeScript 7. When your project already has its own `typescript` package, the swap is an `ASK` row: cook asks first. Without ESLint there is no swap.
 - **Adds missing `.gitignore` lines.** Lines already there are left alone.
@@ -254,6 +255,7 @@ Setup also reports every place your project is looser than cook, so you can deci
 - ty and pytest settings (neither tool can extend a second config).
 - uv's minimum safe versions for dependencies.
 - Code formatting, and the Python stack's non-security pattern rules.
+- golangci-lint (Go). It reads one config file and never combines two, so a project with its own `.golangci.yml` keeps it. cook lists the linters it leaves off (`gosec`, `noctx`, `bodyclose`...) and you add them by hand. The security floor and `go vet` still run.
 
 When a config has a shape cook doesn't recognise, cook doesn't touch it. It prints the exact line to add by hand instead.
 
@@ -306,11 +308,11 @@ If Heph already set the project up, cook changes nothing.
 
 ### Inside a stack
 
-Each stack lives in `stacks/<name>/`. `stack.json` lists the files to copy, the packages, the commands, and what to protect. `stacks/SPEC.md` describes every field, and `python3 scripts/check_stacks.py` checks both stacks against it.
+Each stack lives in `stacks/<name>/`. `stack.json` lists the files to copy, the packages, the commands, and what to protect. `stacks/SPEC.md` describes every field, and `python3 scripts/check_stacks.py` checks every stack against it.
 
 - The configs enforce every rule a tool can check.
 - The stack's `SKILL.md` holds only the rules a tool cannot check. `MIGRATION.md` shows where every old rule went (kept in the repo, not installed).
-- `node stacks/web/test.mjs` proves the web configs: good code passes, and each file in `fixtures/bad/` fails with its expected rule.
+- `node stacks/web/test.mjs` proves the web configs: good code passes, and each file in `fixtures/bad/` fails with its expected rule. `stacks/python/test.mjs` and `stacks/go/test.mjs` do the same for Python and Go (the Go proof needs `go`, `golangci-lint` and `ast-grep` installed).
 
 ## How to update
 

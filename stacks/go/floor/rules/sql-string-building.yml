@@ -1,0 +1,21 @@
+# cook go security floor.
+id: sql-string-building
+language: go
+severity: error
+# Dependencies and test data: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/vendor/**", "**/testdata/**", "**/node_modules/**"]
+message: 'This SQL is built from strings, so any input in it is SQL injection. Keep the query a constant and pass values as arguments: db.QueryContext(ctx, "SELECT * FROM users WHERE id = $1", id).'
+rule:
+  kind: call_expression
+  all:
+    - has: { field: function, regex: '\.(Query|QueryRow|Exec|Prepare)(Context)?$' }
+    - has:
+        field: arguments
+        has:
+          any:
+            - kind: call_expression
+              has: { field: function, regex: '^fmt\.Sprintf$' }
+            - kind: binary_expression
+              all:
+                - regex: '^"|"$'
+                - has: { stopBy: end, any: [{ kind: identifier }, { kind: selector_expression }, { kind: call_expression }, { kind: index_expression }] }

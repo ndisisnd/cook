@@ -43,6 +43,16 @@ FILES=(
   scripts/cook_telemetry.py
   scripts/gen_install_files.py
   stacks/SPEC.md
+  stacks/go/.golangci.yml
+  stacks/go/SKILL.md
+  stacks/go/floor/rules/exec-shell-c.yml
+  stacks/go/floor/rules/http-client-needs-timeout.yml
+  stacks/go/floor/rules/http-serve-no-timeouts.yml
+  stacks/go/floor/rules/http-server-needs-timeouts.yml
+  stacks/go/floor/rules/sql-string-building.yml
+  stacks/go/floor/rules/tls-insecure-skip-verify.yml
+  stacks/go/floor/sgconfig.yml
+  stacks/go/stack.json
   stacks/python/SKILL.md
   stacks/python/ast-grep/rules/anthropic-forced-tool-choice.yml
   stacks/python/ast-grep/rules/commit-after-yield.yml

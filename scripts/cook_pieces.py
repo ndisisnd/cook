@@ -43,8 +43,8 @@ from pathlib import Path
 STACKS = Path(__file__).resolve().parent.parent / "stacks"
 
 CHOICES = ("ADD", "KEEP", "ASK", "OFF", "SKIP")
-STARTS = ("web", "python", "custom", "hybrid", "blank")
-PREBUILT = ("web", "python")
+STARTS = ("web", "python", "go", "custom", "hybrid", "blank")
+PREBUILT = ("web", "python", "go")
 ASK_CAP = 5
 CORE = ("types", "lint", "format", "tests")
 SLOT = {"types": "typecheck", "lint": "lint", "format": "format", "tests": "test"}
@@ -78,6 +78,11 @@ CATALOGUE = {
             "lint": {"id": "cook:ruff", "label": "Ruff (cook rules)", "tool": "Ruff"},
             "tests": {"id": "cook:pytest", "label": "pytest", "tool": "pytest"},
         },
+        "go": {
+            "types": {"id": "cook:go-vet", "label": "go vet", "tool": "go vet"},
+            "lint": {"id": "cook:golangci", "label": "golangci-lint (cook config)", "tool": "golangci-lint"},
+            "tests": {"id": "cook:go-test", "label": "go test", "tool": "go test"},
+        },
     },
     "pieces": {
         "packages": "dev packages", "packages.swap": "TS 6 alias for ESLint",
@@ -88,7 +93,7 @@ CATALOGUE = {
     },
     "kinds": {
         "web": {"label": "web"}, "node": {"label": "Node.js"}, "python": {"label": "Python"},
-        "go": {"label": "Go", "noCook": "cook's Go stack ships in v1.11.0"},
+        "go": {"label": "Go"},
         "rust": {"label": "Rust", "noCook": "cook has no Rust stack"},
         "flutter": {"label": "Flutter", "noCook": "cook has no Flutter stack; kits are offered"},
         "dart": {"label": "Dart", "noCook": "cook has no Dart stack; kits are offered"},
@@ -112,6 +117,9 @@ FLOOR_LABELS = {
     "dangerous-html-unsanitised": "unsafe HTML", "javascript-url": "javascript: URLs",
     "no-eval": "eval", "no-new-function": "new Function", "postmessage-wildcard": "postMessage '*'",
     "secret-in-vite-env": "secrets in Vite env", "token-in-web-storage": "tokens in web storage",
+    "sql-string-building": "SQL built from strings", "exec-shell-c": "shell -c commands",
+    "tls-insecure-skip-verify": "TLS checks off", "http-client-needs-timeout": "HTTP client timeout",
+    "http-server-needs-timeouts": "HTTP server timeouts", "http-serve-no-timeouts": "http.ListenAndServe",
 }
 
 # Tool names in a command -> (option key, label). Task runners first: `npm run
@@ -421,10 +429,21 @@ def _own_tools(ctx: _Ctx) -> list[str]:
     return tools
 
 
+# Commands a Go part gets from go.mod alone (cook_detect's toolchain defaults). They
+# are not a setup the user chose, so they do not make a part "hybrid" (v1.11.0).
+TOOLCHAIN_DEFAULTS = {"go": {"go-build", "go-vet", "gofmt"}}
+
+
+def _chosen_tools(ctx: _Ctx, piece: str) -> list[dict]:
+    skip = TOOLCHAIN_DEFAULTS.get(ctx.stack or "", set())
+    return [o for o in ctx.yours_options(piece)
+            if re.sub(r"-\d+$", "", o["id"].split(":", 1)[1]) not in skip]
+
+
 def _auto_start(ctx: _Ctx) -> str:
     if not ctx.stack:
         return "custom"
-    own = bool(ctx.yours_options("types") or ctx.yours_options("lint"))
+    own = bool(_chosen_tools(ctx, "types") or _chosen_tools(ctx, "lint"))
     prefs = [p for p in ctx.facts.get("prefs") or [] if p.get("piece") in CORE]
     if any(p.get("want") == "keep" or _pref_matches_yours(ctx, p) for p in prefs):
         own = True
@@ -1194,7 +1213,7 @@ def build_menu(facts_list: list[dict], repo: str = "") -> dict:
                 dependents.setdefault(n, []).append(p)
         starts = []
         for s in ctx.starts():
-            label = {"web": "pre-built web", "python": "pre-built python",
+            label = {"web": "pre-built web", "python": "pre-built python", "go": "pre-built go",
                      "custom": "build from my own tools", "hybrid": "mine plus cook's missing pieces",
                      "blank": "blank (pick every piece)"}[s]
             starts.append({"id": s, "label": label, "recommended": s == start})

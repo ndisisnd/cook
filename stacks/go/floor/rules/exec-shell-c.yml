@@ -1,0 +1,16 @@
+# cook go security floor.
+id: exec-shell-c
+language: go
+severity: error
+# Dependencies and test data: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/vendor/**", "**/testdata/**", "**/node_modules/**"]
+message: 'Running a shell with -c hands the whole string to the shell, so any input in it is command injection. Call the program directly with separate arguments: exec.CommandContext(ctx, "git", "log", ref).'
+rule:
+  kind: call_expression
+  all:
+    - has: { field: function, regex: '^exec\.Command(Context)?$' }
+    - has:
+        field: arguments
+        all:
+          - has: { kind: interpreted_string_literal, regex: '^"(/bin/|/usr/bin/)?(sh|bash|zsh|dash|ksh)"$' }
+          - has: { kind: interpreted_string_literal, regex: '^"-c"$' }

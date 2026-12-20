@@ -1,0 +1,12 @@
+# cook go security floor.
+id: tls-insecure-skip-verify
+language: go
+severity: error
+# Dependencies and test data: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/vendor/**", "**/testdata/**", "**/node_modules/**"]
+message: 'InsecureSkipVerify: true turns off certificate checks, so anyone on the network can read and change the traffic. Remove it. For a private CA, add its certificate to tls.Config.RootCAs.'
+rule:
+  kind: keyed_element
+  all:
+    - has: { nthChild: 1, regex: '^InsecureSkipVerify$' }
+    - has: { nthChild: 2, regex: '^true$' }

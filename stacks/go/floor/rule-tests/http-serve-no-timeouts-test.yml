@@ -1,0 +1,7 @@
+id: http-serve-no-timeouts
+valid:
+  - 'func f() { _ = srv.ListenAndServe() }'
+  - 'func f() { http.Handle("/", h) }'
+invalid:
+  - 'func f() { _ = http.ListenAndServe(":8080", mux) }'
+  - 'func f() { _ = http.ServeTLS(l, mux, "c.pem", "k.pem") }'

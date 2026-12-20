@@ -38,6 +38,7 @@ Usage
                 cook stack.
   --pm          package manager for web stacks when no lockfile names one
                 (several parts: fills only the parts with no lockfile).
+                Python stacks always use uv; go stacks the go command.
   --no-install  plan and apply everything except the package install (tests).
   --force       `update` even when the stack version has not changed.
 
@@ -220,6 +221,11 @@ def is_python(name: str, manifest: dict) -> bool:
     return manifest.get("language") == "python" or name == "python"
 
 
+def is_go(name: str, manifest: dict) -> bool:
+    """v1.11.0: Go stacks install nothing; go.mod is the project's, tools come from PATH."""
+    return manifest.get("language") == "go" or name == "go"
+
+
 def hook_entries() -> dict:
     """Cook's hook entries, from Phase 2's module (one source of truth)."""
     import cook_hook  # noqa: PLC0415
@@ -283,6 +289,11 @@ def heph_markers(root: Path) -> list[str]:
 
 
 def detect_pm(root: Path, name: str, manifest: dict, forced: str | None) -> str:
+    if is_go(name, manifest):
+        if forced and forced != "go":
+            raise Decision(f"The {name} stack uses the go command; --pm {forced} does not apply.",
+                           "Run again without --pm.")
+        return "go"
     if is_python(name, manifest):
         if forced and forced != "uv":
             raise Decision(f"The {name} stack uses uv; --pm {forced} does not apply.",
@@ -422,6 +433,8 @@ def python_packages(plan: Plan, owned: set[str]) -> list[str]:
 
 def plan_install(plan: Plan, pyproject_existed: bool, owned: set[str]) -> None:
     root = plan.root
+    if plan.pm == "go":
+        return   # v1.11.0: nothing to install; tool_blockers checks go, golangci-lint and ast-grep
     if plan.pm == "uv":
         if not pyproject_existed:
             plan.packages = python_dev_specs(plan.stack_dir, plan.manifest)
@@ -574,8 +587,46 @@ def version_ok(have: str, spec: str) -> bool:
     return True
 
 
+GO_TOOLS = {  # targets key -> (command, version flag, install hint)
+    "go": ("go", "version", "brew install go (or https://go.dev/dl/)"),
+    "golangci-lint": ("golangci-lint", "version",
+                      "brew install golangci-lint (or the binary from https://golangci-lint.run/docs/welcome/install/)"),
+    "ast-grep": ("ast-grep", "--version", "brew install ast-grep"),
+}
+
+
+def tool_version(cmd: str, flag: str) -> str | None:
+    try:
+        r = subprocess.run([cmd, flag], capture_output=True, text=True, timeout=30, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    m = re.search(r"(?:go|version |\s)v?(\d+\.\d+(?:\.\d+)?)", f" {r.stdout}{r.stderr}")
+    return m.group(1) if m else None
+
+
+def go_tool_blockers(manifest: dict) -> list[str]:
+    """v1.11.0: a Go stack installs no packages, so every tool must already be on PATH
+    and new enough for the stack."""
+    out = []
+    targets = manifest.get("targets") or {}
+    for key, (cmd, flag, hint) in GO_TOOLS.items():
+        need = targets.get(key)
+        if not need:
+            continue
+        have = tool_version(cmd, flag)
+        if have is None:
+            out.append(f"{cmd} is not installed, and this stack needs {cmd} {need}. Install it ({hint}), "
+                       "then run setup again.")
+        elif not version_ok(have, need):
+            out.append(f"{cmd} {have} is older than this stack needs ({need}). Upgrade it ({hint}), "
+                       "then run setup again.")
+    return out
+
+
 def tool_blockers(manifest: dict) -> list[str]:
     """F5: a uv too old for the stack fails the install and every hook; stop first."""
+    if manifest.get("language") == "go":
+        return go_tool_blockers(manifest)
     need = (manifest.get("targets") or {}).get("uv")
     if not need:
         return []
@@ -589,7 +640,7 @@ def tool_blockers(manifest: dict) -> list[str]:
     return []
 
 
-def project_lint_configs(root: Path, python: bool) -> list[str]:
+def project_lint_configs(root: Path, python: "bool | str") -> list[str]:
     try:
         import cook_layer  # noqa: PLC0415
     except ImportError:
@@ -692,7 +743,7 @@ def plan_setup(root: Path, stack: str | None = None, pm: str | None = None, *,
     if is_python(name, manifest) and not pyproject_existed and any((root / r).is_file() for r in ("requirements.txt",)):
         plan.report.append("requirements.txt found: move its dependencies with `uv add -r requirements.txt`")
     plan.commands = resolve_commands(plan)
-    plan.lint_configs = project_lint_configs(root, python)
+    plan.lint_configs = project_lint_configs(root, "go" if is_go(name, manifest) else python)
     tag_plan(plan)
     plan.created_dirs = created_dirs(root, [op["path"] for op in plan.ops])
     # Pre-existing files apply modifies get a backup.
@@ -1280,7 +1331,7 @@ def run_update(root: Path, lock: dict, *, no_install: bool,
         if s["path"] in keep:
             s["kind"] = "keep"
     warnings = apply_remove(root, [s for s in steps if s["kind"] != "keep"], lock.get("createdDirs"))
-    plan = plan_setup(root, stack, None if pm == "uv" else pm, no_install=no_install,
+    plan = plan_setup(root, stack, None if pm in ("uv", "go") else pm, no_install=no_install,
                       keep=keep, owned=owned)
     part = lock["parts"][0]
     ps = select_single(root, plan, with_kept_overrides(pc, lock), part.get("kind") or
@@ -1567,8 +1618,8 @@ def choose_parts(repo: Path, parts: list[dict], overrides: dict[str, str], stack
 def resolve_pm(repo: Path, r: str, name: str, manifest: dict, pm: str | None,
                pm_map: dict | None = None) -> str | None:
     """A part's package manager: its own lockfile, then the repo root's
-    (workspace monorepos), then --pm. Python parts always use uv."""
-    if is_python(name, manifest):
+    (workspace monorepos), then --pm. Python parts always use uv; Go parts the go command."""
+    if is_python(name, manifest) or is_go(name, manifest):
         return None
     if pm_map and pm_map.get(r):
         return pm_map[r]
@@ -2418,7 +2469,7 @@ def run_update_parts(root: Path, lock: dict, up: dict, *, no_install: bool, rid:
     for part in lock.get("parts", []):
         r = str(part.get("root") or ".")
         pm = part.get("packageManager")
-        if pm and pm != "uv":
+        if pm and pm not in ("uv", "go"):
             pm_map[r] = pm
         specs = part.get("packagesAdded")
         if specs is None and one:
@@ -2623,7 +2674,7 @@ def choice_overrides(pc: PieceCtx) -> dict[str, str]:
         r = norm_root(str(r))
         if v == "skip":
             out[r] = "skip"
-        elif isinstance(v, dict) and v.get("start") in ("custom", "web", "python"):
+        elif isinstance(v, dict) and v.get("start") in ("custom", "web", "python", "go"):
             out[r] = v["start"]
     return out
 

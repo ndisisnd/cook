@@ -1,0 +1,111 @@
+{
+  "name": "go",
+  "version": "0.1.0",
+  "language": "go",
+  "last_reviewed": "2026-12-20",
+  "targets": {
+    "go": ">=1.26",
+    "golangci-lint": ">=2.13",
+    "ast-grep": ">=0.51",
+    "written against": "Go 1.27.5, golangci-lint 2.16.0 (staticcheck 2026.2.2, gosec 2.30.0), ast-grep 0.51.4, govulncheck 1.11.0"
+  },
+  "files": [
+    {
+      "from": ".golangci.yml",
+      "to": ".golangci.yml"
+    },
+    {
+      "from": "SKILL.md",
+      "to": ".claude/skills/cook-go/SKILL.md"
+    }
+  ],
+  "testFiles": [
+    "**/*_test.go"
+  ],
+  "detect": {
+    "files": [
+      "go.mod"
+    ],
+    "weight": 10
+  },
+  "fileGlobs": [
+    "**/*.go"
+  ],
+  "protectedFiles": [
+    "go.mod",
+    "go.sum",
+    "go.work",
+    "go.work.sum",
+    ".golangci.yml",
+    ".golangci.yaml",
+    ".golangci.toml",
+    ".golangci.json"
+  ],
+  "floor": {
+    "config": "floor/sgconfig.yml",
+    "rules": "floor/rules/"
+  },
+  "pieces": {
+    "types": {
+      "label": "go vet (type check + vet)",
+      "commands": [
+        "typecheck"
+      ],
+      "needs": []
+    },
+    "lint": {
+      "label": "golangci-lint v2 (cook config)",
+      "files": [
+        ".golangci.yml"
+      ],
+      "commands": [
+        "lint",
+        "lintFile"
+      ],
+      "needs": []
+    },
+    "format": {
+      "label": "gofmt + goimports (check only)",
+      "note": "gofmt and goimports run inside golangci-lint (the lint command); cook never adds a second formatter."
+    },
+    "tests": {
+      "label": "go test",
+      "commands": [
+        "test"
+      ],
+      "needs": []
+    },
+    "floor": {
+      "label": "ast-grep security floor",
+      "rules": "floor/rules/",
+      "commands": [
+        "floor",
+        "floorFile"
+      ],
+      "needs": []
+    },
+    "packages": {
+      "label": "go.mod (go get / go mod tidy) + govulncheck",
+      "commands": [
+        "audit"
+      ],
+      "needs": []
+    },
+    "skill": {
+      "label": "cook-go SKILL.md",
+      "files": [
+        ".claude/skills/cook-go/SKILL.md"
+      ],
+      "needs": []
+    }
+  },
+  "commands": {
+    "typecheck": "go vet ./...",
+    "lint": "golangci-lint run ./...",
+    "lintFile": "golangci-lint run \"./$(dirname {file})\"",
+    "floor": "ast-grep scan -c .cook/go/floor/sgconfig.yml",
+    "floorFile": "ast-grep scan -c .cook/go/floor/sgconfig.yml {file}",
+    "test": "go test ./...",
+    "audit": "go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./..."
+  }
+}

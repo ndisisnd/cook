@@ -1,4 +1,4 @@
-# cook stack manifest — `stack.json` spec (v1.9.0)
+# cook stack manifest — `stack.json` spec (v1.11.0)
 
 A stack is a small, tool-first package for one kind of project. Each stack lives in `stacks/<name>/`. Its `stack.json` tells a harness what to copy, what to install, which commands check the code, and which files the agent must not edit.
 
@@ -23,7 +23,7 @@ All paths use `/`. No path may be absolute or contain `..`.
 |---|---|---|---|
 | `name` | yes | string, `^[a-z][a-z0-9-]*$` | Stack name. Must match the folder name. |
 | `version` | yes | string, `X.Y.Z` | Stack version. Config file headers name it as `cook <name> stack <version>`. |
-| `language` | no | `"typescript"` or `"python"` | The ecosystem. It decides the package manager family. Missing means `"typescript"` (web 0.2.0 and earlier had no `language`). |
+| `language` | no | `"typescript"`, `"python"` or `"go"` | The ecosystem. It decides the package manager family. Missing means `"typescript"` (web 0.2.0 and earlier had no `language`). A `go` stack installs nothing (see "Go stacks"). |
 | `last_reviewed` | no | `YYYY-MM-DD` | When the versions were last checked. |
 | `targets` | no | object of strings | Tool versions the stack was built for. Information only. Keys are free. |
 
@@ -32,7 +32,7 @@ All paths use `/`. No path may be absolute or contain `..`.
 | Field | Required | Type | Meaning |
 |---|---|---|---|
 | `files` | yes | array of `{ "from", "to" }` | Files copied into a fresh project. `from` is in the stack folder. `to` is in the part root and may be nested (`.ast-grep/rules/x.yml`). Each `to` is used once. In layered mode a harness does not overwrite a file that already exists; it uses `layer` for it instead, or reports it. |
-| `devDependencies` | yes when `language` is `typescript` | object `name → version range` | npm dev dependencies, installed with the project's package manager (npm, pnpm, yarn or bun, picked from the lockfile). Python stacks keep their dev tools in the copied `pyproject.toml` instead. |
+| `devDependencies` | yes when `language` is `typescript` (not allowed to be required for `python` or `go`) | object `name → version range` | npm dev dependencies, installed with the project's package manager (npm, pnpm, yarn or bun, picked from the lockfile). Python stacks keep their dev tools in the copied `pyproject.toml` instead. |
 | `installTools` | no | array of package specs | Packages the security floor needs. Installed in both fresh and layered mode, as dev dependencies, skipped when already present. npm specs (`@ast-grep/cli@~0.51.4`) for `typescript`, PEP 508 specs (`ast-grep-cli>=0.51.2,<0.52`, added with `uv add --dev`) for `python`. |
 | `gitignore` | no | array of lines | Lines appended to the project's `.gitignore`. Append only lines that are missing. Never remove or reorder lines. |
 
@@ -116,9 +116,19 @@ Rules for every command:
 - **`{file}`** is replaced with the path of one file, relative to the part root, shell-quoted.
 - **`{tag}`** is replaced with a criterion id, shell-quoted where it stands alone.
 - **Exit code 0** means clean. **Any other exit code** means findings or failure. One exception: `testByTag` exit 5 means "no test has this tag" (pytest's no-tests code).
-- **Tool lookup**: for `typescript` stacks, `node_modules/.bin` of the part root is put first on `PATH`, so bare names (`eslint`, `tsc`, `ast-grep`) resolve to the project's own copies. `python` stacks run tools through `uv run`.
+- **Tool lookup**: for `typescript` stacks, `node_modules/.bin` of the part root is put first on `PATH`, so bare names (`eslint`, `tsc`, `ast-grep`) resolve to the project's own copies. `python` stacks run tools through `uv run`. `go` stacks run `go`, `golangci-lint` and `ast-grep` from `PATH`.
 - **Warnings**: web `lint` uses `--max-warnings 0`, so warnings also give a non-zero exit. A hook that only warns should still tell warnings and errors apart when it reports.
 - A harness may resolve commands differently per project (for example extra `--config` flags in layered mode). It records the resolved commands in its lock file and runs those.
+
+## Go stacks (v1.11.0)
+
+A `go` stack differs from the others in three ways.
+
+- **It installs nothing.** `go.mod` and `go.sum` belong to the project, and cook never adds a dependency to them. `go`, `golangci-lint` and `ast-grep` must already be on `PATH`. `targets.go`, `targets.golangci-lint` and `targets.ast-grep` are version ranges (`>=1.26`); a harness checks each tool before it changes anything and stops with an install hint when one is missing or too old. golangci-lint must also be at least as new as the Go version in `go.mod`, or it refuses to run.
+- **Its lint config is never layered.** golangci-lint reads exactly one config file per run and cannot extend another. A project with no `.golangci.*` gets the stack's copy. A project with its own keeps it; the harness lists the linters cook turns on that the project leaves off, and the user adds them by hand. `go vet`, the security floor and `go test` run either way.
+- **`audit` needs the network.** It runs govulncheck, which asks vuln.go.dev about the project's modules (module paths only). Offline, point it at a local copy with `-db file://<dir>`.
+
+`lintFile` runs golangci-lint on the edited file's package (`./$(dirname {file})`): golangci-lint checks packages, not single files.
 
 ## Pieces (v1.9.0)
 

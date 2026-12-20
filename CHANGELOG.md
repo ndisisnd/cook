@@ -6,6 +6,19 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-20
 
+### [35] — Go stack 0.1.0: cook can now set up Go projects
+
+Go projects get a pre-built cook stack, like web and Python: go vet, golangci-lint with the security and HTTP linters turned on, go test, govulncheck, and a security floor that catches SQL built from strings, shell commands, switched-off TLS checks and missing timeouts. It installs nothing, and a project that already has its own golangci-lint config keeps it: cook lists the linters it leaves off instead of replacing it.
+
+Spec: v1.11.0-plan, scope 1 (workspace/update/v1.11.0-plan.md)
+
+- `stacks/go/`: Added — `stack.json` (language `go`, version 0.1.0), `.golangci.yml` (golangci-lint v2: standard set plus gosec, noctx, bodyclose, sqlclosecheck, rowserrcheck, errorlint, nilerr, contextcheck, usetesting, nolintlint; gofmt and goimports), `SKILL.md` (11 rules no tool checks), six ast-grep floor rules with rule tests, and a proof (`test.mjs`, one good project and 17 bad fixtures)
+- `stacks/stack.schema.json`, `stacks/SPEC.md`: Changed — `language` accepts `go`; new "Go stacks" section (installs nothing, lint config never layered, `audit` needs the network)
+- `scripts/cook_stack.py`: Changed — Go parts use the `go` command as package manager and install nothing; setup stops when `go`, `golangci-lint` or `ast-grep` is missing or older than the stack's `targets`
+- `scripts/cook_layer.py`: Added — `_plan_go`: keeps a project's own `.golangci.*` (golangci-lint cannot combine two configs), reports the cook linters it leaves off, and adds one `differences` row per missing linter
+- `scripts/cook_pieces.py`: Changed — `go` is a pre-built starting point with its own labels; the commands every go.mod gets by default no longer make a Go part count as "hybrid"
+- `install.sh`, `README.md`, `ARCHITECTURE.md`, `FLAG-LIST.md`: Changed — list the Go stack and its files
+
 ### [34] — cook v1.10.0: the other-language rule fixes are complete (release)
 
 cook v1.10.0 is ready: the rule fixes for Swift, macOS, Supabase, GraphQL, Dart and Flutter are all in. The web-language fixes had already shipped in earlier releases, and this release adds the last missing rule, no new CocoaPods dependencies.

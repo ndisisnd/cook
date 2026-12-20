@@ -1,0 +1,17 @@
+# cook go security floor.
+id: http-server-needs-timeouts
+language: go
+severity: error
+# Dependencies and test data: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/vendor/**", "**/testdata/**", "**/node_modules/**"]
+message: 'An http.Server with no ReadHeaderTimeout lets a client hold a connection open forever by sending headers slowly (Slowloris). Set ReadHeaderTimeout, and usually ReadTimeout, WriteTimeout and IdleTimeout too.'
+rule:
+  kind: composite_literal
+  all:
+    - has: { field: type, regex: '^http\.Server$' }
+    - not:
+        has:
+          field: body
+          has:
+            kind: keyed_element
+            has: { nthChild: 1, regex: '^(ReadHeaderTimeout|ReadTimeout)$' }
