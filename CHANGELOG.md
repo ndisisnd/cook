@@ -6,6 +6,14 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-20
 
+### [33] — Swift rules: no new CocoaPods dependencies
+
+Agents writing Swift will no longer add new CocoaPods dependencies. CocoaPods stopped accepting new or updated pods on 2 December 2026, so a new pod can never get a security fix; Swift Package Manager is the safe choice. This closes the last open item of the other-language rule fixes.
+
+Spec: v1.10.0-plan (workspace/update/v1.10.0-plan.md)
+
+- `standards/swift/refs/tooling.md`: Added — rule "add no new CocoaPods dependencies; use Swift Package Manager", in the Dependencies and CI section; `last_reviewed` set to 2026-12-20
+
 ### [32] — Add the AGENTS.md commit rule back
 
 Coding agents that read `AGENTS.md` instead of `CLAUDE.md` now get the same instruction to write commits in the kermit style, with a changelog entry in the same commit.

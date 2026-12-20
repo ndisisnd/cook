@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-12-18
+last_reviewed: 2026-12-20
 ---
 
 # Swift Tooling Kit
@@ -76,6 +76,7 @@ custom_rules:
 ## Major — Dependencies and CI
 
 - **Commit `Package.resolved` and prefer `.upToNextMajor(from:)` version requirements,** which accept backward-compatible fixes and block breaking major bumps. Use `.exact(_:)` only to avoid a known-bad version or reproduce a bug.
+- **Add no new CocoaPods dependencies; use Swift Package Manager.** CocoaPods trunk has been read-only since 2026-12-02: existing pods still install, but no new pod or patched version can be published there. Keep an existing pod only until a Swift Package replaces it.
 - **Never ship a package with a `.branch(_:)` or commit-based dependency;** SwiftPM rejects it under a version-pinned parent.
 - **Pin the Xcode version in CI** (`DEVELOPER_DIR` or `xcode-select`); never trust "latest" on `macos-latest`.
 - **Run the concurrency suite under Thread Sanitizer in CI** (`swift test --sanitize=thread`).
