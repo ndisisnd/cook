@@ -318,6 +318,16 @@ def disk_checks(doc: dict, manifest: Path) -> list[str]:
             need(stack_dir / floor["config"], "floor.config")
         if isinstance(floor.get("rules"), str):
             need(stack_dir / floor["rules"], "floor.rules", is_dir=True)
+        if isinstance(floor.get("candidates"), str):   # v1.11.0: rules built from the code
+            cdir = stack_dir / floor["candidates"]
+            need(cdir / "rules", "floor.candidates rules/", is_dir=True)
+            base = {p.name for p in (stack_dir / floor.get("rules", "")).glob("*.yml")} \
+                if isinstance(floor.get("rules"), str) else set()
+            for r in sorted((cdir / "rules").glob("*.yml")):
+                if not (cdir / "when" / r.name).is_file():
+                    errs.append(f"floor.candidates: {r.name} has no trigger when/{r.name}")
+                if r.name in base:
+                    errs.append(f"floor.candidates: {r.name} is also a base floor rule")
         cmds = doc.get("commands") or {}
         want = f".cook/{name}/{floor.get('config')}"
         for key in ("floor", "floorFile"):

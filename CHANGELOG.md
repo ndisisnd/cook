@@ -6,6 +6,19 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-20
 
+### [36] — Security rules built from your code
+
+Setup now adds security rules for risk areas only some projects have. It scans the code once, and when it finds the area (HTML templates, JWT tokens, CORS, GORM), it adds the matching rule as one more security row, showing the line that triggered it. Like every security rule, you can turn it off. The Go stack has four such rules today.
+
+Spec: v1.11.0-plan, scope 2 (workspace/update/v1.11.0-plan.md)
+
+- `stacks/go/floor/candidates/`: Added — four candidate rules (`jwt-parse-unverified`, `template-unescaped-variable`, `cors-wildcard-credentials`, `gorm-sql-string-building`), each with a `when/` trigger (the library import) and rule tests; `fixtures/candidates/` and `test.mjs` prove each fires only on its own code and none on the good project
+- `scripts/cook_detect.py`: Added — `floor_candidates`: one read-only ast-grep scan of rules and triggers, returns where each area is used and matched
+- `scripts/cook_stack.py`: Changed — `candidate_ops` copies a triggered candidate next to the base floor rules; a candidate in the lock stays on `update` (an off one stays off); evidence goes to the setup table only
+- `scripts/cook_pieces.py`: Changed — a candidate row says "built from your code" with its line; labels for the new rules
+- `stacks/stack.schema.json`, `stacks/SPEC.md`, `scripts/check_stacks.py`: Added — `floor.candidates`; every candidate needs a trigger and must not repeat a base rule
+- `scripts/gen_install_files.py`, `install.sh`, `README.md`, `ARCHITECTURE.md`: Changed — ship and describe the candidates
+
 ### [35] — Go stack 0.1.0: cook can now set up Go projects
 
 Go projects get a pre-built cook stack, like web and Python: go vet, golangci-lint with the security and HTTP linters turned on, go test, govulncheck, and a security floor that catches SQL built from strings, shell commands, switched-off TLS checks and missing timeouts. It installs nothing, and a project that already has its own golangci-lint config keeps it: cook lists the linters it leaves off instead of replacing it.

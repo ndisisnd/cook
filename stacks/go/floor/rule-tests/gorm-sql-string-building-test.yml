@@ -1,0 +1,9 @@
+id: gorm-sql-string-building
+valid:
+  - 'func f() { db.Where("name = ?", name).First(&u) }'
+  - 'func f() { db.Order("created_at desc").Find(&us) }'
+  - 'func f() { db.Raw("SELECT id FROM users WHERE id = ?", id).Scan(&u) }'
+invalid:
+  - 'func f() { db.Where(fmt.Sprintf("name = %q", name)).First(&u) }'
+  - 'func f() { db.Order("name " + dir).Find(&us) }'
+  - 'func f() { db.Raw("SELECT * FROM " + table).Scan(&rows) }'

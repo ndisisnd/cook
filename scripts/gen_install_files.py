@@ -47,6 +47,8 @@ def stack_files(listed: list[str]) -> set[str]:
         dirs = [base + "refs/", base + "layer/"]
         if floor.get("rules"):
             dirs.append(base + floor["rules"].rstrip("/") + "/")
+        if floor.get("candidates"):
+            dirs.append(base + floor["candidates"].rstrip("/") + "/")
         keep |= {f for f in listed if f in exact or f.startswith(tuple(dirs))}
     return keep
 

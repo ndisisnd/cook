@@ -43,7 +43,8 @@
   ],
   "floor": {
     "config": "floor/sgconfig.yml",
-    "rules": "floor/rules/"
+    "rules": "floor/rules/",
+    "candidates": "floor/candidates/"
   },
   "pieces": {
     "types": {

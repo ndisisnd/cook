@@ -1,0 +1,22 @@
+# cook go security floor, candidate rule: added only when the project's code uses GORM.
+id: gorm-sql-string-building
+language: go
+severity: error
+# Dependencies and test data: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/vendor/**", "**/testdata/**", "**/node_modules/**"]
+message: 'This GORM query is built from strings, so any input in it is SQL injection. Use placeholders: db.Where("name = ?", name), db.Raw("SELECT ... WHERE id = ?", id). For ORDER BY, pick the column from a fixed list.'
+rule:
+  kind: call_expression
+  all:
+    - has: { field: function, regex: '\.(Raw|Where|Or|Not|Order|Group|Having|Select|Joins|Exec)$' }
+    - has:
+        field: arguments
+        has:
+          nthChild: 1
+          any:
+            - kind: call_expression
+              has: { field: function, regex: '^fmt\.Sprintf$' }
+            - kind: binary_expression
+              all:
+                - regex: '^"|"$'
+                - has: { stopBy: end, any: [{ kind: identifier }, { kind: selector_expression }, { kind: call_expression }, { kind: index_expression }] }

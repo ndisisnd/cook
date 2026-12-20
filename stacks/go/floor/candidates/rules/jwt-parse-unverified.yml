@@ -1,0 +1,10 @@
+# cook go security floor, candidate rule: added only when the project's code uses a JWT library.
+id: jwt-parse-unverified
+language: go
+severity: error
+# Dependencies and test data: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/vendor/**", "**/testdata/**", "**/node_modules/**"]
+message: 'ParseUnverified reads a token without checking its signature, so anyone can forge it. Use jwt.Parse or jwt.ParseWithClaims with a key function and jwt.WithValidMethods([]string{"RS256"}).'
+rule:
+  kind: call_expression
+  has: { field: function, regex: '\.ParseUnverified$' }

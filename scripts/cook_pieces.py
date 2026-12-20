@@ -120,6 +120,8 @@ FLOOR_LABELS = {
     "sql-string-building": "SQL built from strings", "exec-shell-c": "shell -c commands",
     "tls-insecure-skip-verify": "TLS checks off", "http-client-needs-timeout": "HTTP client timeout",
     "http-server-needs-timeouts": "HTTP server timeouts", "http-serve-no-timeouts": "http.ListenAndServe",
+    "jwt-parse-unverified": "unverified JWT", "template-unescaped-variable": "template escaping off",
+    "gorm-sql-string-building": "GORM SQL from strings",
 }
 
 # Tool names in a command -> (option key, label). Task runners first: `npm run
@@ -590,6 +592,16 @@ def _floor_row(ctx: _Ctx, piece: str) -> dict:
     stem = piece.split(".", 1)[1]
     ev = ctx.facts.get("floorEvidence") or {}
     found = ev.get(piece) or []
+    cand = (ctx.facts.get("floorCandidates") or {}).get(piece)
+    if cand:   # v1.11.0: a rule built from the code; its evidence is why it is here
+        uses, hits = cand.get("uses") or [], cand.get("hits") or found
+        if hits:
+            why = f"built from your code: {hits[0]} matches" + (f" (+{len(hits) - 1} more)" if len(hits) > 1 else "")
+        elif uses:
+            why = f"built from your code: {uses[0]} uses this risk area; no match yet"
+        else:
+            why = "built from your code at an earlier setup; kept"
+        return _row(ctx, piece, "ADD", "on", label=FLOOR_LABELS.get(stem, stem.replace("-", " ")), why=why)
     if found:
         why = f"{found[0]} matches this rule" + (f" (+{len(found) - 1} more)" if len(found) > 1 else "")
     elif ev.get("_unavailable"):

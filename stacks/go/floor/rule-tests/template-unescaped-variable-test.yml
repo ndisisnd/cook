@@ -1,0 +1,9 @@
+id: template-unescaped-variable
+valid:
+  - 'func f() { _ = template.HTML("<b>fixed</b>") }'
+  - 'func f() { _ = template.HTML(`<i>fixed</i>`) }'
+  - 'func f() { _ = strings.ToUpper(s) }'
+invalid:
+  - 'func f() { _ = template.HTML(userInput) }'
+  - 'func f() { _ = template.JS("var a = " + name) }'
+  - 'func f() { _ = template.URL(r.FormValue("next")) }'

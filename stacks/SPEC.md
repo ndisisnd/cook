@@ -91,6 +91,13 @@ The floor is a small set of ast-grep rules that the project cannot loosen.
 - It is protected through `.cook/**`, so the project cannot edit it.
 - When `floor` is present, `commands.floor` and `commands.floorFile` are required and must point at `.cook/<name>/<floor.config>`.
 
+**Rules built from the code (`floor.candidates`, v1.11.0).** Optional path to a folder with two subfolders, `rules/` and `when/`. Each `rules/<stem>.yml` is a floor rule that stays out of a project until its code shows the risk area. `when/<stem>.yml` is its trigger: an ast-grep rule with id `<stem>-when`, usually an import (`html/template`, a JWT or CORS library, an ORM).
+
+- A harness scans the part once, read-only, with both folders. A candidate whose trigger or rule matches is copied into `.cook/<name>/<floor.rules>` next to the base rules, so it is one more `floor.<stem>` row the user can switch off, like any floor rule.
+- The table row says why it is there: the matching line, or the import with "no match yet".
+- Once added, a candidate stays on `update`, even if the code no longer uses the area; an off one stays off.
+- A candidate file name must not repeat a base rule. `check_stacks.py` checks that every rule has a trigger.
+
 ### Commands (`commands`)
 
 An object of shell command strings. Required: `typecheck`, `lint`, `lintFile`, `test`. Other keys are allowed; the ones below have fixed meanings.

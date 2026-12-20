@@ -7,7 +7,9 @@
 //      Steps: typecheck (go vet; id "vet"), lint (golangci-lint linter name, "gosec:G123"
 //      for gosec), floor (ast-grep rule id);
 //   3. the floor rules pass their own rule tests (floor/rule-tests);
-//   4. lintFile fails on a bad file, and the floor runs on one file.
+//   4. lintFile fails on a bad file, and the floor runs on one file;
+//   5. rules built from the code (floor/candidates): none on the good project, and each
+//      fixtures/candidates/<stem>/ triggers its own candidate only, with a match.
 // A fixture with a compile error is checked in a project of its own: golangci-lint
 // reports only the compile error when a package does not build.
 // Plain Node, no dependencies. Needs go, golangci-lint and ast-grep on PATH.
@@ -114,9 +116,10 @@ const fileCmd = (key, file) => stack.commands[key].replaceAll('{file}', `'${file
 // 4. Floor rule tests.
 {
   const cfg = path.join(work, 'sgtest.yml');
-  fs.writeFileSync(cfg, `ruleDirs:\n  - ${path.join(here, 'floor', 'rules')}\ntestConfigs:\n  - testDir: ${path.join(here, 'floor', 'rule-tests')}\n`);
+  const cand = path.join(here, stack.floor.candidates ?? 'floor/candidates/', 'rules');
+  fs.writeFileSync(cfg, `ruleDirs:\n  - ${path.join(here, 'floor', 'rules')}\n  - ${cand}\ntestConfigs:\n  - testDir: ${path.join(here, 'floor', 'rule-tests')}\n`);
   const r = run(`ast-grep test -c '${cfg}' --skip-snapshot-tests`, work);
-  const rules = walk(path.join(here, stack.floor.rules)).length;
+  const rules = walk(path.join(here, stack.floor.rules)).length + walk(cand).length;
   const testsN = walk(path.join(here, 'floor', 'rule-tests')).length;
   if (testsN !== rules) fail(`floor: ${rules} rules but ${testsN} rule tests`);
   if (r.code !== 0) fail(`floor rule tests failed\n${tail(r.out)}`);
@@ -203,6 +206,43 @@ for (const [name, files] of groups) {
   }
 }
 ok(`bad: ${passed}/${expect.size} fixtures fail with exactly the expected diagnostics`);
+
+// 7. Rules built from the code: one scan of the candidate rules and their triggers.
+{
+  const cdir = path.join(here, stack.floor.candidates);
+  const stems = walk(path.join(cdir, 'rules')).map((f) => path.basename(f, '.yml')).sort();
+  for (const s of stems) if (!fs.existsSync(path.join(cdir, 'when', `${s}.yml`))) fail(`floor candidate ${s} has no when/${s}.yml`);
+  const cfg = path.join(work, 'sgcand.yml');
+  fs.writeFileSync(cfg, `ruleDirs:\n  - ${path.join(cdir, 'rules')}\n  - ${path.join(cdir, 'when')}\n`);
+  const scan = (dir) => {
+    const got = new Map();
+    const r = run(`ast-grep scan -c '${cfg}' --json=stream`, dir);
+    for (const line of r.stdout.split('\n').filter(Boolean)) {
+      try {
+        const d = JSON.parse(line);
+        const stem = d.ruleId.replace(/-when$/, '');
+        if (!got.has(stem)) got.set(stem, new Set());
+        got.get(stem).add(d.ruleId.endsWith('-when') ? 'uses' : 'hits');
+      } catch { /* summary line */ }
+    }
+    return got;
+  };
+  const onGood = scan(good);
+  if (onGood.size) fail(`floor candidates fired on the good project: ${[...onGood.keys()].join(', ')}`);
+  let cpassed = 0;
+  for (const s of stems) {
+    const src = path.join(here, 'fixtures', 'candidates', s);
+    if (!fs.existsSync(src)) { fail(`floor candidate ${s} has no fixtures/candidates/${s}/`); continue; }
+    const dir = path.join(work, `cand-${s}`);
+    copyTree(src, dir);
+    const got = scan(dir);
+    const mine = [...(got.get(s) ?? [])].sort().join('+');
+    const others = [...got.keys()].filter((k) => k !== s);
+    if (mine === 'hits+uses' && !others.length) cpassed++;
+    else fail(`floor candidate ${s}: want uses+hits for itself only, got ${mine || 'nothing'}${others.length ? `; also ${others.join(', ')}` : ''}`);
+  }
+  ok(`floor candidates: none on the good project; ${cpassed}/${stems.length} found from their own code`);
+}
 
 if (failures.length) { console.error(`\nFAIL (${failures.length})\n- ${failures.join('\n- ')}`); process.exit(1); }
 console.log('\nPASS');

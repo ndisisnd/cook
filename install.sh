@@ -45,6 +45,14 @@ FILES=(
   stacks/SPEC.md
   stacks/go/.golangci.yml
   stacks/go/SKILL.md
+  stacks/go/floor/candidates/rules/cors-wildcard-credentials.yml
+  stacks/go/floor/candidates/rules/gorm-sql-string-building.yml
+  stacks/go/floor/candidates/rules/jwt-parse-unverified.yml
+  stacks/go/floor/candidates/rules/template-unescaped-variable.yml
+  stacks/go/floor/candidates/when/cors-wildcard-credentials.yml
+  stacks/go/floor/candidates/when/gorm-sql-string-building.yml
+  stacks/go/floor/candidates/when/jwt-parse-unverified.yml
+  stacks/go/floor/candidates/when/template-unescaped-variable.yml
   stacks/go/floor/rules/exec-shell-c.yml
   stacks/go/floor/rules/http-client-needs-timeout.yml
   stacks/go/floor/rules/http-serve-no-timeouts.yml

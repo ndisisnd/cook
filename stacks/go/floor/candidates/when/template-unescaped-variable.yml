@@ -1,0 +1,10 @@
+# cook go floor candidate trigger: the project's code uses html/template, so the rule of the same name is proposed.
+id: template-unescaped-variable-when
+language: go
+severity: info
+# Dependencies and test data: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/vendor/**", "**/testdata/**", "**/node_modules/**"]
+message: 'Uses html/template.'
+rule:
+  kind: import_spec
+  has: { field: path, regex: '^"html/template"$' }

@@ -1,0 +1,6 @@
+id: jwt-parse-unverified
+valid:
+  - 'func f() { _, _ = jwt.ParseWithClaims(s, c, key, jwt.WithValidMethods([]string{"RS256"})) }'
+invalid:
+  - 'func f() { _, _, _ = jwt.NewParser().ParseUnverified(s, c) }'
+  - 'func f() { _, _, _ = p.ParseUnverified(s, &claims) }'

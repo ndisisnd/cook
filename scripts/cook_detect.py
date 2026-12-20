@@ -1371,6 +1371,56 @@ def floor_evidence(folder: Path, rules_dir: Path, env: dict | None = None, timeo
     return {k: [f"{f}:{ln}" for f, ln in sorted(v)[:FLOOR_EVIDENCE_MAX]] for k, v in sorted(hits.items())}
 
 
+def floor_candidates(folder: Path, cand_dir: Path, env: dict | None = None, timeout: int = 60) -> dict:
+    """v1.11.0: security rules built from the code. A stack's `floor/candidates/`
+    holds rules that stay out of a project until its code shows the risk area:
+    `rules/<stem>.yml` is the rule, `when/<stem>.yml` the trigger (id `<stem>-when`,
+    usually an import). One read-only ast-grep scan runs both. Returns
+    {"floor.<stem>": {"uses": ["path:line"], "hits": ["path:line"]}} for each
+    candidate whose trigger or rule matched (max 3 of each), or {"_unavailable": reason}."""
+    folder, cand_dir = Path(folder), Path(cand_dir)
+    rules = sorted(p for p in (cand_dir / "rules").glob("*.yml"))
+    if not rules:
+        return {}
+    binary = find_ast_grep(folder, env)
+    if not binary:
+        return {"_unavailable": "ast-grep not installed; rules built from the code shown after install"}
+    stems: dict[str, tuple[str, str]] = {}
+    for kind in ("rules", "when"):
+        for p in sorted((cand_dir / kind).glob("*.yml")):
+            for rid in RX_RULE_ID.findall(_read_text(p)):
+                stems[rid] = (p.stem, "uses" if kind == "when" else "hits")
+    run_env = dict(env) if env else tool_env(folder, folder)
+    with tempfile.TemporaryDirectory(prefix="cook-floor-cand-") as tmp:
+        cfg = Path(tmp) / "sgconfig.yml"
+        dirs = [json.dumps(str((cand_dir / k).resolve())) for k in ("rules", "when") if (cand_dir / k).is_dir()]
+        cfg.write_text("ruleDirs:\n" + "".join(f"  - {d}\n" for d in dirs), encoding="utf-8")
+        try:
+            p = subprocess.run([binary, "scan", "--json", "-c", str(cfg)], cwd=str(folder), env=run_env,
+                               stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return {"_unavailable": f"ast-grep timed out after {timeout}s"}
+        except OSError as e:
+            return {"_unavailable": f"ast-grep could not start: {e}"}
+    try:
+        matches = json.loads(p.stdout.decode("utf-8", "replace")) if p.returncode in (0, 1) else None
+    except ValueError:
+        matches = None
+    if matches is None:
+        err = (p.stderr.decode("utf-8", "replace").strip().splitlines() or [f"exit {p.returncode}"])[0]
+        return {"_unavailable": f"ast-grep failed: {err[:200]}"}
+    found: dict[str, dict[str, set]] = {}
+    for m in matches if isinstance(matches, list) else []:
+        try:
+            stem, what = stems[m["ruleId"]]
+            found.setdefault(f"floor.{stem}", {"uses": set(), "hits": set()})[what].add(
+                (str(m["file"]), int(m["range"]["start"]["line"]) + 1))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return {k: {w: [f"{f}:{ln}" for f, ln in sorted(v[w])[:FLOOR_EVIDENCE_MAX]] for w in ("uses", "hits")}
+            for k, v in sorted(found.items())}
+
+
 # --------------------------------------------------------------------------
 # kit_suggestions (mobile parts: the shelf kits, read as data)
 
