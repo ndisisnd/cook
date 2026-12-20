@@ -2,6 +2,24 @@
 
 What's new for you, release by release.
 
+## v1.11.0 — 2026-12-20
+
+> Go projects now get a pre-built cook stack, and setup adds security rules based on what your code actually uses.
+
+### ✨ New
+
+- A Go stack. `go vet`, golangci-lint with its security and HTTP checkers switched on, `go test`, govulncheck, and a security floor that catches SQL built from strings, `sh -c` commands, switched-off certificate checks and missing timeouts. It installs nothing: setup checks that `go`, `golangci-lint` and `ast-grep` are installed and new enough, and stops with an install hint if not.
+- Your golangci-lint config stays yours. golangci-lint can't combine two configs, so a project with its own keeps it, and cook lists the checkers it leaves off as rows you can act on.
+- Security rules built from your code. Setup scans the code once. When it finds a risk area only some projects have (HTML templates, JWT tokens, CORS, GORM), it adds the matching rule as a security row, with the line that triggered it. You can turn it off like any security rule. The Go stack has four today.
+
+## v1.10.0 — 2026-12-20
+
+> Rule fixes for the non-web languages are complete.
+
+### 🐛 Fixed
+
+- Swift rules no longer let the agent add new CocoaPods dependencies. CocoaPods stopped accepting new or updated pods on 2 December 2026, so a new pod can never get a security fix.
+
 ## v1.9.1 — 2026-12-18
 
 > A small clean-up after v1.9.0. Two fixes you might notice, nothing new to learn.

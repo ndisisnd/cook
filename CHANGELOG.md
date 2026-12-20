@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-20
 
+### [37] — cook v1.11.0: Go stack and security rules built from your code (release)
+
+cook v1.11.0 is ready: Go projects get a pre-built stack, and setup adds security rules for the risk areas a project's code actually uses. Stacks: go 0.1.0 (new).
+
+Spec: v1.11.0-plan (workspace/update/v1.11.0-plan.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.11.0 (v1.10.0 had left it at 1.9.1)
+- `RELEASES.md`: Added — v1.11.0 notes, and the missing v1.10.0 notes
+- Tags: `v1.11.0`, `stacks-go-v0.1.0`
+
 ### [36] — Security rules built from your code
 
 Setup now adds security rules for risk areas only some projects have. It scans the code once, and when it finds the area (HTML templates, JWT tokens, CORS, GORM), it adds the matching rule as one more security row, showing the line that triggered it. Like every security rule, you can turn it off. The Go stack has four such rules today.
