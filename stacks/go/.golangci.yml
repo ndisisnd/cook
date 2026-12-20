@@ -1,0 +1,33 @@
+# cook go stack 0.1.0. Installed by copy only when the project has no golangci-lint config; this project owns its copy.
+# golangci-lint reads one config file per run, so cook never layers over a project's own config.
+version: "2"
+run:
+  relative-path-mode: gomod
+linters:
+  default: standard
+  enable:
+    - gosec
+    - noctx
+    - bodyclose
+    - sqlclosecheck
+    - rowserrcheck
+    - errorlint
+    - nilerr
+    - contextcheck
+    - usetesting
+    - nolintlint
+  settings:
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [gosec, noctx]
+formatters:
+  enable:
+    - gofmt
+    - goimports
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

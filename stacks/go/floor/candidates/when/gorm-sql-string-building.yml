@@ -1,0 +1,10 @@
+# cook go floor candidate trigger: the project's code uses GORM, so the rule of the same name is proposed.
+id: gorm-sql-string-building-when
+language: go
+severity: info
+# Dependencies and test data: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/vendor/**", "**/testdata/**", "**/node_modules/**"]
+message: 'Uses GORM.'
+rule:
+  kind: import_spec
+  has: { field: path, regex: '^"gorm\.io/gorm"$' }

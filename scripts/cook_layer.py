@@ -535,12 +535,32 @@ PY_INI_LINT_SECTIONS = ("flake8", "pycodestyle", "pydocstyle", "pylint", "isort"
 PY_TOOL_LINT_KEYS = ("ruff", "flake8", "pylint", "black", "isort", "mypy", "pyright")
 
 
-def lint_config_files(root: Path, python: bool) -> list[str]:
+GO_LINT_CONFIGS = (".golangci.yml", ".golangci.yaml", ".golangci.toml", ".golangci.json")
+# cook go stack linters a project's own golangci-lint config may leave off (v1.11.0):
+# name -> (severity, what it catches). The standard set (errcheck, govet, ineffassign,
+# staticcheck, unused) is on unless the config says `default: none`.
+GO_COOK_LINTERS = {
+    "gosec": ("security", "SQL built from strings, shell commands from input, TLS checks off, weak random"),
+    "noctx": ("security", "HTTP and SQL calls with no context, so they cannot time out"),
+    "bodyclose": ("correctness", "HTTP response bodies never closed (leaked connections)"),
+    "sqlclosecheck": ("correctness", "sql.Rows and sql.Stmt never closed"),
+    "rowserrcheck": ("correctness", "rows.Err() never checked after a loop"),
+    "errorlint": ("correctness", "errors compared with == instead of errors.Is"),
+    "nilerr": ("correctness", "returning nil when an error was found"),
+    "nolintlint": ("correctness", "bare //nolint comments with no linter name or reason"),
+}
+GO_STANDARD = ("errcheck", "govet", "ineffassign", "staticcheck", "unused")
+
+
+def lint_config_files(root: Path, python: "bool | str") -> list[str]:
     """The project's own lint / format config files at the part root (P3).
 
     cook protects these in every mode, so the agent cannot loosen a linter that
-    cook kept (oxlint, Biome, flake8, ...) any more than cook's own config."""
+    cook kept (oxlint, Biome, flake8, ...) any more than cook's own config.
+    `python` is True, False (web) or "go" (v1.11.0)."""
     root = Path(root)
+    if python == "go":
+        return [f for f in GO_LINT_CONFIGS if (root / f).is_file()]
     names = PY_LINT_CONFIGS if python else WEB_LINT_CONFIGS
     found = [f for f in names if (root / f).is_file()]
     if python:
@@ -615,7 +635,67 @@ def plan(project_root: Path, stack_dir: Path, manifest: dict) -> LayerPlan:
     stack = manifest.get("name") or stack_dir.name
     if manifest.get("language") == "python" or stack == "python":
         return _plan_python(root, stack, stack_dir, manifest)
+    if manifest.get("language") == "go" or stack == "go":
+        return _plan_go(root, stack, stack_dir, manifest)
     return _plan_web(root, stack, stack_dir, manifest)
+
+
+def _golangci_view(text: str) -> tuple[str, set[str], set[str]]:
+    """(default set, enabled names, disabled names) from a golangci-lint config, read
+    as text: no YAML parser is available, so this is a best-effort scan (v1.11.0).
+    A name in a `disable:` list is off; any other mention of a linter name counts as on."""
+    m = re.search(r"""^\s*["']?default["']?\s*[:=]\s*["']?(standard|all|none|fast)""", text, re.M)
+    default = m.group(1) if m else "standard"
+    disabled: set[str] = set()
+    for block in re.finditer(r"""^(\s*)["']?disable["']?\s*[:=]\s*(\[[^\]]*\]|\n(?:\1\s+-.*\n?)+)""", text, re.M):
+        disabled |= set(re.findall(r"[a-z][a-z0-9]+", block.group(2)))
+    names = set(GO_COOK_LINTERS) | set(GO_STANDARD)
+    enabled = {n for n in names if re.search(rf"(?<![\w-]){n}(?![\w-])", text)} - disabled
+    return default, enabled, disabled
+
+
+def _plan_go(root: Path, stack: str, stack_dir: Path, manifest: dict,
+             diffs: list[dict] | None = None) -> LayerPlan:
+    """v1.11.0. golangci-lint reads exactly one config file per run and never merges
+    two, so cook cannot layer its config under the project's. A project with its own
+    .golangci.* keeps it (and it stays protected); cook lists the linters it leaves
+    off and the user adds them by hand. go vet, the floor and go test still run."""
+    lp = LayerPlan(stack=stack)
+    cmds = {k: v for k, v in (manifest.get("commands") or {}).items()
+            if k in ("typecheck", "lint", "lintFile", "test")}
+    own = next((f for f in GO_LINT_CONFIGS if (root / f).is_file()), None)
+    if own is None:
+        lp.mode = "fresh"
+        lp.commands = {**cmds, **_floor_commands(stack, manifest, "")}
+        return lp
+    lp.mode = "layered"
+    lp.skip_files = [t for t in _skip_files(manifest) if t.startswith(".golangci.")]
+    lp.commands = {**cmds, **_floor_commands(stack, manifest, "")}
+    text = read_text(root / own) or ""
+    if own.endswith((".toml", ".json")):
+        lp.report.append(f"Kept the project's {own}. cook read it as text only, so the list of "
+                         "linters it leaves off may be incomplete.")
+    if not re.search(r"""^\s*["']?version["']?\s*[:=]\s*["']?2""", text, re.M):
+        lp.report.append(f"{own} has no `version: \"2\"` line: golangci-lint v2 will not load it. "
+                         "Run `golangci-lint migrate` (it rewrites the file and keeps a backup).")
+    default, enabled, disabled = _golangci_view(text)
+    missing = [] if default == "all" else [n for n in GO_COOK_LINTERS if n not in enabled]
+    if default == "none":
+        missing += [n for n in GO_STANDARD if n not in enabled]
+    missing += [n for n in GO_STANDARD if n in disabled and n not in missing]
+    if missing:
+        lp.report.append(f"Kept the project's {own} (golangci-lint cannot combine two configs). It leaves off "
+                         f"{', '.join(missing)}. cook's security floor and go vet still run; add those "
+                         "linters to its `linters.enable` list to get cook's full lint rules.")
+    else:
+        lp.report.append(f"Kept the project's {own}; it already turns on every linter cook's config does.")
+    if diffs is not None:
+        for n in missing:
+            sev, what = GO_COOK_LINTERS.get(n, ("correctness", "one of golangci-lint's standard linters"))
+            diffs.append(_diff(own, f"linters.{n}", "lint", "golangci-enable", sev, "off", "on", None,
+                               f"Your {own} leaves {n} off; cook turns it on ({what}).",
+                               f"Add `{n}` under `linters.enable` in {own}. Your other settings stay."))
+    return lp
 
 
 def _plan_web(root: Path, stack: str, stack_dir: Path, manifest: dict,
@@ -1244,6 +1324,8 @@ def differences(project_root: Path, stack_dir: Path, manifest: dict) -> list[dic
     python = manifest.get("language") == "python" or stack == "python"
     if python:
         _plan_python(root, stack, stack_dir, manifest, diffs)
+    elif manifest.get("language") == "go" or stack == "go":
+        _plan_go(root, stack, stack_dir, manifest, diffs)
     else:
         _plan_web(root, stack, stack_dir, manifest, diffs)
         diffs += _format_clash(root)
@@ -1562,7 +1644,8 @@ def main(argv=None) -> int:
     p.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     root = Path(args.project).resolve()
-    name = args.stack or ("python" if (root / "pyproject.toml").is_file() else "web")
+    name = args.stack or ("python" if (root / "pyproject.toml").is_file() else
+                          "go" if (root / "go.mod").is_file() else "web")
     sdir = STACKS / name
     try:
         manifest = json.loads((sdir / "stack.json").read_text("utf-8"))

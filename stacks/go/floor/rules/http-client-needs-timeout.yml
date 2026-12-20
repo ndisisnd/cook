@@ -1,0 +1,17 @@
+# cook go security floor.
+id: http-client-needs-timeout
+language: go
+severity: error
+# Dependencies and test data: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/vendor/**", "**/testdata/**", "**/node_modules/**"]
+message: 'An http.Client with no Timeout waits forever on a slow or hostile server. Set Timeout: &http.Client{Timeout: 10 * time.Second}, or give each request a context with a deadline.'
+rule:
+  kind: composite_literal
+  all:
+    - has: { field: type, regex: '^http\.Client$' }
+    - not:
+        has:
+          field: body
+          has:
+            kind: keyed_element
+            has: { nthChild: 1, regex: '^Timeout$' }

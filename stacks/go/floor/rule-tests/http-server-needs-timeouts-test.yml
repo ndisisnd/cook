@@ -1,0 +1,7 @@
+id: http-server-needs-timeouts
+valid:
+  - 'var s = &http.Server{Addr: ":8080", Handler: h, ReadHeaderTimeout: 5 * time.Second}'
+  - 'var s = http.Server{ReadTimeout: d}'
+invalid:
+  - 'var s = &http.Server{Addr: ":8080", Handler: h}'
+  - 'var s = http.Server{}'

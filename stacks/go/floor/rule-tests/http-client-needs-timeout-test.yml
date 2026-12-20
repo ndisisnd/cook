@@ -1,0 +1,8 @@
+id: http-client-needs-timeout
+valid:
+  - 'var c = &http.Client{Timeout: 10 * time.Second}'
+  - 'var c = http.Client{Transport: t, Timeout: d}'
+  - 'var s = http.Server{Addr: ":1"}'
+invalid:
+  - 'var c = &http.Client{}'
+  - 'var c = http.Client{Transport: t}'

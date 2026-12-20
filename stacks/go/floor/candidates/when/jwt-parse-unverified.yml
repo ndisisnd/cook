@@ -1,0 +1,10 @@
+# cook go floor candidate trigger: the project's code uses a JWT library, so the rule of the same name is proposed.
+id: jwt-parse-unverified-when
+language: go
+severity: info
+# Dependencies and test data: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/vendor/**", "**/testdata/**", "**/node_modules/**"]
+message: 'Uses a JWT library.'
+rule:
+  kind: import_spec
+  has: { field: path, regex: '^"github\.com/(golang-jwt/jwt|dgrijalva/jwt-go)' }

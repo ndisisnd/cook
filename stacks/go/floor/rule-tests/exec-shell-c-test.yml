@@ -1,0 +1,7 @@
+id: exec-shell-c
+valid:
+  - 'func f() { _ = exec.Command("git", "log", ref) }'
+  - 'func f() { _ = exec.CommandContext(ctx, "ls", "-c") }'
+invalid:
+  - 'func f() { _ = exec.Command("sh", "-c", "ls "+arg) }'
+  - 'func f() { _ = exec.CommandContext(ctx, "/bin/bash", "-c", cmd) }'

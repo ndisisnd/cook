@@ -30,12 +30,14 @@ SKILL.md (cook)               thin entry point: the one command + the needs_llm 
 │   ├── SPEC.md                  stack.json fields, command meanings, exit codes
 │   ├── stack.schema.json        JSON Schema for stack.json (and v1.8.0 parts[])
 │   ├── web/                     TypeScript + React + Vite + Vitest + Playwright + ESLint
+│   ├── go/                      go vet + golangci-lint v2 + go test + govulncheck + ast-grep (installs nothing)
 │   └── python/                  uv + Ruff + ty + pytest + ast-grep
 │       ├── stack.json           manifest: files, packages, commands, protectedFiles, layer, floor
 │       ├── SKILL.md, refs/      rules a tool cannot check (copied into the project)
 │       ├── <config files>       copied into an empty project (files[])
 │       ├── layer/               cook base configs for projects with their own (copied to .cook/<stack>/)
-│       ├── floor/               ast-grep security floor: sgconfig.yml + rules/ (copied to .cook/<stack>/floor/)
+│       ├── floor/               ast-grep security floor: sgconfig.yml + rules/ (copied to .cook/<stack>/floor/);
+│       │                        candidates/ (go): rules + when/ triggers, added only when the code uses the area
 │       └── fixtures/, test.mjs, floor/rule-tests/, MIGRATION.md   proof and history (repo only, not installed)
 └── standards/
     ├── global/          universal P0 rules + concern refs (security, auth, crypto, AI features, ...)

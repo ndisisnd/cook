@@ -1,0 +1,17 @@
+# cook go security floor, candidate rule: added only when the project's code uses html/template.
+id: template-unescaped-variable
+language: go
+severity: error
+# Dependencies and test data: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/vendor/**", "**/testdata/**", "**/node_modules/**"]
+message: 'template.HTML, JS, URL, CSS and friends mark a string as safe, so html/template stops escaping it. With any input in it this is cross-site scripting. Pass the plain string to the template and let it escape, or sanitise it first (bluemonday).'
+rule:
+  any:
+    - kind: call_expression
+    - kind: type_conversion_expression
+  all:
+    - has: { regex: '^template\.(HTML|HTMLAttr|JS|JSStr|URL|CSS|Srcset)$' }
+    - not:
+        has:
+          field: arguments
+          has: { any: [{ kind: interpreted_string_literal }, { kind: raw_string_literal }] }

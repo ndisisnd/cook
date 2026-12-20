@@ -38,6 +38,7 @@ Usage
                 cook stack.
   --pm          package manager for web stacks when no lockfile names one
                 (several parts: fills only the parts with no lockfile).
+                Python stacks always use uv; go stacks the go command.
   --no-install  plan and apply everything except the package install (tests).
   --force       `update` even when the stack version has not changed.
 
@@ -220,6 +221,11 @@ def is_python(name: str, manifest: dict) -> bool:
     return manifest.get("language") == "python" or name == "python"
 
 
+def is_go(name: str, manifest: dict) -> bool:
+    """v1.11.0: Go stacks install nothing; go.mod is the project's, tools come from PATH."""
+    return manifest.get("language") == "go" or name == "go"
+
+
 def hook_entries() -> dict:
     """Cook's hook entries, from Phase 2's module (one source of truth)."""
     import cook_hook  # noqa: PLC0415
@@ -283,6 +289,11 @@ def heph_markers(root: Path) -> list[str]:
 
 
 def detect_pm(root: Path, name: str, manifest: dict, forced: str | None) -> str:
+    if is_go(name, manifest):
+        if forced and forced != "go":
+            raise Decision(f"The {name} stack uses the go command; --pm {forced} does not apply.",
+                           "Run again without --pm.")
+        return "go"
     if is_python(name, manifest):
         if forced and forced != "uv":
             raise Decision(f"The {name} stack uses uv; --pm {forced} does not apply.",
@@ -332,6 +343,8 @@ class Plan:
     blockers: list[str] = field(default_factory=list)     # F5: must be fixed first
     created_dirs: list[str] = field(default_factory=list)  # F4: folders setup creates
     extra: dict = field(default_factory=dict)              # v1.9.0: lock v2 piece fields
+    floor_keep: set = field(default_factory=set)           # v1.11.0: candidate rules added before
+    floor_candidates: dict = field(default_factory=dict)   # v1.11.0: their evidence, for the table
     guard_files: list[str] = field(default_factory=list)   # v1.9.0: configs guard.configs covers
 
     def paths(self) -> list[str]:
@@ -422,6 +435,8 @@ def python_packages(plan: Plan, owned: set[str]) -> list[str]:
 
 def plan_install(plan: Plan, pyproject_existed: bool, owned: set[str]) -> None:
     root = plan.root
+    if plan.pm == "go":
+        return   # v1.11.0: nothing to install; tool_blockers checks go, golangci-lint and ast-grep
     if plan.pm == "uv":
         if not pyproject_existed:
             plan.packages = python_dev_specs(plan.stack_dir, plan.manifest)
@@ -461,6 +476,32 @@ def floor_ops(plan: Plan) -> list[dict]:
             ops.append({"kind": "floor",
                         "path": (dest / floor["rules"] / f.relative_to(rules)).as_posix(),
                         "src": str(f)})
+        ops += candidate_ops(plan, dest / floor["rules"])
+    return ops
+
+
+def candidate_ops(plan: Plan, rules_dest: Path) -> list[dict]:
+    """v1.11.0: security rules built from the code. A candidate rule (stack
+    `floor.candidates`) joins the floor when the project's code uses its risk area,
+    or when an earlier setup added it (`plan.floor_keep`: it stays once added). It is
+    copied next to the base rules, so it is one more `floor.<stem>` row the user can
+    switch off (D1). The evidence goes to plan.floor_candidates (setup table only)."""
+    cand = (plan.manifest.get("floor") or {}).get("candidates")
+    if not cand or not (plan.stack_dir / cand / "rules").is_dir():
+        return []
+    found = det_call("floor_candidates", plan.root, plan.stack_dir / cand, default={}) or {}
+    if found.get("_unavailable"):
+        plan.report.append(f"Rules built from the code were not checked: {found['_unavailable']}.")
+    ev = {}
+    ops = []
+    for f in sorted((plan.stack_dir / cand / "rules").glob("*.yml")):
+        key = f"floor.{f.stem}"
+        hit = found.get(key)
+        if not hit and f.stem not in plan.floor_keep:
+            continue
+        ev[key] = hit or {"uses": [], "hits": [], "kept": True}
+        ops.append({"kind": "floor", "path": (rules_dest / f.name).as_posix(), "src": str(f)})
+    plan.floor_candidates = ev
     return ops
 
 
@@ -574,8 +615,46 @@ def version_ok(have: str, spec: str) -> bool:
     return True
 
 
+GO_TOOLS = {  # targets key -> (command, version flag, install hint)
+    "go": ("go", "version", "brew install go (or https://go.dev/dl/)"),
+    "golangci-lint": ("golangci-lint", "version",
+                      "brew install golangci-lint (or the binary from https://golangci-lint.run/docs/welcome/install/)"),
+    "ast-grep": ("ast-grep", "--version", "brew install ast-grep"),
+}
+
+
+def tool_version(cmd: str, flag: str) -> str | None:
+    try:
+        r = subprocess.run([cmd, flag], capture_output=True, text=True, timeout=30, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    m = re.search(r"(?:go|version |\s)v?(\d+\.\d+(?:\.\d+)?)", f" {r.stdout}{r.stderr}")
+    return m.group(1) if m else None
+
+
+def go_tool_blockers(manifest: dict) -> list[str]:
+    """v1.11.0: a Go stack installs no packages, so every tool must already be on PATH
+    and new enough for the stack."""
+    out = []
+    targets = manifest.get("targets") or {}
+    for key, (cmd, flag, hint) in GO_TOOLS.items():
+        need = targets.get(key)
+        if not need:
+            continue
+        have = tool_version(cmd, flag)
+        if have is None:
+            out.append(f"{cmd} is not installed, and this stack needs {cmd} {need}. Install it ({hint}), "
+                       "then run setup again.")
+        elif not version_ok(have, need):
+            out.append(f"{cmd} {have} is older than this stack needs ({need}). Upgrade it ({hint}), "
+                       "then run setup again.")
+    return out
+
+
 def tool_blockers(manifest: dict) -> list[str]:
     """F5: a uv too old for the stack fails the install and every hook; stop first."""
+    if manifest.get("language") == "go":
+        return go_tool_blockers(manifest)
     need = (manifest.get("targets") or {}).get("uv")
     if not need:
         return []
@@ -589,7 +668,7 @@ def tool_blockers(manifest: dict) -> list[str]:
     return []
 
 
-def project_lint_configs(root: Path, python: bool) -> list[str]:
+def project_lint_configs(root: Path, python: "bool | str") -> list[str]:
     try:
         import cook_layer  # noqa: PLC0415
     except ImportError:
@@ -612,7 +691,8 @@ def created_dirs(root: Path, paths: list[str]) -> list[str]:
 
 def plan_setup(root: Path, stack: str | None = None, pm: str | None = None, *,
                no_install: bool = False, keep: list[str] | None = None,
-               owned: set[str] | None = None, with_hooks: bool = True) -> Plan:
+               owned: set[str] | None = None, with_hooks: bool = True,
+               floor_keep: set[str] | None = None) -> Plan:
     stacks = load_stacks()
     if stack:
         if stack not in stacks:
@@ -630,7 +710,7 @@ def plan_setup(root: Path, stack: str | None = None, pm: str | None = None, *,
     stack_dir, manifest = stacks[name]
     plan = Plan(root=root, stack=name, stack_dir=stack_dir, manifest=manifest,
                 pm=detect_pm(root, name, manifest, pm), no_install=no_install,
-                keep=list(keep or []))
+                keep=list(keep or []), floor_keep=set(floor_keep or ()))
     pyproject_existed = (root / "pyproject.toml").is_file()
     python = is_python(name, manifest)
     if not no_install:
@@ -692,7 +772,7 @@ def plan_setup(root: Path, stack: str | None = None, pm: str | None = None, *,
     if is_python(name, manifest) and not pyproject_existed and any((root / r).is_file() for r in ("requirements.txt",)):
         plan.report.append("requirements.txt found: move its dependencies with `uv add -r requirements.txt`")
     plan.commands = resolve_commands(plan)
-    plan.lint_configs = project_lint_configs(root, python)
+    plan.lint_configs = project_lint_configs(root, "go" if is_go(name, manifest) else python)
     tag_plan(plan)
     plan.created_dirs = created_dirs(root, [op["path"] for op in plan.ops])
     # Pre-existing files apply modifies get a backup.
@@ -1280,8 +1360,8 @@ def run_update(root: Path, lock: dict, *, no_install: bool,
         if s["path"] in keep:
             s["kind"] = "keep"
     warnings = apply_remove(root, [s for s in steps if s["kind"] != "keep"], lock.get("createdDirs"))
-    plan = plan_setup(root, stack, None if pm == "uv" else pm, no_install=no_install,
-                      keep=keep, owned=owned)
+    plan = plan_setup(root, stack, None if pm in ("uv", "go") else pm, no_install=no_install,
+                      keep=keep, owned=owned, floor_keep=lock_floor_stems(lock["parts"][0]))
     part = lock["parts"][0]
     ps = select_single(root, plan, with_kept_overrides(pc, lock), part.get("kind") or
                        part_kind(root, ".", None, stack))
@@ -1567,8 +1647,8 @@ def choose_parts(repo: Path, parts: list[dict], overrides: dict[str, str], stack
 def resolve_pm(repo: Path, r: str, name: str, manifest: dict, pm: str | None,
                pm_map: dict | None = None) -> str | None:
     """A part's package manager: its own lockfile, then the repo root's
-    (workspace monorepos), then --pm. Python parts always use uv."""
-    if is_python(name, manifest):
+    (workspace monorepos), then --pm. Python parts always use uv; Go parts the go command."""
+    if is_python(name, manifest) or is_go(name, manifest):
         return None
     if pm_map and pm_map.get(r):
         return pm_map[r]
@@ -1708,7 +1788,8 @@ class RepoPlan:
 def plan_repo(repo: Path, choices: list[tuple[dict, str]], pm: str | None = None, *,
               no_install: bool = False, pm_map: dict | None = None, keep: dict | None = None,
               owned: dict | None = None, customs: dict | None = None, rid: str | None = None,
-              ids: dict | None = None, pc: "PieceCtx | None" = None) -> RepoPlan:
+              ids: dict | None = None, pc: "PieceCtx | None" = None,
+              floor_keep: dict | None = None) -> RepoPlan:
     """Plan every part. cook parts reuse plan_setup (part root as the project,
     no hooks); custom parts are detected and proved unless `customs` already
     holds their proven manifest (update reuses the one it showed). v1.9.0:
@@ -1739,7 +1820,8 @@ def plan_repo(repo: Path, choices: list[tuple[dict, str]], pm: str | None = None
         manifest = stacks[choice][1]
         part_pm = resolve_pm(repo, r, choice, manifest, pm, pm_map)
         plan = plan_setup(pabs(repo, r), choice, part_pm, no_install=no_install,
-                          keep=(keep or {}).get(r), owned=(owned or {}).get(r), with_hooks=False)
+                          keep=(keep or {}).get(r), owned=(owned or {}).get(r), with_hooks=False,
+                          floor_keep=(floor_keep or {}).get(r))
         rp.parts.append(PartPlan(r, "cook", stack=choice, plan=plan, slug=slugs[r],
                                  kind=part_kind(repo, r, p, choice)))
     skills_to_repo_root(rp, (keep or {}).get(".") or [])
@@ -2418,15 +2500,17 @@ def run_update_parts(root: Path, lock: dict, up: dict, *, no_install: bool, rid:
     for part in lock.get("parts", []):
         r = str(part.get("root") or ".")
         pm = part.get("packageManager")
-        if pm and pm != "uv":
+        if pm and pm not in ("uv", "go"):
             pm_map[r] = pm
         specs = part.get("packagesAdded")
         if specs is None and one:
             specs = lock.get("packagesAdded")
         owned_specs[r] = list(specs or [])
         owned[r] = {spec_name(s, pm == "uv") for s in owned_specs[r]}
+    floor_keep = {str(p.get("root") or "."): lock_floor_stems(p) for p in lock.get("parts", [])}
     rp = plan_repo(root, up["choices"], no_install=no_install, pm_map=pm_map, keep=keep, owned=owned,
-                   customs=up["customs"], rid=rid, ids=ids, pc=with_kept_overrides(pc or PieceCtx(lock=lock), lock))
+                   customs=up["customs"], rid=rid, ids=ids, pc=with_kept_overrides(pc or PieceCtx(lock=lock), lock),
+                   floor_keep=floor_keep)
     n = len(rp.report)
     res = apply_repo(rp, owned_specs=owned_specs if no_install else None)
     warnings += rp.report[n:]
@@ -2623,7 +2707,7 @@ def choice_overrides(pc: PieceCtx) -> dict[str, str]:
         r = norm_root(str(r))
         if v == "skip":
             out[r] = "skip"
-        elif isinstance(v, dict) and v.get("start") in ("custom", "web", "python"):
+        elif isinstance(v, dict) and v.get("start") in ("custom", "web", "python", "go"):
             out[r] = v["start"]
     return out
 
@@ -2633,6 +2717,13 @@ def lock_part_for(lock: dict | None, r: str) -> dict | None:
         if str(p.get("root") or ".") == r:
             return p
     return None
+
+
+def lock_floor_stems(part: dict | None) -> set[str]:
+    """The floor rules a lock part has (on or off): candidate rules built from the
+    code stay in the floor on update, and an off one stays off (v1.11.0)."""
+    pieces = (part or {}).get("pieces") or {}
+    return {k.split(".", 1)[1] for k in pieces if isinstance(k, str) and k.startswith("floor.")}
 
 
 def facts_lock(part: dict | None) -> dict | None:
@@ -2769,6 +2860,7 @@ def cook_facts(repo: Path, r: str, plan: Plan, kind: str, pc: PieceCtx) -> dict:
             "cookPlan": cp, "custom": custom, "harness": det_call("read_harness", repo, r, default={}),
             "differences": diffs, "issues": proof_issues(custom),
             "floorEvidence": det_call("floor_evidence", plan.root, rules, default={}) if floor.get("rules") else {},
+            "floorCandidates": dict(plan.floor_candidates),
             "kits": [], "prefs": prefs_for(pc.prefs, r), "lockPart": facts_lock(lock_part_for(pc.lock, r))}
 
 

@@ -1,0 +1,10 @@
+# cook go security floor.
+id: http-serve-no-timeouts
+language: go
+severity: error
+# Dependencies and test data: ast-grep reads .gitignore only inside a git repo.
+ignores: ["**/vendor/**", "**/testdata/**", "**/node_modules/**"]
+message: 'http.ListenAndServe and http.Serve use a server with no timeouts, so slow clients can tie up every connection. Build an http.Server with ReadHeaderTimeout set, then call srv.ListenAndServe().'
+rule:
+  kind: call_expression
+  has: { field: function, regex: '^http\.(ListenAndServe|ListenAndServeTLS|Serve|ServeTLS)$' }
