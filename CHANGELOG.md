@@ -6,6 +6,15 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-20
 
+### [34] — cook v1.10.0: the other-language rule fixes are complete (release)
+
+cook v1.10.0 is ready: the rule fixes for Swift, macOS, Supabase, GraphQL, Dart and Flutter are all in. The web-language fixes had already shipped in earlier releases, and this release adds the last missing rule, no new CocoaPods dependencies.
+
+Spec: v1.10.0-plan (workspace/update/v1.10.0-plan.md)
+
+- `CHANGELOG.md`: entry [34]
+- Tag: `v1.10.0`
+
 ### [33] — Swift rules: no new CocoaPods dependencies
 
 Agents writing Swift will no longer add new CocoaPods dependencies. CocoaPods stopped accepting new or updated pods on 2 December 2026, so a new pod can never get a security fix; Swift Package Manager is the safe choice. This closes the last open item of the other-language rule fixes.
