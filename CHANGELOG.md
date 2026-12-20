@@ -4,6 +4,23 @@ All notable changes to this project are documented here, newest first.
 
 ---
 
+## 2026-12-19
+
+### [31] — Web stack 0.5.0: a browser test for the main journey
+
+Unit tests run in a simulated browser, so they miss a button that is covered or not connected in the real app. The web stack now brings Playwright, which clicks through the running app in a real browser. A project with no browser test yet still passes; a harness that requires one checks for it separately.
+
+Spec: Heph v0.1.2 plan, section 11 (private, in the Heph repo)
+
+- `stacks/web/stack.json`: Changed — version 0.5.0; `@playwright/test`, `e2eFiles`, commands `e2e` and `e2eSetup`, protected `playwright.config.*`, `.gitignore` lines for `test-results/` and `playwright-report/`, all in the `tests` piece
+- `stacks/web/playwright.config.ts`: Added — chromium only, starts Vite on port 4199, `forbidOnly`, no retries, plain list output
+- `stacks/web/tsconfig.json`: Changed — includes `e2e`
+- `stacks/web/eslint.config.js`, `stacks/web/layer/eslint.base.mjs`: Changed — ignore Playwright output; React hook rule off in `e2e/`, where a fixture's `use` is not a hook
+- `stacks/web/SKILL.md`: Added — rules 18 and 19, on browser tests, and what a project with its own Playwright config or `tsconfig.json` must set
+- `stacks/web/test.mjs`, `stacks/web/fixtures/e2e/`: Added — proves the empty project, the passing page, the covered button, `test.only` and a missing `await`
+- `stacks/stack.schema.json`, `stacks/SPEC.md`: Added — `e2eFiles` (needs `commands.e2e`), `e2e` and `e2eSetup`
+- `install.sh`, `README.md`, `ARCHITECTURE.md`: Changed — list the new file and tool
+
 ## 2026-12-18
 
 ### [30] — cook v1.9.1: guard switch and cache clean-up

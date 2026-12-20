@@ -153,6 +153,10 @@
         {
           "if": { "required": ["floor"] },
           "then": { "properties": { "commands": { "required": ["floor", "floorFile"] } } }
+        },
+        {
+          "if": { "required": ["e2eFiles"] },
+          "then": { "properties": { "commands": { "required": ["e2e"] } } }
         }
       ],
       "properties": {
@@ -176,6 +180,7 @@
         },
         "devDependencies": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } },
         "testFiles": { "$ref": "#/$defs/globList" },
+        "e2eFiles": { "$ref": "#/$defs/globList" },
         "detect": {
           "type": "object",
           "required": ["files"],
@@ -239,6 +244,8 @@
             "floorFile": { "type": "string", "pattern": "\\{file\\}" },
             "test": { "type": "string", "minLength": 1 },
             "coverage": { "type": "string", "minLength": 1 },
+            "e2e": { "type": "string", "minLength": 1 },
+            "e2eSetup": { "type": "string", "minLength": 1 },
             "testByTag": { "type": "string", "pattern": "\\{tag\\}" },
             "audit": { "type": "string", "minLength": 1 }
           }

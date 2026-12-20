@@ -8,7 +8,7 @@ This spec is for any harness that applies a stack: cook's own `scripts/cook_stac
 
 - **Stack folder**: `stacks/<name>/`. Paths in `files[].from`, `floor` and `layer[].base` are relative to it.
 - **Part**: one folder of a project that one stack applies to. A single-language repo is one part at the repo root; a mixed repo (for example `frontend/` and `backend/`) has one part per folder. See "Parts in v1.8.0".
-- **Part root**: the folder of a part. Paths in `files[].to`, `protectedFiles`, `fileGlobs`, `testFiles` and `detect.files` are relative to it. All commands run with the part root as the working folder.
+- **Part root**: the folder of a part. Paths in `files[].to`, `protectedFiles`, `fileGlobs`, `testFiles`, `e2eFiles` and `detect.files` are relative to it. All commands run with the part root as the working folder.
 - **Fresh mode**: the project has no config of its own for a tool. The harness copies the stack file.
 - **Layered mode**: the project already has its own config. The harness copies cook's base config to `.cook/<name>/` and adds one line to the project config so it extends cook's base. See `layer`.
 - **Piece**: one part of a stack the user can take or leave on its own (type check, lint, tests, security floor...). See "Pieces (v1.9.0)".
@@ -55,6 +55,7 @@ A stack matches when the `files` condition holds and, if given, the `packageDeps
 | `protectedFiles` | no | array of globs | Files the agent must not edit directly. A harness blocks direct edits to them. Package-manager commands (`uv add`, `npm i -D`) still may change them. Every stack also protects `.cook/**` implicitly; it is not listed. |
 | `fileGlobs` | no | array of globs | Which edited files trigger `lintFile` and `floorFile`. A harness copies this into its lock file. |
 | `testFiles` | no | array of globs | Where tests live. |
+| `e2eFiles` | no | array of globs | Where end-to-end (real browser) tests live. No file may match both `testFiles` and `e2eFiles`. Needs `commands.e2e`. |
 
 Globs use `*` (any characters except `/`), `**` (any number of folders) and `?`. A glob with no `/` matches a file name in the part root, for example `tsconfig*.json`.
 
@@ -104,6 +105,8 @@ An object of shell command strings. Required: `typecheck`, `lint`, `lintFile`, `
 | `floorFile` | with `floor` | Run the security floor on one file. Must contain `{file}`. |
 | `test` | yes | Run the tests. |
 | `coverage` | no | Run the tests with the coverage gate. |
+| `e2e` | with `e2eFiles` | Run the end-to-end tests. It starts the app itself. Exit 0 when there are no end-to-end tests yet, so a harness that requires one must check for the file itself. `e2eFiles` and `e2e` hold only with the stack's own browser test config. If the project keeps its own, it may look in another folder, and `e2e` then exits 0 without running the files: check with `playwright test --list`. To run one tagged test, escape the brackets (`-g '\[TAG\]'`) and do not add `-g` to `e2e`, where a tag that matches nothing exits 0. |
+| `e2eSetup` | no | One-time setup for `e2e` on a machine, such as a browser download. Needs the network. A harness shows it to the user and does not run it unasked. |
 | `testByTag` | no | Run the tests for one acceptance criterion. Must contain `{tag}`; may contain `{file}`. |
 | `audit` | no | Check dependencies for known vulnerabilities. May need the network. |
 
@@ -153,7 +156,7 @@ Rules (`check_stacks.py` enforces them):
 - A stack with a `floor` has a `floor` piece whose `rules` equals `floor.rules`. The floor needs no other piece, so no dependency can switch it off: only the user can, one rule at a time.
 - `pieces` is optional in the schema (a stack from another source may not have it yet), but every stack shipped in cook's `stacks/` folder must have it.
 
-`packages` is the install step itself (the package manager run, plus the copied `pyproject.toml` for Python). `gitignore`, `protectedFiles`, `fileGlobs` and `testFiles` are not owned by a piece: the harness's own `gitignore` and `hook.*` choices cover them.
+`packages` is the install step itself (the package manager run, plus the copied `pyproject.toml` for Python). `gitignore`, `protectedFiles`, `fileGlobs`, `testFiles` and `e2eFiles` are not owned by a piece: the harness's own `gitignore` and `hook.*` choices cover them.
 
 Pieces that are not in `stack.json` because they are the harness's, not the stack's: `gitignore`, `hook.pre`, `guard.configs`, `hook.post`, `hook.stop`, `packages.swap` (the TypeScript 6 alias for ESLint), `release`.
 

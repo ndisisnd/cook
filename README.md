@@ -225,7 +225,7 @@ api/  (python)   Recommended: hybrid — keep your Ruff + pytest, add type check
 
 ### What setup does
 
-- **Picks the stack.** cook ships two stacks today. `web` is TypeScript 7, React 19.3, Vite 8, Vitest 5 and ESLint 10. `python` is uv, Ruff, ty, pytest and ast-grep, on Python 3.14 or later. cook detects which one fits from the project's files. If it can't tell, it asks.
+- **Picks the stack.** cook ships two stacks today. `web` is TypeScript 7, React 19.3, Vite 8, Vitest 5, Playwright and ESLint 10. `python` is uv, Ruff, ty, pytest and ast-grep, on Python 3.14 or later. cook detects which one fits from the project's files. If it can't tell, it asks.
 - **Shows a plan first.** Every run is a dry run by default. It lists each file it would add or change, the lines it would append, the packages it would install, and the hooks it would add. Your agent shows you this plan. Nothing changes until you say yes.
 - **Checks uv first (Python).** If uv is missing or older than the stack needs, setup stops before changing anything and tells you to run `uv self update`.
 - **Adds the tool configs.** In an empty project, cook copies its ready-made configs. In a project that already has its own configs, cook layers on top instead (see below). For a new Python project, cook looks at the layout: one package under `src/` keeps packaging on (the project is built and installed), while loose scripts turn it off. The plan says which.

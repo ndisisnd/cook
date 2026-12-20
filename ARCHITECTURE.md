@@ -29,7 +29,7 @@ SKILL.md (cook)               thin entry point: the one command + the needs_llm 
 ├── stacks/
 │   ├── SPEC.md                  stack.json fields, command meanings, exit codes
 │   ├── stack.schema.json        JSON Schema for stack.json (and v1.8.0 parts[])
-│   ├── web/                     TypeScript + React + Vite + Vitest + ESLint
+│   ├── web/                     TypeScript + React + Vite + Vitest + Playwright + ESLint
 │   └── python/                  uv + Ruff + ty + pytest + ast-grep
 │       ├── stack.json           manifest: files, packages, commands, protectedFiles, layer, floor
 │       ├── SKILL.md, refs/      rules a tool cannot check (copied into the project)
