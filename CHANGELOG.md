@@ -4,6 +4,14 @@ All notable changes to this project are documented here, newest first.
 
 ---
 
+## 2026-12-20
+
+### [32] — Add the AGENTS.md commit rule back
+
+Coding agents that read `AGENTS.md` instead of `CLAUDE.md` now get the same instruction to write commits in the kermit style, with a changelog entry in the same commit.
+
+- `AGENTS.md`: Added — the kermit commit rule, wrapped in `<!-- kermit -->` markers
+
 ## 2026-12-19
 
 ### [31] — Web stack 0.5.0: a browser test for the main journey
