@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-21
 
+### [41] — cook v1.12.1: Python rules read true with or without setup (release)
+
+cook v1.12.1 is ready: the Python rules read true in every Python project, with every safety rule written out. Stacks: python 0.3.1.
+
+Spec: v1.12.1-plan, phase 3 (workspace/update/v1.12.1-plan.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.12.1
+- `RELEASES.md`: Added — v1.12.1 notes
+- Tags: `v1.12.1`, `stacks-python-v0.3.1`
+
 ### [40] — Python rules read true with or without setup
 
 The Python rules now read true in every Python project, not only in ones that ran stack setup. Safety rules that used to exist only as "the stack checks this" are now written out as plain "never do this" rules, so they still apply where the stack's tools are missing. Instructions that assumed uv or the stack's test setup now say when they apply. No rule was dropped.

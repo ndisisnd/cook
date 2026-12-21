@@ -2,6 +2,17 @@
 
 What's new for you, release by release.
 
+## v1.12.1 — 2026-12-21
+
+> The Python rules now read true in every Python project, with or without stack setup.
+
+### 🐛 Fixed
+
+- Safety rules no longer go missing without setup. Rules that used to say only "the stack checks this" (FastAPI debug mode, open CORS with login cookies, unchecked JWT tokens, SQL built from strings, minimum safe library versions, forced tool choice, running untrusted data as code) are now plain "never do this" rules.
+- No false safety net. Lines like "sockets are blocked" and "warnings fail the run" now say what to do instead: tests never touch the network, a warning is a bug.
+- Instructions fit your project. Dependency, script, settings and test-plugin rules say when they apply (for example "in uv projects"), so a pip or Poetry project isn't told to use uv.
+- Projects that ran setup get the new wording on `cook_stack.py update` (python stack 0.3.1). If you edited your copy, it stays yours.
+
 ## v1.12.0 — 2026-12-21
 
 > Python tasks now get cook's Python rules in every project, with or without stack setup.
