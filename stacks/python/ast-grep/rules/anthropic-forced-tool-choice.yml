@@ -1,4 +1,4 @@
-# cook python stack 0.3.0. Installed by copy; this project owns its copy.
+# cook python stack 0.3.1. Installed by copy; this project owns its copy.
 id: anthropic-forced-tool-choice
 language: python
 severity: error

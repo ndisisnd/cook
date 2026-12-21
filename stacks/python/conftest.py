@@ -1,4 +1,4 @@
-# cook python stack 0.3.0. Installed by copy. Protected: add project fixtures in tests/<area>/conftest.py.
+# cook python stack 0.3.1. Installed by copy. Protected: add project fixtures in tests/<area>/conftest.py.
 import pytest
 
 

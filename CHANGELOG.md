@@ -6,6 +6,19 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-21
 
+### [40] — Python rules read true with or without setup
+
+The Python rules now read true in every Python project, not only in ones that ran stack setup. Safety rules that used to exist only as "the stack checks this" are now written out as plain "never do this" rules, so they still apply where the stack's tools are missing. Instructions that assumed uv or the stack's test setup now say when they apply. No rule was dropped.
+
+Spec: v1.12.1-plan, scopes S1–S4 (workspace/update/v1.12.1-plan.md)
+
+- `stacks/python/refs/api.md`: Changed — new rule 0 states every check the stack runs (debug mode, CORS with credentials, commit after `yield`, `TestClient` outside `with`, blocking calls in `async def`, SQL from strings, `on_event`, `Annotated` dependencies) and every security version floor from `pyproject.toml`; `jwt.decode` names `algorithms`; `max_body_size` must be set
+- `stacks/python/refs/data.md`: Changed — the checked patterns are rules; marimo and nbstripout conditional
+- `stacks/python/refs/ai.md`: Changed — no `eval`/`exec`/`pickle`/`shell=True` on untrusted data; never force `tool_choice` (`any` or `tool`); no `respx`, `pytest_httpx`, `tiktoken`
+- `stacks/python/SKILL.md`: Changed — title and description for any project; checks and protected files conditioned on the cook stack; dependencies through the project's package manager; timeouts for every client; settings and scripts conditional on pydantic and uv; tests never touch the network; async plugin and `criterion` mark conditional
+- `stacks/python/stack.json` and every config header: Changed — python stack 0.3.1
+- Note: the four files are 11.7 KB (was 11.0 KB, +6.5%), just over the plan's +5% cap; the extra is the restored version floors and the full `tool_choice` ban
+
 ### [39] — cook v1.12.0: Python rules reach every Python task (release)
 
 cook v1.12.0 is ready: a Python task gets cook's Python rules in any project, and a project that ran setup keeps its own copy without loading the rules twice.
