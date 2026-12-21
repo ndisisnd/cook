@@ -62,6 +62,7 @@ FILES=(
   stacks/go/floor/sgconfig.yml
   stacks/go/stack.json
   stacks/python/SKILL.md
+  stacks/python/_INDEX.md
   stacks/python/ast-grep/rules/anthropic-forced-tool-choice.yml
   stacks/python/ast-grep/rules/commit-after-yield.yml
   stacks/python/ast-grep/rules/cors-wildcard-credentials.yml

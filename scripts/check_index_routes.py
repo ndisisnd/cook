@@ -108,6 +108,11 @@ def main():
                       else cook_root / "standards")
 
     indexes = sorted(standards_root.glob("*/_INDEX.md"))
+    # v1.12.0: stack shelves the router reads in place (cook_route.STACK_SHELVES).
+    sys.path.insert(0, str(cook_root / "scripts"))
+    import cook_route  # noqa: E402
+    indexes += [cook_root / "stacks" / d / "_INDEX.md" for d in cook_route.STACK_SHELVES
+                if (cook_root / "stacks" / d / "_INDEX.md").is_file()]
     if not indexes:
         print(f"no _INDEX.md found under {standards_root}", file=sys.stderr)
         sys.exit(2)

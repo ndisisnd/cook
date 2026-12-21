@@ -24,7 +24,8 @@ Subcommands
                     Simple flags (--security, --react, --global) are validated
                     against tag-vocabulary.json routes_to. Compound sub-ref flags
                     (--react:hooks) load a single ref from a domain shelf; format
-                    is <domain>:<ref> where ref is a stem under standards/<domain>/refs/.
+                    is <domain>:<ref> where ref is a stem under standards/<domain>/refs/
+                    (or stacks/<domain>/refs/ for a stack shelf such as python).
                     Unknown flag → non-zero exit with usage.
       --prose TEXT  Prose argument. Any non-empty prose causes status: "skip"
                     (LLM must run; no deterministic cache key possible).
@@ -323,6 +324,12 @@ def derive_domains(files, frameworks, project: Path):
             hints.add("flutter" if has_flutter else "dart")
         elif suf == ".swift":
             hints.add("swift")
+        elif suf in (".py", ".pyi"):
+            # v1.12.0: Python is one shelf (stacks/python, read in place), so the
+            # extension alone decides it, like .swift and .dart. No manifest
+            # signal: a pyproject.toml beside a web app must not pull Python
+            # into a web task (route by the files touched).
+            hints.add("python")
         elif suf in (".css", ".scss", ".sass", ".less", ".pcss", ".postcss"):
             # A stylesheet extension unambiguously means the css shelf regardless
             # of framework — like .swift→swift and .dart→dart. Utility-framework
@@ -430,6 +437,9 @@ def gather(explicit_paths: list[str], project: Path) -> dict:
         "frameworks": frameworks,
         "domain_hints": domain_hints,
         "concern_hints": concern_hints,
+        # Only copies of shelves a touched file points at: a web task in a
+        # project with a python setup copy keeps its old cache key.
+        "project_copies": [d for d in cook_route.project_copies(project) if d in domain_hints],
         "confidence": confidence,
         "fallback": fallback,
     }
@@ -464,10 +474,7 @@ def valid_domain_flags() -> set:
 
 def valid_sub_flags(domain: str) -> set:
     """Return valid ref stems for a domain (file names without .md extension)."""
-    refs_dir = COOK_ROOT / "standards" / domain / "refs"
-    if not refs_dir.is_dir():
-        return set()
-    return {p.stem for p in refs_dir.glob("*.md")}
+    return set(cook_route.refs_of(domain))  # standards/<d>/refs, or a stack shelf's refs
 
 
 def fingerprint(signals: dict, flags=None) -> str:
@@ -489,6 +496,10 @@ def fingerprint(signals: dict, flags=None) -> str:
         # v1.2.0 P5b: a file's content can select a ref (an inline test), so the
         # key must change with it. Absent when nothing matched: old keys stay valid.
         basis["content_hits"] = signals["content_hits"]
+    if signals.get("project_copies"):
+        # v1.12.0: the project holds its own copy of a stack shelf, so the payload
+        # leaves that shelf out; the key must change with it. Absent otherwise.
+        basis["project_copies"] = signals["project_copies"]
     if flags:
         basis["flags"] = sorted(flags)
         # v1.2.0 P5: a bare domain flag now selects refs from `files`; entries

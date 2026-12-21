@@ -1,6 +1,6 @@
 # Cook Flag Reference
 
-Complete list of every valid `/cook` flag. Generated from `vocab/tag-vocabulary.json` and `standards/*/refs/` at runtime — this file is a snapshot; the vocab and disk are the source of truth.
+Complete list of every valid `/cook` flag. Generated from `vocab/tag-vocabulary.json`, `standards/*/refs/` and (for `--python`) `stacks/python/refs/` at runtime — this file is a snapshot; the vocab and disk are the source of truth.
 
 ---
 
@@ -199,6 +199,18 @@ Pairing a bare domain flag with one or more of its **own** sub-ref flags loads t
 | `--react:state-management` | `standards/react/refs/state-management.md` |
 | `--react:testing` | `standards/react/refs/testing.md` |
 | `--react:tooling` | `standards/react/refs/tooling.md` |
+
+### `--python`
+
+Since v1.12.0. The Python rules are the python stack's own, read in place from `stacks/python/` (there is no `standards/python/`). When the project already holds the setup copy (`.claude/skills/cook-python/`), every `stacks/python/` file is left out and the envelope carries `project_copies: ["python"]`.
+
+| Flag | Loads |
+|---|---|
+| `--python` | `stacks/python/SKILL.md` + refs matched by the touched files or a `content:` signal in a `.py`/`.pyi` file (full shelf if there are no file signals) |
+| `--python:all` | `stacks/python/SKILL.md` + all refs |
+| `--python:ai` | `stacks/python/refs/ai.md` |
+| `--python:api` | `stacks/python/refs/api.md` |
+| `--python:data` | `stacks/python/refs/data.md` |
 
 ### `--supabase`
 

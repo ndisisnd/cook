@@ -47,6 +47,8 @@ Output: one compact JSON envelope on stdout:
   dropped_for_budget, needs_llm, platform_ambiguous,
   stale_reason (when stale), fallback_reason ("no_file_signals" when a bare
   domain flag had no prose and no touched files, so it loaded the full shelf),
+  project_copies (v1.12.0, only when non-empty: stack shelves such as python
+  left out because the project holds its own `.claude/skills/cook-<d>/` copy),
   llm_input (only when needs_llm), explain (only with --explain).
 
 Exit codes: 0 ok, 1 invalid flag (message on stderr), 2 usage or internal error.
@@ -177,6 +179,7 @@ def task_gap(ctx: dict, signals: dict, cached) -> list[str]:
     if cl["needs_llm"]:
         return []
     skills, _conf, _fb = derive_auto(cl, signals, ctx["task"], p0=True)
+    skills = cook_route.drop_project_copies(skills, cook_route.project_copies(ctx["project"]))
     have = set(cached)
     return [s for s in skills if s not in have]
 
@@ -188,7 +191,13 @@ def do_compile(skills, out: Path, budget):
 
 def finish(ctx: dict, *, status, fp, skills, tags, confidence, fallback,
            stale_reason=None, platform_ambiguous=False, cacheable=True):
-    """Compile, persist (when cacheable), record telemetry, build the envelope."""
+    """Compile, persist (when cacheable), record telemetry, build the envelope.
+    A stack shelf the project already holds (`.claude/skills/cook-<d>/`) is
+    left out here, on every path: the project's own copy wins."""
+    held = cook_route.project_copies(ctx["project"])
+    kept = cook_route.drop_project_copies(skills, held)
+    copies = [d for d in held if any(s.startswith(f"stacks/{d}/") for s in skills)]
+    skills = kept
     prose_mode = ctx["mode"] == "explicit-prose"
     out = cook_cache.STATE_DIR / ("payload-prose.md" if prose_mode else f"payload-{fp}.md")
     comp = do_compile(skills, out, ctx["budget"])
@@ -214,6 +223,8 @@ def finish(ctx: dict, *, status, fp, skills, tags, confidence, fallback,
                    fallback_reason=fallback_reason(ctx))
     if cache_error:
         env["cache_error"] = cache_error
+    if copies:
+        env["project_copies"] = copies
     if ctx.get("explain"):
         env["explain"] = build_explain(ctx, skills, fallback)
     return env
@@ -311,6 +322,16 @@ def run(ctx: dict, resume_tags=None, resume_fp: str | None = None) -> dict:
             status = "stale"
             lk["stale_reason"] = ("the task text needs files the cached entry lacks: "
                                   + ", ".join(gap))
+    # The key carries project_copies only when a touched file points at the
+    # shelf, so an entry routed by task text alone may predate the project's
+    # own copy. Never serve it with that shelf inside.
+    if status == "hit":
+        cached = lk["routing"].get("skills", [])
+        held = [s for s in cached if s not in cook_route.drop_project_copies(
+            cached, cook_route.project_copies(project))]
+        if held:
+            status = "stale"
+            lk["stale_reason"] = "the project now holds its own copy of: " + ", ".join(held)
 
     if status == "hit" and lk["compile_needed"] is False:
         p = lk["payload"]

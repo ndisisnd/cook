@@ -4,6 +4,25 @@ All notable changes to this project are documented here, newest first.
 
 ---
 
+## 2026-12-21
+
+### [38] — Python rules reach every Python task
+
+A Python task now gets cook's Python rules in any project, not only in projects that ran stack setup. The rules stay in one place, the Python stack, so the two can never drift apart. A project that already ran setup keeps its own copy, and cook does not load the rules a second time.
+
+Spec: v1.12.0-plan, phases 1–4 (workspace/update/v1.12.0-plan.md)
+
+- `scripts/cook_route.py`: Added — `STACK_SHELVES` (allow-list, only `python`): a domain with no `standards/<d>/` is read in place from `stacks/<d>/`; `shelf_base`, `shelf_domains`, `project_copies`, `drop_project_copies`
+  - Changed — content signals are scanned per extension (`content_tokens_by_ext`): stack signals only in `.py`/`.pyi`, every other shelf's signals in JS/TS files as before, each group with its own 200-file cap
+- `stacks/python/_INDEX.md`: Added — routing index, read in place, never copied by setup (`api` on `content:fastapi`, `data` on polars/pandas/numpy/duckdb, `ai` on anthropic)
+- `vocab/tag-vocabulary.json`: Added — `python` tag → `domain:python`; aliases taken from the stack rules only; words other languages share (`anthropic`, `uv`, `dataframe`, `TestClient`) never route Python on their own
+- `scripts/cook_cache.py`: Changed — a `.py`/`.pyi` file is the `python` domain hint (no manifest signal, so `pyproject.toml` never adds Python to a web task); `--python:<ref>` sub-flags are read from the stack's refs; `project_copies` is in the signals and the cache key only when a touched file points at that shelf, so web tasks keep their keys
+- `scripts/cook_run.py`: Changed — every path that compiles leaves out stack files the project already holds (`.claude/skills/cook-<d>/`) and says so in `project_copies`; the cached-entry gap check does the same, so the repeat run is a hit; a cached entry that still holds a copied shelf's files is stale
+- `scripts/cook_telemetry.py`: Changed — groups `stacks/<d>/...` paths like `standards/<d>/...`
+- `scripts/check_index_routes.py`, `scripts/gen_install_files.py`, `install.sh`: Changed — check and ship `stacks/python/_INDEX.md`
+- `README.md`, `ARCHITECTURE.md`, `FLAG-LIST.md`, `SKILL.md`: Changed — Python domain, `--python` flags, stack shelves
+- Follow-up: 24 statements in the Python rules assume stack tooling (for example "the stack already checks …" or "sockets are blocked"). They read false without setup. A later release should reword them; the audit is in the plan.
+
 ## 2026-12-20
 
 ### [37] — cook v1.11.0: Go stack and security rules built from your code (release)
