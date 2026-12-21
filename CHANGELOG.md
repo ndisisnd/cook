@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-21
 
+### [39] — cook v1.12.0: Python rules reach every Python task (release)
+
+cook v1.12.0 is ready: a Python task gets cook's Python rules in any project, and a project that ran setup keeps its own copy without loading the rules twice.
+
+Spec: v1.12.0-plan, phase 5 (workspace/update/v1.12.0-plan.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.12.0
+- `RELEASES.md`: Added — v1.12.0 notes
+- Tag: `v1.12.0`
+
 ### [38] — Python rules reach every Python task
 
 A Python task now gets cook's Python rules in any project, not only in projects that ran stack setup. The rules stay in one place, the Python stack, so the two can never drift apart. A project that already ran setup keeps its own copy, and cook does not load the rules a second time.

@@ -2,6 +2,18 @@
 
 What's new for you, release by release.
 
+## v1.12.0 — 2026-12-21
+
+> Python tasks now get cook's Python rules in every project, with or without stack setup.
+
+### ✨ New
+
+- Python rules everywhere. Touch a `.py` file, or name a Python library such as FastAPI, Polars or pandas, and cook loads the Python rules. It adds the FastAPI, data or Anthropic SDK guide when your code uses that library. Before this, Python rules only reached projects that had run `/cook --setup`.
+- One copy of the rules. cook reads them straight from its Python stack, so the stack and the routed rules can never disagree.
+- No double loading. A project that ran setup already has the rules in `.claude/skills/cook-python/`. cook uses that copy and leaves its own out, whatever version the copy is.
+- New flags: `--python`, `--python:all`, `--python:api`, `--python:data`, `--python:ai`.
+- Nothing changes for other languages. A web file in a repo that also holds Python still gets only web rules.
+
 ## v1.11.0 — 2026-12-20
 
 > Go projects now get a pre-built cook stack, and setup adds security rules based on what your code actually uses.
