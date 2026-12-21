@@ -39,7 +39,7 @@ def stack_files(listed: list[str]) -> set[str]:
     for manifest in sorted((ROOT / "stacks").glob("*/stack.json")):
         base = f"stacks/{manifest.parent.name}/"
         data = json.loads(manifest.read_text(encoding="utf-8"))
-        exact = {base + "stack.json", base + "SKILL.md"}
+        exact = {base + "stack.json", base + "SKILL.md", base + "_INDEX.md"}  # v1.12.0: router reads it
         exact |= {base + f["from"] for f in data.get("files", []) if f.get("from")}
         floor = data.get("floor") or {}
         if floor.get("config"):

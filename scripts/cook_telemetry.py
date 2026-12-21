@@ -129,7 +129,7 @@ def group_standards(skills: list[str]) -> dict[str, list[str]]:
         if not rel:
             continue
         parts = Path(rel).parts
-        if parts and parts[0] == "standards":
+        if parts and parts[0] in ("standards", "stacks"):
             parts = parts[1:]
         # A bare token (e.g. "x", "global") is not a standards path — drop it
         # rather than log a phantom folder/standard pair.

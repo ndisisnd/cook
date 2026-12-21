@@ -2,7 +2,16 @@
 """cook routing: derive the skill list from routes (auto) or flags (explicit).
 
 One implementation shared by the product (scripts/cook_run.py) and the gate
-(verify/routing_parity.py). Stdlib only. No I/O besides reading standards/.
+(verify/routing_parity.py). Stdlib only. No I/O besides reading standards/
+and the allow-listed stack shelves (STACK_SHELVES).
+
+Stack shelves (v1.12.0): a domain with no `standards/<d>/` folder whose name is
+on STACK_SHELVES is read in place from `stacks/<d>/` (its SKILL.md, refs/ and
+_INDEX.md), so the stack's rules serve every task of that language without a
+copy. Paths are then `stacks/<d>/SKILL.md` and `stacks/<d>/refs/<r>.md`; every
+rule below applies unchanged. Content signals of a stack shelf are scanned in
+that language's files only (STACK_EXTS); every other shelf's signals are
+scanned in SCAN_EXTS files only, so the two never mix.
 
 Skill-list rule (deterministic; keep it identical before and after each phase)
 -------------------------------------------------------------------------
@@ -72,6 +81,12 @@ SCAN_EXTS = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"}
 
 COOK_ROOT = Path(__file__).resolve().parent.parent
 
+# v1.12.0: domains read from stacks/<d>/ when standards/<d>/ is missing. An
+# explicit allow-list: a stack folder alone (stacks/go/) never routes.
+STACK_SHELVES = ("python",)
+# Source files whose content a stack shelf's `content:` signals are matched in.
+STACK_EXTS = {"python": {".py", ".pyi"}}
+
 # Explicit mode: platform shelf -> the shared shelf it always needs.
 CO_SHELVES = {"ios": "apple", "macos": "apple"}
 
@@ -127,19 +142,59 @@ def keyword_matches(kw: str, prose: str) -> bool:
                      prose, re.IGNORECASE) is not None
 
 
+# ------------------------------------------------------------------ shelves
+
+def is_stack_shelf(domain: str) -> bool:
+    """True when `domain` is served from stacks/<d>/ (allow-listed, no standards/<d>/)."""
+    return (domain in STACK_SHELVES
+            and not (COOK_ROOT / "standards" / domain).is_dir()
+            and (COOK_ROOT / "stacks" / domain / "SKILL.md").is_file())
+
+
+def shelf_base(domain: str) -> str:
+    """Folder of a shelf relative to the cook root: standards/<d> or stacks/<d>."""
+    return f"stacks/{domain}" if is_stack_shelf(domain) else f"standards/{domain}"
+
+
+def shelf_domains() -> list[str]:
+    """Every shelf with an _INDEX.md: the standards shelves plus the stack shelves."""
+    out = {p.parent.name for p in (COOK_ROOT / "standards").glob("*/_INDEX.md")}
+    out |= {d for d in STACK_SHELVES
+            if is_stack_shelf(d) and (COOK_ROOT / shelf_base(d) / "_INDEX.md").is_file()}
+    return sorted(out)
+
+
+def project_copies(project) -> list[str]:
+    """Stack shelves the project already holds as its own skill copy
+    (`.claude/skills/cook-<d>/`, written by stack setup). The router then leaves
+    that shelf out of the payload: the project's copy wins, whatever its version."""
+    if project is None:
+        return []
+    root = Path(project)
+    return [d for d in STACK_SHELVES if (root / ".claude" / "skills" / f"cook-{d}").is_dir()]
+
+
+def drop_project_copies(skills: list[str], copies: list[str]) -> list[str]:
+    """`skills` without the files of every shelf in `copies`."""
+    if not copies:
+        return list(skills)
+    gone = tuple(f"stacks/{d}/" for d in copies)
+    return [s for s in skills if not s.startswith(gone)]
+
+
 # --------------------------------------------------------------- index parse
 
 ARROW_RE = re.compile(r"→\s*([^|]+?)\s*(?:ref|refs)?\s*$")
 
 
 def refs_of(domain: str) -> list[str]:
-    d = COOK_ROOT / "standards" / domain / "refs"
+    d = COOK_ROOT / shelf_base(domain) / "refs"
     return sorted(p.stem for p in d.glob("*.md")) if d.is_dir() else []
 
 
 def index_rows(domain: str) -> list[dict]:
     """Rows of the domain _INDEX.md that name a ref: {refs, patterns, keywords}."""
-    idx = COOK_ROOT / "standards" / domain / "_INDEX.md"
+    idx = COOK_ROOT / shelf_base(domain) / "_INDEX.md"
     if not idx.exists():
         return []
     have = refs_of(domain)
@@ -172,7 +227,7 @@ CORE_RE = re.compile(r"^\s*>?\s*Core refs \(auto mode\):\s*(.+?)\s*$", re.M)
 
 def core_names(domain: str) -> list[str]:
     """Names on the shelf's `Core refs (auto mode):` line, as written (no validation)."""
-    idx = COOK_ROOT / "standards" / domain / "_INDEX.md"
+    idx = COOK_ROOT / shelf_base(domain) / "_INDEX.md"
     if not idx.exists():
         return []
     m = CORE_RE.search(idx.read_text(encoding="utf-8"))
@@ -207,31 +262,50 @@ def _token_regex(tok: str) -> re.Pattern:
     return re.compile(left + re.escape(tok) + right)
 
 
+def content_tokens_by_ext() -> dict[str, list[str]]:
+    """{extension: sorted unique `content:` tokens scanned in files of that
+    extension}. Standards shelves feed SCAN_EXTS; a stack shelf feeds only its
+    STACK_EXTS, so a Python signal is never looked for in a .ts file."""
+    out: dict[str, set] = {}
+    for d in shelf_domains():
+        toks = {t for row in index_rows(d) for t in row["contents"] if t}
+        if not toks:
+            continue
+        exts = STACK_EXTS.get(d, set()) if is_stack_shelf(d) else SCAN_EXTS
+        for e in exts:
+            out.setdefault(e, set()).update(toks)
+    return {e: sorted(t) for e, t in out.items()}
+
+
 def content_tokens() -> list[str]:
     """Every `content:` token of every shelf index, sorted and unique."""
-    out = set()
-    for idx in sorted((COOK_ROOT / "standards").glob("*/_INDEX.md")):
-        for row in index_rows(idx.parent.name):
-            out.update(t for t in row["contents"] if t)
-    return sorted(out)
+    return sorted({t for toks in content_tokens_by_ext().values() for t in toks})
 
 
 def scan_contents(project: Path, files: list[str]) -> dict[str, list[str]]:
     """{path: [tokens]} for touched files that contain an index content signal.
 
-    Reads at most SCAN_FILES source files (SCAN_EXTS: ts, tsx, js, jsx, mjs, cjs,
-    mts, cts; never manifests or lockfiles, whose dependency lists name every
-    test tool) and SCAN_BYTES bytes of each; skips files that are missing,
+    Reads at most SCAN_FILES source files per group (SCAN_EXTS: ts, tsx, js, jsx, mjs, cjs,
+    mts, cts, plus each stack shelf's STACK_EXTS such as py, pyi; never manifests
+    or lockfiles, whose dependency lists name every tool) and SCAN_BYTES bytes of
+    each; a file is matched only against the tokens of its extension; skips files that are missing,
     outside the project, or binary. Deterministic: the result depends
     only on the file bytes and the index tokens. Empty dict when nothing matches.
     """
-    toks = content_tokens()
-    if not toks:
+    by_ext = content_tokens_by_ext()
+    if not by_ext:
         return {}
-    rx = {t: _token_regex(t) for t in toks}
+    rx = {t: _token_regex(t) for toks in by_ext.values() for t in toks}
     root = Path(project).resolve()
     hits: dict[str, list[str]] = {}
-    for f in [x for x in sorted(files) if Path(x).suffix.lower() in SCAN_EXTS][:SCAN_FILES]:
+    # SCAN_FILES caps the JS/TS files and, separately, each stack shelf's files,
+    # so touched .py files never push a .ts file out of the scan.
+    groups = [SCAN_EXTS] + [STACK_EXTS[d] for d in STACK_SHELVES if d in STACK_EXTS]
+    eligible: set[str] = set()
+    for g in groups:
+        eligible.update([x for x in sorted(files)
+                         if Path(x).suffix.lower() in g & by_ext.keys()][:SCAN_FILES])
+    for f in sorted(eligible):
         try:
             p = (root / f).resolve()
             if root != p and root not in p.parents:
@@ -245,7 +319,7 @@ def scan_contents(project: Path, files: list[str]) -> dict[str, list[str]]:
         if b"\0" in raw[:1024]:
             continue
         text = raw.decode("utf-8", errors="ignore")
-        found = [t for t in toks if rx[t].search(text)]
+        found = [t for t in by_ext[Path(f).suffix.lower()] if rx[t].search(text)]
         if found:
             hits[f] = found
     return hits
@@ -277,9 +351,10 @@ def domain_refs_auto(domain: str, paths: list[str], prose: str,
 # ----------------------------------------------------------------- skill list
 
 def rel(domain: str, ref: str | None = None) -> str:
+    base = shelf_base(domain)
     if ref is None:
-        return f"standards/{domain}/SKILL.md"
-    return f"standards/{domain}/refs/{ref}.md"
+        return f"{base}/SKILL.md"
+    return f"{base}/refs/{ref}.md"
 
 
 def skill_list_auto(routes: list[str], paths: list[str], prose: str,
@@ -403,8 +478,8 @@ def index_paths(skills: list[str]) -> list[str]:
     out = []
     for s in skills:
         parts = s.split("/")
-        if len(parts) >= 2 and parts[0] == "standards":
-            idx = f"standards/{parts[1]}/_INDEX.md"
+        if len(parts) >= 2 and parts[0] in ("standards", "stacks"):
+            idx = f"{parts[0]}/{parts[1]}/_INDEX.md"
             if idx not in out and (COOK_ROOT / idx).exists():
                 out.append(idx)
     return out
@@ -422,7 +497,8 @@ def _dedupe(items: list[str]) -> list[str]:
 # -------------------------------------------------------------------- explain
 
 def _split_skill(path: str):
-    """standards/<d>/SKILL.md -> (d, None); standards/<d>/refs/<r>.md -> (d, r)."""
+    """<base>/<d>/SKILL.md -> (d, None); <base>/<d>/refs/<r>.md -> (d, r).
+    <base> is standards or, for a stack shelf, stacks."""
     parts = path.split("/")
     if len(parts) == 3:
         return parts[1], None
