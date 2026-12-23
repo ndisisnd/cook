@@ -40,6 +40,8 @@ Auto mode (protocol-manual.md Steps 3-5):
         and reaches this module as `hits`.
       - one of its keywords occurs in the task text (case-insensitive,
         word-bounded). Keywords are comma-separated cells.
+    Exception (v1.13.0): on a Cypress-only task (`cypress_only`) the typescript
+    and react `testing` refs stay out: they cover Vitest, Jest and Testing Library.
 
 Core refs (auto mode only): a shelf `_INDEX.md` may carry one line
 `Core refs (auto mode): hooks, performance, global/error-handling`. Each name is
@@ -183,6 +185,124 @@ def drop_project_copies(skills: list[str], copies: list[str]) -> list[str]:
     return [s for s in skills if not s.startswith(gone)]
 
 
+# ------------------------------------------------------------ Cypress files
+
+# v1.13.0: Cypress uses `describe(` and `it(` too, but Vitest/Jest and Testing
+# Library advice is wrong inside a Cypress test.
+CYPRESS_FILE_RE = re.compile(
+    r"(?:^|/)cypress/|(?:^|/)cypress\.(?:config\.[a-z]+|env\.json)$|\.cy\.[jt]sx?$", re.I)
+CYPRESS_PROSE_RE = re.compile(r"(?<![A-Za-z0-9_])cypress(?![A-Za-z0-9_])", re.I)
+UNIT_TEST_PROSE_RE = re.compile(
+    r"(?<![A-Za-z0-9_])(?:vitest|jest|testing[- ]library|rtl|msw|unit tests?)(?![A-Za-z0-9_])", re.I)
+UNIT_TEST_FILE_RE = re.compile(r"\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|/)__tests__/", re.I)
+# (shelf, ref) pairs written for the other test runners.
+UNIT_TEST_REFS = {"typescript": "testing", "react": "testing"}
+
+
+def is_cypress_file(path: str) -> bool:
+    return CYPRESS_FILE_RE.search(path) is not None
+
+
+def cypress_only(paths: list[str], prose: str, hits: dict | None = None) -> bool:
+    """True when the task's tests are Cypress tests and nothing points at another
+    runner: no other test file or test content is touched, and the text names none."""
+    if not (any(is_cypress_file(p) for p in paths) or CYPRESS_PROSE_RE.search(prose or "")):
+        return False
+    if UNIT_TEST_PROSE_RE.search(prose or ""):
+        return False
+    if any(UNIT_TEST_FILE_RE.search(p) and not is_cypress_file(p) for p in paths):
+        return False
+    return not any(content_hit(row, hits) for d, ref in UNIT_TEST_REFS.items()
+                   for row in index_rows(d) if ref in row["refs"])
+
+
+# ------------------------------------------------------- Kubernetes manifests
+
+# v1.13.0: a manifest is an ordinary .yaml file, so only its content tells.
+YAML_EXTS = {".yaml", ".yml"}
+K8S_API_RE = re.compile(r"""(?m)^apiVersion:[ \t]*["']?([^\s"'#].*?)["']?[ \t]*(?:#.*)?\r?$""")
+K8S_KIND_RE = re.compile(r"""(?m)^kind:[ \t]*["']?([A-Z]\w*|\{\{.*)""")
+# Tools that borrow the apiVersion + kind shape for files no cluster ever gets.
+NOT_K8S_API_RE = re.compile(
+    r"^(?:backstage\.io|skaffold|eksctl\.io|kind\.x-k8s\.io|openslo|k3d\.io|ctlptl\.dev|kuttl\.dev"
+    r"|chainsaw\.kyverno\.io|cli\.kyverno\.io|krew\.googlecontainertools\.github\.com|kpt\.dev"
+    r"|deploy\.cloud\.google\.com|k0sctl\.k0sproject\.io|kops\.k8s\.io|kubeadm\.k8s\.io|audit\.k8s\.io"
+    r"|apiserver(?:\.config)?\.k8s\.io|(?:kubelet|kubescheduler)\.config\.k8s\.io)/", re.I)
+
+
+def is_k8s_manifest(text: str) -> bool:
+    """True when one YAML document has `apiVersion:` and `kind:` at the start of a
+    line and is not another tool's config. Never parses: Helm templates are not YAML."""
+    for doc in re.split(r"(?m)^---(?:[ \t].*)?\r?$", text.lstrip("\ufeff")):
+        api, kind = K8S_API_RE.search(doc), K8S_KIND_RE.search(doc)
+        if not api or not kind or NOT_K8S_API_RE.match(api.group(1)):
+            continue
+        if api.group(1) == "v1" and kind.group(1) == "Config":      # a kubeconfig
+            continue
+        return True
+    return False
+
+
+def touches_kubernetes(project, files: list[str]) -> bool:
+    """True when a touched file is a Kubernetes manifest, a Kustomize file or part
+    of a Helm chart. Reads at most SCAN_FILES .yaml/.yml files, counted apart from
+    the source files `scan_contents` reads, so no other task's cache key changes."""
+    root = Path(project).resolve()
+    yamls = 0
+    for f in sorted(files):
+        p = Path(f)
+        name = p.name.lower()
+        if name in ("chart.yaml", "kustomization.yaml", "kustomization.yml"):
+            return True
+        full = (root / f).resolve()
+        if root not in full.parents:
+            continue
+        # chart/values*.yaml, chart/templates/**
+        chart = next((d for d in full.parents if d.name == "templates" and root in d.parents), None)
+        if chart is not None and (chart.parent / "Chart.yaml").is_file():
+            return True
+        if p.suffix.lower() not in YAML_EXTS:
+            continue
+        if name.startswith("values") and (full.parent / "Chart.yaml").is_file():
+            return True
+        if yamls < SCAN_FILES:
+            yamls += 1
+            if is_k8s_manifest(_read_small(full)):
+                return True
+    return False
+
+
+# --------------------------------------------------------- Cloudflare projects
+
+CLOUDFLARE_CONFIGS = ("wrangler.toml", "wrangler.json", "wrangler.jsonc",
+                      "wrangler.config.ts", "cloudflare.config.ts")
+CLOUDFLARE_CODE_EXTS = {".ts", ".mts", ".js", ".mjs"}
+
+
+def touches_cloudflare(project, files: list[str]) -> bool:
+    """True when a touched file is a Cloudflare config, or script code whose nearest
+    package folder holds one. UI files (.tsx, .jsx) and Cypress tests do not count."""
+    root = Path(project).resolve()
+    seen: dict[Path, bool] = {}
+    for f in sorted(files)[:SCAN_FILES]:
+        p = Path(f)
+        if p.name.lower() in CLOUDFLARE_CONFIGS:
+            return True
+        if p.suffix.lower() not in CLOUDFLARE_CODE_EXTS or is_cypress_file(f):
+            continue
+        full = (root / f).resolve()
+        if root not in full.parents:
+            continue
+        for d in full.parents:
+            if d not in seen:
+                seen[d] = any((d / c).is_file() for c in CLOUDFLARE_CONFIGS)
+            if seen[d]:
+                return True
+            if d == root or (d / "package.json").is_file():
+                break
+    return False
+
+
 # ------------------------------------------------------------ database engine
 
 # v1.12.2: the database shelf is written for PostgreSQL. On a task that is
@@ -191,7 +311,7 @@ def drop_project_copies(skills: list[str], copies: list[str]) -> list[str]:
 ENGINE_PROSE = {
     "postgres": r"postgres(?:ql)?|psql|plpgsql|pgbouncer|supabase",
     "mysql": r"mysql2?|mariadb|innodb",
-    "sqlite": r"sqlite3?|better-sqlite3|libsql",
+    "sqlite": r"sqlite3?|better-sqlite3|libsql|cloudflare d1|d1 (?:database|migration)s?",
 }
 ENGINE_SQL = {
     "postgres": r"timestamptz|bigserial|serial|plpgsql|concurrently|as\s+identity|row\s+level\s+security",
@@ -216,6 +336,9 @@ ENGINE_DEPS = {
 }
 # Redis rules share database/SKILL.md, so a task that names Redis keeps that file.
 REDIS_RE = re.compile(r"(?<![A-Za-z0-9_])(?:redis|valkey|ioredis|ttl|eviction)(?![A-Za-z0-9_])", re.I)
+
+
+D1_BINDING_RE = re.compile(r'''(?m)^\s*(?:\[\[(?:env\.[\w-]+\.)?d1_databases\]\]|"d1_databases"\s*:|[^/\n]*\bbindings\.d1\()''')
 
 
 def _one_engine(found: set) -> str | None:
@@ -263,7 +386,11 @@ def _folder_engine(d: Path) -> str | None:
     for f in [d / "pyproject.toml", *sorted(d.glob("requirements*.txt"))]:
         names |= {n.lower() for n in re.findall(r"""(?m)(?:^|["'])\s*([A-Za-z][A-Za-z0-9_-]*)""", _read_small(f))}
     names |= {re.sub(r"/v\d+$", "", n) for n in re.findall(r"(?m)^\s*(?:require\s+)?(\S+/\S+)\s+v\d", _read_small(d / "go.mod"))}
-    return _one_engine({e for e, deps in ENGINE_DEPS.items() if deps & names})
+    engines = {e for e, deps in ENGINE_DEPS.items() if deps & names}
+    # Cloudflare D1 is SQLite (v1.13.0). Starter configs carry it commented out.
+    if any(D1_BINDING_RE.search(_read_small(d / c)) for c in CLOUDFLARE_CONFIGS):
+        engines.add("sqlite")
+    return _one_engine(engines)
 
 
 def db_engine(project, files: list[str], text: str) -> str | None:
@@ -421,7 +548,8 @@ def scan_contents(project: Path, files: list[str]) -> dict[str, list[str]]:
     mts, cts, plus each stack shelf's STACK_EXTS such as py, pyi; never manifests
     or lockfiles, whose dependency lists name every tool) and SCAN_BYTES bytes of
     each; a file is matched only against the tokens of its extension; skips files that are missing,
-    outside the project, or binary. Deterministic: the result depends
+    outside the project, or binary, and Cypress files (their `describe(` would
+    pull in the Vitest/Jest ref). Deterministic: the result depends
     only on the file bytes and the index tokens. Empty dict when nothing matches.
     """
     by_ext = content_tokens_by_ext()
@@ -436,7 +564,8 @@ def scan_contents(project: Path, files: list[str]) -> dict[str, list[str]]:
     eligible: set[str] = set()
     for g in groups:
         eligible.update([x for x in sorted(files)
-                         if Path(x).suffix.lower() in g & by_ext.keys()][:SCAN_FILES])
+                         if Path(x).suffix.lower() in g & by_ext.keys()
+                         and not is_cypress_file(x)][:SCAN_FILES])
     for f in sorted(eligible):
         try:
             p = (root / f).resolve()
@@ -477,6 +606,8 @@ def domain_refs_auto(domain: str, paths: list[str], prose: str,
                or any(keyword_matches(k, prose) for k in row["keywords"]))
         if hit:
             chosen.update(row["refs"])
+    if UNIT_TEST_REFS.get(domain) in chosen and cypress_only(paths, prose, hits):
+        chosen.discard(UNIT_TEST_REFS[domain])
     return sorted(chosen)
 
 
@@ -773,7 +904,9 @@ def explain(skills: list[str], *, flags: list[str], text: str, paths: list[str],
                 why = (f"no concern:{r} route, and no loaded shelf lists global/{r} "
                        f"as a core ref")
             else:
-                why = ("no _INDEX.md file pattern or keyword matched"
+                why = ("a Cypress task: this ref covers other test runners"
+                       if UNIT_TEST_REFS.get(d) == r and cypress_only(paths, text, hits) else
+                       "no _INDEX.md file pattern or keyword matched"
                        if any(r in row["refs"] for row in index_rows(d))
                        else "no _INDEX.md row names this ref")
             dropped.append({"path": p, "why": why})

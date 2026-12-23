@@ -89,6 +89,7 @@ FILES=(
   stacks/python/refs/ai.md
   stacks/python/refs/api.md
   stacks/python/refs/data.md
+  stacks/python/refs/typecheckers.md
   stacks/python/sgconfig.yml
   stacks/python/stack.json
   stacks/stack.schema.json
@@ -111,6 +112,8 @@ FILES=(
   standards/apple/SKILL.md
   standards/apple/_INDEX.md
   standards/apple/refs/tooling.md
+  standards/cloudflare/SKILL.md
+  standards/cloudflare/_INDEX.md
   standards/css/SKILL.md
   standards/css/_INDEX.md
   standards/css/refs/accessibility.md
@@ -149,6 +152,7 @@ FILES=(
   standards/global/refs/cicd.md
   standards/global/refs/crypto.md
   standards/global/refs/error-handling.md
+  standards/global/refs/monitoring.md
   standards/global/refs/security.md
   standards/graphql/SKILL.md
   standards/graphql/_INDEX.md
@@ -162,6 +166,9 @@ FILES=(
   standards/ios/refs/navigation-and-ui.md
   standards/ios/refs/privacy-and-accounts.md
   standards/ios/refs/testing.md
+  standards/kubernetes/SKILL.md
+  standards/kubernetes/_INDEX.md
+  standards/kubernetes/refs/helm-kustomize.md
   standards/macos/SKILL.md
   standards/macos/_INDEX.md
   standards/macos/refs/distribution.md
@@ -204,6 +211,7 @@ FILES=(
   standards/swift/refs/tooling.md
   standards/typescript/SKILL.md
   standards/typescript/_INDEX.md
+  standards/typescript/refs/cypress.md
   standards/typescript/refs/security.md
   standards/typescript/refs/testing.md
   standards/typescript/refs/tooling.md

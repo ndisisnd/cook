@@ -235,7 +235,7 @@ manual flow. The text below is verbatim.
 - `--global` → `standards/global/SKILL.md` + every `standards/global/refs/*.md`
   — the complete global shelf, and the only explicit-mode opt-in to P0.
 - **Concern flag** (`--security`, `--auth`, `--crypto`, `--api-design`,
-  `--error-handling`, `--cicd`, `--ai`) →
+  `--error-handling`, `--cicd`, `--ai`, `--monitoring`) →
   `standards/global/refs/<concern>.md` only (no P0 SKILL.md).
 - **Bare domain flag** (`--<domain>`) → `standards/<domain>/SKILL.md` **always**
   loads; which refs load beside it depends on what else names that same domain:

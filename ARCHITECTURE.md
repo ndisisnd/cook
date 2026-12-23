@@ -55,7 +55,9 @@ SKILL.md (cook)               thin entry point: the one command + the needs_llm 
     ├── nodejs/          Node.js runtime (event loop, streams, process lifecycle)
     ├── database/        PostgreSQL + Redis
     ├── supabase/        Supabase platform (RLS, keys, Edge functions) — co-loads with database
-    └── graphql/         GraphQL schema + resolvers
+    ├── graphql/         GraphQL schema + resolvers
+    ├── cloudflare/      Cloudflare Workers, KV, D1, R2, Queues, Durable Objects
+    └── kubernetes/      Kubernetes manifests, Kustomize, Helm charts
 ```
 
 Each `standards/` folder contains a `SKILL.md`, an `_INDEX.md` (concern/ref routing table), and a `refs/` directory of detailed ref files.
@@ -82,7 +84,7 @@ The only model-side branching is Step 0 (the management flags `--init`, `--enabl
 1. **Resolve.** Builds a fingerprint from raw observable signals (files, frameworks, domain hints, concern hints) and checks the cache. Extensions are emitted as signals for classification but are not part of the fingerprint.
 2. **Hit.** The routing is cached and fresh, and the entry stores a finished payload: the script returns that payload with no compile and no `heal`. A changed source standard, a missing payload file or a changed compiler makes the entry `stale`. The auto-mode key holds the touched files, not the task text, so on a hit the script also matches the task text against the vocab (mechanical, no model): when the task names a shelf or ref the cached entry lacks (for example "React" on a lone `.ts` file), the entry is `stale` and is rebuilt for this task.
 3. **Miss or stale.** Matches the signals against the aliases in `vocab/tag-vocabulary.json`. The resulting canonical tags route to `concern:*` and `domain:*` targets.
-4. **Skill list.** `cook_route.py` derives it: global `SKILL.md` (P0, auto mode only), each routed concern ref, each routed domain `SKILL.md` plus the refs its `_INDEX.md` selects by file pattern, content signal (`content:<token>` in a touched source file, scanned once by `scan_contents`) or keyword, plus the shelf's core refs: an `_INDEX.md` line `Core refs (auto mode): ...` loads whenever that domain routes in auto mode (today only typescript uses it, for `global/error-handling`; react's core refs moved into its `SKILL.md` in v1.6.0). The `ios` and `macos` vocab tags also route to `domain:apple`, so every iOS or macOS task gets the shared Apple shelf. Stack shelves (v1.12.0): a domain on `STACK_SHELVES` in `cook_route.py` (today only `python`) that has no `standards/<d>/` folder is read in place from `stacks/<d>/` (`SKILL.md`, `refs/`, `_INDEX.md`), so the stack's rules serve every task of that language without a copy; a `.py` or `.pyi` file is the domain hint, and no manifest is, so a `pyproject.toml` beside a web app never adds Python to a web task. A stack shelf's `content:` signals are matched only in its own language's files (`STACK_EXTS`). When the project holds the setup copy (`.claude/skills/cook-<d>/`), `cook_run.py` leaves every `stacks/<d>/` file out on every path, the envelope says `project_copies`, and the cache key includes it. Payload headers and the budget drop order treat a stack shelf like any domain shelf. Database engine (v1.12.2): the `database` shelf is written for PostgreSQL, so in auto mode `cook_run.py` leaves it out when `db_engine` finds only MySQL or SQLite (task text, then touched `.sql` files, then the nearest ORM config or driver package); a task that names Redis keeps the shelf's `SKILL.md`, a SQLite task gets `refs/sqlite.md` in their place (v1.12.3); unknown or mixed evidence keeps everything, and the envelope lists the files as `engine_skipped`. Aliases match prose, extensions, frameworks and whole path segments, never part of a file name. Explicit flags use the path-list rules in `cook_route.py` instead.
+4. **Skill list.** `cook_route.py` derives it: global `SKILL.md` (P0, auto mode only), each routed concern ref, each routed domain `SKILL.md` plus the refs its `_INDEX.md` selects by file pattern, content signal (`content:<token>` in a touched source file, scanned once by `scan_contents`) or keyword, plus the shelf's core refs: an `_INDEX.md` line `Core refs (auto mode): ...` loads whenever that domain routes in auto mode (today only typescript uses it, for `global/error-handling`; react's core refs moved into its `SKILL.md` in v1.6.0). The `ios` and `macos` vocab tags also route to `domain:apple`, so every iOS or macOS task gets the shared Apple shelf. Stack shelves (v1.12.0): a domain on `STACK_SHELVES` in `cook_route.py` (today only `python`) that has no `standards/<d>/` folder is read in place from `stacks/<d>/` (`SKILL.md`, `refs/`, `_INDEX.md`), so the stack's rules serve every task of that language without a copy; a `.py` or `.pyi` file is the domain hint, and no manifest is, so a `pyproject.toml` beside a web app never adds Python to a web task. A stack shelf's `content:` signals are matched only in its own language's files (`STACK_EXTS`). When the project holds the setup copy (`.claude/skills/cook-<d>/`), `cook_run.py` leaves every `stacks/<d>/` file out on every path, the envelope says `project_copies`, and the cache key includes it. Payload headers and the budget drop order treat a stack shelf like any domain shelf. Database engine (v1.12.2): the `database` shelf is written for PostgreSQL, so in auto mode `cook_run.py` leaves it out when `db_engine` finds only MySQL or SQLite (task text, then touched `.sql` files, then the nearest ORM config or driver package); a task that names Redis keeps the shelf's `SKILL.md`, a SQLite task gets `refs/sqlite.md` in their place (v1.12.3); unknown or mixed evidence keeps everything, and the envelope lists the files as `engine_skipped`. A Cloudflare project whose config binds D1 counts as SQLite (v1.13.0). Kubernetes and Cloudflare (v1.13.0): a manifest is a plain YAML file and a Worker a plain script, so `touches_kubernetes` reads touched `.yaml`/`.yml` files (`apiVersion:` and `kind:` at line start in one document, minus other tools' configs; counted apart from the content scan) and `touches_cloudflare` looks for a Wrangler or `cf` config in the nearest package folder; both add a domain hint. Cypress (v1.13.0): Cypress files are left out of the content scan, and on a Cypress-only task (`cypress_only`) the typescript and react `testing` refs, written for other runners, stay out. Aliases match prose, extensions, frameworks and whole path segments, never part of a file name. Explicit flags use the path-list rules in `cook_route.py` instead.
 5. **Compile.** `cook_compile.py` deduplicates, buckets by layer (Universal → Domain → Concern), strips YAML frontmatter, concatenates with terse section headers, and writes the markdown and a section manifest. The payload content never transits the model's context.
 6. **Persist.** Writes the routing entry with the payload path (miss path only; never on a corrupt cache or for prose). Read failures are not routing failures and do not suppress the write; the compiler's `degraded` list is stamped onto the entry.
 7. **Record.** Best-effort telemetry; a failure never changes the exit code or the envelope.
@@ -157,7 +159,7 @@ defeats the cache's core guarantee that a hit never wakes the model).
 | Skill | Description |
 |---|---|
 | cook | Entry-point orchestrator: cache-first routing, classification, and payload compilation. |
-| global | Universal P0 rules that apply to every task: the one home for cross-language security (untrusted input, injection, output encoding, secrets, logging, access control), error handling and change quality. Concern refs (API design, error handling, security, auth, crypto, CI/CD, AI features) are loaded on top by cook. |
+| global | Universal P0 rules that apply to every task: the one home for cross-language security (untrusted input, injection, output encoding, secrets, logging, access control), error handling and change quality. Concern refs (API design, error handling, security, auth, crypto, CI/CD, AI features, error monitoring) are loaded on top by cook. |
 | flutter | Flutter/Dart UI standards covering widgets, state management, navigation, architecture, performance, and testing. |
 | dart | Dart 3.x language standards: null safety, patterns, sealed classes, records, class modifiers, naming, immutability, collections, async, and import organisation. |
 | swift | Swift 6.2+ language standards: optionals, error handling, strict concurrency (actors, Sendable, @MainActor), value types, protocols/generics, ARC, naming, and access control. Language-only; pairs with ios and macos for platform concerns. |
@@ -172,6 +174,8 @@ defeats the cache's core guarantee that a hit never wakes the model).
 | database | Database standards for PostgreSQL schema/migration/query design and Redis caching and cache invalidation. |
 | supabase | Supabase platform standards: Row-Level Security, the anon/service_role key boundary, Postgres/Edge function security, Storage, Realtime, and the CLI migration workflow. Co-loads with database on Supabase Postgres work. |
 | graphql | GraphQL schema design and resolver standards: authorization, nullability, DataLoader batching, operation limits, schema evolution, inputs and payloads. |
+| cloudflare | Cloudflare Workers platform standards: tool choice (Wrangler or cf), secrets, request isolation, background work, data store guarantees (KV, D1, Queues, Durable Objects), compatibility dates and tests. |
+| kubernetes | Kubernetes standards for manifests, Kustomize and Helm charts: container hardening, secrets, RBAC, probes, selectors, resources, images and API versions. |
 
 ---
 
@@ -189,7 +193,7 @@ defeats the cache's core guarantee that a hit never wakes the model).
 | Script | Role |
 |---|---|
 | `scripts/cook_run.py` | Single-call entry point. Runs lookup, classify, route, compile, cache write and telemetry in one process; owns `--args` parsing, `--resume`, `--show-skills` and `--explain`. |
-| `scripts/cook_route.py` | Skill-list rules (auto routes with `_INDEX.md` pattern and keyword matching; explicit-flag path list) and the `explain` reasons. Shared with `verify/routing_parity.py`. v1.12.0: `STACK_SHELVES` (allow-listed stack shelves read in place) and `project_copies` / `drop_project_copies` (skip a shelf the project already holds). |
+| `scripts/cook_route.py` | Skill-list rules (auto routes with `_INDEX.md` pattern and keyword matching; explicit-flag path list) and the `explain` reasons. Shared with `verify/routing_parity.py`. v1.12.0: `STACK_SHELVES` (allow-listed stack shelves read in place) and `project_copies` / `drop_project_copies` (skip a shelf the project already holds). v1.13.0: `touches_kubernetes`, `touches_cloudflare`, `cypress_only`. |
 | `scripts/cook_cache.py` | Implements the resolver (file-derivation cascade, fingerprint, lookup), cache writer (atomic tmp+rename, checksum stamps), and `heal` sub-command (degraded-flag reconciliation). |
 | `scripts/cook_compile.py` | Deterministic compiler: dedup, layer bucketing, frontmatter stripping, concatenation, degraded tracking. No LLM involvement. |
 | `scripts/check_index_routes.py` | CI / pre-commit validator. Fails the build if any `_INDEX.md` route target points at a missing file — upstream prevention for broken routing. |
@@ -246,6 +250,7 @@ Each shelf's `SKILL.md` holds its Critical and Major rules; refs hold depth that
 - `refs/crypto.md`: Algorithms, keys, encryption at rest and transport.
 - `refs/cicd.md`: Vendor-neutral CI/CD pipeline rules.
 - `refs/ai.md`: Code that calls AI models: prompts, tool calls, agents, retrieval (RAG) and MCP servers.
+- `refs/monitoring.md`: Error monitoring: what is collected, scrubbing, one owner per error, sampling and releases, with a Sentry section.
 
 ### apple
 
@@ -321,6 +326,7 @@ Each shelf's `SKILL.md` holds its Critical and Major rules; refs hold depth that
 
 ### typescript
 
+- `refs/cypress.md`: Cypress tests: reading secrets by version, `cy.session`, intercepts, waiting and selectors.
 - `refs/security.md`: TypeScript traps when parsing untrusted data, with Zod 4.
 - `refs/testing.md`: Vitest test patterns (Jest equivalents noted).
 - `refs/tooling.md`: Copy-ready `tsc`, ESLint and Vitest setup.

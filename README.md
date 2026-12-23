@@ -108,11 +108,11 @@ _Refer to [FLAG_LIST.md](FLAG-LIST.md) for the full list of flags_
 
 The `--flag` namespace is derived from `vocab/tag-vocabulary.json` and may grow as the vocabulary grows. Treat this list as a snapshot; the vocab file is the source of truth.
 
-**Shelf (1):** `--global` — loads `standards/global/SKILL.md` + all 7 concern refs (P0 + full concern set). Use when you want the global floor without auto-detection.
+**Shelf (1):** `--global` — loads `standards/global/SKILL.md` + all 8 concern refs (P0 + full concern set). Use when you want the global floor without auto-detection.
 
-**Concerns (7):** `--security`, `--auth`, `--crypto`, `--api-design`, `--error-handling`, `--cicd`, `--ai` — each loads one ref from `standards/global/refs/`; no P0. Architecture, performance and debugging rules now live in the always-loaded `standards/global/SKILL.md`.
+**Concerns (8):** `--security`, `--auth`, `--crypto`, `--api-design`, `--error-handling`, `--cicd`, `--ai`, `--monitoring` — each loads one ref from `standards/global/refs/`; no P0. Architecture, performance and debugging rules now live in the always-loaded `standards/global/SKILL.md`.
 
-**Domains (15):** `--react`, `--nextjs`, `--css`, `--flutter`, `--dart`, `--swift`, `--apple`, `--ios`, `--macos`, `--typescript`, `--nodejs`, `--database`, `--supabase`, `--graphql`, `--python` — loads the domain `SKILL.md` plus every ref with no file pattern in its `_INDEX.md` (always loads) and the refs whose file pattern matches the files the task touches (`--path`, else the git diff). With no file signals it loads the full shelf and the envelope says `fallback_reason: "no_file_signals"`. With prose, keyword matches are added. `--ios` and `--macos` also load the shared `--apple` shelf the same way (`--ios:all` adds the full `apple` shelf).
+**Domains (17):** `--react`, `--nextjs`, `--css`, `--flutter`, `--dart`, `--swift`, `--apple`, `--ios`, `--macos`, `--typescript`, `--nodejs`, `--database`, `--supabase`, `--graphql`, `--python`, `--cloudflare`, `--kubernetes` — loads the domain `SKILL.md` plus every ref with no file pattern in its `_INDEX.md` (always loads) and the refs whose file pattern matches the files the task touches (`--path`, else the git diff). With no file signals it loads the full shelf and the envelope says `fallback_reason: "no_file_signals"`. With prose, keyword matches are added. `--ios` and `--macos` also load the shared `--apple` shelf the same way (`--ios:all` adds the full `apple` shelf).
 
 **Full shelf:** `--<domain>:all` (for example `--react:all`) loads the `SKILL.md` and every ref of that domain, whatever the files.
 
@@ -137,7 +137,7 @@ python3 scripts/cook_run.py --project . --task "add a POST /orders route" --expl
 | Invocation | What loads |
 |---|---|
 | `/cook` | Auto-detect from git + manifests; loads global P0 + matched concerns + matched domains |
-| `/cook --global` | `standards/global/SKILL.md` + all 7 concern refs; no auto-detection |
+| `/cook --global` | `standards/global/SKILL.md` + all 8 concern refs; no auto-detection |
 | `/cook --security` | `standards/global/refs/security.md` only; no P0 |
 | `/cook --react --nextjs` | Both shelves in full; no P0 |
 | `/cook --ios` | `standards/ios/SKILL.md` + `standards/apple/SKILL.md` + the refs the files match; no P0 |
@@ -174,6 +174,8 @@ When enabled, each successful fire appends one record — the intent, the raw pr
 | Database | PostgreSQL 15+ (19 current): transaction-mode pooler traps, RLS outside Supabase, hardening, SQL traps, safe expand-contract migrations (`lock_timeout`, `NOT VALID`, `CONCURRENTLY`), and Redis/Valkey caching and invalidation |
 | Flutter | Flutter 3.50: widgets and lifecycle, security, error handling with a sealed `Result` type, state management (BLoC/Cubit/Riverpod), navigation (go_router, auto_route), networking (Dio), notifications, localization, CI/CD, and widget, bloc and golden tests. Uses the project's own design tokens and helpers rather than named house-style classes |
 | GraphQL | Authorization on every resolver, nullability, DataLoader batching, operation limits, schema evolution, inputs and payloads, plus a tooling kit (graphql-eslint, graphql-inspector, codegen) |
+| Cloudflare | Workers, KV, D1, R2, Queues and Durable Objects, for both Wrangler and the newer `cf` tool: secrets, request isolation, background work, what each data store guarantees, compatibility dates and tests |
+| Kubernetes | Plain manifests, Kustomize and Helm charts: container hardening, secrets, least-privilege access, probes, live selectors, resources, image tags and retired APIs. Recognised by what a YAML file contains, so CI and Compose files do not load it |
 | Apple | Rules shared by iOS, iPadOS and macOS apps (Xcode 27): SDK baseline, SwiftUI app structure and Observation state, Keychain, permissions and privacy manifests, sign-in and transport security, signing secrets, Liquid Glass, accessibility, localization and formatting, SwiftData/Core Data, plus release and CI signing checks. Loads with every iOS or macOS task |
 | iOS | Native iOS/iPadOS app development: scene lifecycle and the iOS 27 SDK rules, navigation and sheets, iPad and foldable adaptivity, UI components, background work, push, Live Activities and widgets, tracking and accounts, App Store distribution, and UI testing. iOS-only; shared Apple rules live in Apple |
 | macOS | Native macOS app development: Apple-silicon architectures, AppKit bridging, scenes, windows, menus and menu bar apps, App Sandbox and TCC, hardened runtime, Developer ID signing and notarization, Mac App Store and Sparkle distribution, XPC and login items. macOS-only; shared Apple rules live in Apple |

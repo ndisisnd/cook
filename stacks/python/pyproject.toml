@@ -1,4 +1,4 @@
-# cook python stack 0.3.2. Installed by copy; this project owns its copy.
+# cook python stack 0.4.0. Installed by copy; this project owns its copy.
 # Change dependencies with `uv add` / `uv remove`, never by hand. Do not loosen the tool config below.
 [project]
 name = "app"
