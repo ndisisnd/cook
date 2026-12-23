@@ -320,6 +320,13 @@ TAURI_CONFIG_RE = re.compile(r"^tauri(?:\.[a-z0-9-]+)*\.(?:toml|json5?)$")
 TAURI_CONFIGS = ("tauri.conf.json", "tauri.conf.json5", "Tauri.toml")
 TAURI_CARGO_RE = re.compile(r"(?m)^(?:tauri\s*=|\[(?:[\w.()'\"-]+\.)?dependencies\.tauri\])")
 REACT_DEPS = {"react", "next", "preact"}
+# v1.15.3, from a trial on real apps. A type borrowed from Electron does not make a
+# UI file part of the desktop side.
+ELECTRON_TYPE_IMPORT_RE = re.compile(
+    r"""\bimport\s+(?:type\b[^;"']*|\{\s*(?:type\s+[^,{}]+,?\s*)+\})\s*from\s*["']electron(?:/[a-z]+)?["']""")
+# Languages web rules never fit, even in a repository whose package.json has React.
+OTHER_LANG_EXTS = {".rs", ".go", ".py", ".pyi", ".rb", ".php", ".java", ".kt", ".kts", ".swift", ".dart",
+                   ".cs", ".c", ".h", ".cc", ".cpp", ".hpp", ".m", ".mm"}
 
 
 def _read_package(d: Path) -> dict:
@@ -349,10 +356,10 @@ def _up_to_root(root: Path, full: Path):
 
 
 def _ui_deps(root: Path, full: Path) -> dict:
-    """Dependencies of the nearest package.json that names React or Vue."""
+    """Dependencies of the nearest package.json that names React, Vue or Solid."""
     for d in _up_to_root(root, full):
         deps = _package_deps(d)
-        if deps.keys() & (REACT_DEPS | {"vue", "nuxt"}):
+        if deps.keys() & (REACT_DEPS | {"vue", "nuxt", "solid-js"}):
             return deps
     return {}
 
@@ -399,7 +406,9 @@ def vue_uses_typescript(project, f: str) -> bool:
 def is_electron_file(project, f: str) -> bool:
     """Packaging config, a script that imports `electron`, or a script in a main,
     preload or electron folder of a package that depends on `electron` itself
-    (never a name that only starts with it, such as electron-to-chromium)."""
+    (never a name that only starts with it, such as electron-to-chromium). An
+    `x.main.ts` name counts like the folder; `x.preload.ts` does not (Signal gives
+    that name to UI state too)."""
     p = Path(f)
     if ELECTRON_CONFIG_RE.match(p.name.lower()):
         return True
@@ -409,9 +418,12 @@ def is_electron_file(project, f: str) -> bool:
     full = (root / f).resolve()
     if root not in full.parents:
         return False
-    if ELECTRON_IMPORT_RE.search(_read_small(full)):
+    ui = "renderer" in p.parts or p.suffix.lower() in (".tsx", ".jsx")
+    text = _read_small(full)
+    if ELECTRON_IMPORT_RE.search(ELECTRON_TYPE_IMPORT_RE.sub("", text) if ui else text):
         return True
     if "renderer" in p.parts or not (p.stem.lower() == "preload"
+                                     or p.stem.lower().endswith(".main")
                                      or any(ELECTRON_DIR_RE.match(x.lower()) for x in p.parts[:-1])):
         return False
     # Some apps keep the dependency only in the repository's root package.json.
@@ -444,8 +456,33 @@ def app_domains(project, files: list[str]) -> list[str]:
             if any(test(project, f) for f in some)]
 
 
+def other_language(f: str) -> bool:
+    """Source of a language web rules do not cover, or Rust's Cargo.toml."""
+    return Path(f).suffix.lower() in OTHER_LANG_EXTS or Path(f).name == "Cargo.toml"
+
+
+def without_next(project, f: str) -> bool:
+    """True when the file's packages are known and none of them uses Next.js, so an
+    `app/` or `pages/` folder is just a folder. False without a package.json."""
+    root = Path(project).resolve()
+    known = False
+    for d in _up_to_root(root, (root / f).resolve()):
+        if any(d.glob("next.config.*")) or "next" in _package_deps(d):
+            return False
+        known = known or (d / "package.json").is_file()
+    return known
+
+
+def _solid_only(project, f: str) -> bool:
+    root = Path(project).resolve()
+    deps = _ui_deps(root, (root / f).resolve())
+    return "solid-js" in deps and not deps.keys() & REACT_DEPS
+
+
 def not_react_file(project, f: str) -> bool:
     """A file React and Next.js rules do not fit, whatever else the repository holds."""
+    if other_language(f) or _solid_only(project, f):
+        return True
     if in_vue_package(project, f) or is_tauri_file(project, f):
         return True
     return Path(f).suffix.lower() not in (".tsx", ".jsx") and is_electron_file(project, f)
@@ -454,7 +491,9 @@ def not_react_file(project, f: str) -> bool:
 def skip_tags(project, files: list[str]) -> list[str]:
     """Tags the touched files rule out, although the repository's frameworks or an
     everyday word ("props", "vite") would match them: React and Next.js when no file is
-    React's, TypeScript when every file is Tauri's Rust side, Vue in a Vue 2 project."""
+    React's, TypeScript when every file is Tauri's Rust side, Vue in a Vue 2 project.
+    v1.15.3: TypeScript and Node.js when every file is in another language; Electron or
+    Tauri when only a folder name says so (`apps/tauri/src/App.tsx`)."""
     some = sorted(files)[:SCAN_FILES]
     out = set()
     root = Path(project).resolve()
@@ -462,6 +501,12 @@ def skip_tags(project, files: list[str]) -> list[str]:
         out |= {"react", "nextjs"}
     if some and all(is_tauri_file(project, f) for f in some):
         out.add("typescript")
+    if some and all(other_language(f) for f in some):
+        out |= {"typescript", "nodejs"}
+    if some and all(Path(f).suffix.lower() in SCRIPT_EXTS | {".vue", ".svelte"} for f in some):
+        for tag, test in (("electron", is_electron_file), ("tauri", is_tauri_file)):
+            if any(tag in Path(f.lower()).parts for f in some) and not any(test(project, f) for f in some):
+                out.add(tag)
     decks = [_ui_deps(root, (root / f).resolve()) for f in some] or [_package_deps(root)]
     if any(map(_is_vue2, decks)) and not any(d.keys() & {"vue", "nuxt"} and not _is_vue2(d) for d in decks):
         out.add("vue")

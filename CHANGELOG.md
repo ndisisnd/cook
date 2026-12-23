@@ -4,6 +4,24 @@ All notable changes to this project are documented here, newest first.
 
 ---
 
+## 2026-12-24
+
+### [57] — Wrong rules stay out of desktop apps, Rust files and projects without Next.js
+
+A trial on ten real open-source projects showed that cook finds Electron and Tauri files well, but often added rules for tools the project does not use. A folder named `app` or `pages` was enough to load Next.js rules, and a Rust file in a React project got React rules. Both now stop, and writing "Next.js" in a task loads its rules.
+
+Spec: v1.15.3-plan (workspace/update/v1.15.3-plan.md)
+
+- `scripts/cook_route.py`: Added — `without_next`, `other_language`, `ELECTRON_TYPE_IMPORT_RE`
+  - Fixed — Rust, Go and other non-web files rule out the React, Next.js, TypeScript and Node.js tags; a Solid package rules out React
+  - Fixed — a UI file in a folder named `tauri` or `electron`, or one that imports only Electron's types, no longer loads the desktop rules
+  - Added — `x.main.ts` counts as an Electron main file in a package that depends on `electron`
+- `scripts/cook_cache.py`: Fixed — an `app/` or `pages/` path hints at Next.js only where a package uses it, or no `package.json` is known; a task that names Node.js, Electron or Tauri keeps that tag
+- `vocab/tag-vocabulary.json`: Fixed — "Next.js" is an alias; only "nextjs" was
+- `standards/electron/_INDEX.md`, `ARCHITECTURE.md`: Changed — describe the rules above
+- `tests/test_cook_run.py`: Added — 20 cases that copy the layouts of real projects
+- Known limit: an Electron main-process file that neither imports `electron` nor sits in a main, preload or electron folder is not recognised
+
 ## 2026-12-23
 
 ### [56] — cook v1.15.2: GitHub checks everything (release)
