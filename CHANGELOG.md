@@ -6,6 +6,15 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-24
 
+### [59] — Keep the Electron routing note inside its size limit
+
+The note added in entry 57 made the Electron rules slightly larger than their limit, which failed the size check. The detail already sits in the code, so the note goes back to its earlier wording.
+
+Spec: v1.15.3-plan (workspace/update/v1.15.3-plan.md)
+
+- `standards/electron/_INDEX.md`: Changed — drop the two details added in entry 57
+- `scripts/cook_route.py`: Changed — the comment on `is_electron_file` covers the `x.main.ts` rule
+
 ### [58] — cook v1.15.3: desktop rules proven on real apps (release)
 
 cook v1.15.3 is ready: it no longer adds rules for tools a project does not use.

@@ -407,7 +407,7 @@ def is_electron_file(project, f: str) -> bool:
     """Packaging config, a script that imports `electron`, or a script in a main,
     preload or electron folder of a package that depends on `electron` itself
     (never a name that only starts with it, such as electron-to-chromium). An
-    `x.main.ts` name counts like the folder; `x.preload.ts` does not (Signal gives
+    `x.main.ts` name in such a package counts like the folder; `x.preload.ts` does not (Signal gives
     that name to UI state too)."""
     p = Path(f)
     if ELECTRON_CONFIG_RE.match(p.name.lower()):
