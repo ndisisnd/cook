@@ -6,6 +6,25 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-23
 
+### [49] — Rules for Vue, MySQL, SQLite, Electron and Tauri, and one file per database engine
+
+Vue, Electron and Tauri tasks now get rules written for them, and React rules stay out of files that are not React's. MySQL and SQLite have full rule sets of their own. When cook cannot tell which database a project uses, it loads only the rules that hold for any engine and says so, where before it assumed PostgreSQL.
+
+Spec: v1.14.0-plan (workspace/update/v1.14.0-plan.md)
+
+- `standards/vue/`, `standards/electron/`, `standards/tauri/`: Added — three new shelves; new flags `--vue`, `--electron`, `--tauri`
+- `standards/database/refs/mysql.md`: Added — MySQL 8.4 and 9.7, with MariaDB and PlanetScale exceptions; new flag `--database:mysql`
+- `standards/database/refs/sqlite.md`: Changed — adds connection settings, backups, WAL, `STRICT`, `ALTER TABLE` limits and Turso
+- `standards/database/SKILL.md`, `refs/postgresql.md`, `refs/migrations.md`, `refs/tooling.md`, `_INDEX.md`: Changed — PostgreSQL-only rules move to `refs/postgresql.md`; the shared files hold for every engine
+- `scripts/cook_route.py`: Added — `db_engines`, `fit_engine_files`, `app_domains`, `skip_tags`; the content scan reads `.vue`
+  - Removed — `db_engine`, `drop_wrong_engine`
+- `scripts/cook_cache.py`: Changed — Vue, Electron and Tauri domain hints; `skip_tags` in the signals and the cache key
+- `scripts/cook_run.py`: Changed — fits engine files in every mode; the envelope can say `engine_unknown`
+- `scripts/cook_detect.py`: Changed — setup finds `vue-tsc` and checks `.vue` files on edit when the project's ESLint can read them
+- `vocab/tag-vocabulary.json`: Added — `vue`, `electron` and `tauri` tags; MySQL, MariaDB and libSQL aliases
+- `standards/supabase/refs/migrations.md`: Changed — points at the new home of the lock rules
+- `SKILL.md`, `install.sh`, `README.md`, `ARCHITECTURE.md`, `FLAG-LIST.md`: Changed — list and route the new files
+
 ### [48] — cook v1.13.0: rules for five more tools (release)
 
 cook v1.13.0 is ready: Python type checkers, Cypress, Sentry, Cloudflare and Kubernetes tasks get their own rules. Stacks: python 0.4.0.

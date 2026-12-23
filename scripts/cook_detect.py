@@ -84,6 +84,8 @@ OWNED_DIRS = {
 RN_DEPS = ("react-native", "expo")
 WEB_DEPS = ("react", "react-dom", "next", "vite", "vue", "svelte", "@sveltejs/kit", "@angular/core",
             "solid-js", "astro", "preact", "nuxt", "@remix-run/react")
+# Packages that teach ESLint to read .vue files.
+VUE_ESLINT = {"eslint-plugin-vue", "vue-eslint-parser", "@nuxt/eslint", "@nuxt/eslint-config", "@antfu/eslint-config"}
 FLUTTER_SDK = re.compile(r"(?m)^\s+sdk:\s*['\"]?flutter\b")
 
 LOCKFILES = {
@@ -488,6 +490,16 @@ def _rust_rows(folder: Path) -> list[Candidate]:
     ]
 
 
+def _checks_vue_files(folder: Path) -> bool:
+    """True when the part has .vue files its own tools can read: ESLint needs a Vue
+    parser, or it reports every component as a syntax error."""
+    pkg = _read_json(folder / "package.json")
+    deps = _deps(pkg) if isinstance(pkg, dict) else set()
+    if not deps & {"vue", "nuxt"}:
+        return False
+    return "eslint" not in deps or any(d in VUE_ESLINT for d in deps)
+
+
 def _node_rows(folder: Path) -> list[Candidate]:
     pkg = _read_json(folder / "package.json")
     if not isinstance(pkg, dict):
@@ -495,7 +507,13 @@ def _node_rows(folder: Path) -> list[Candidate]:
     deps = _deps(pkg)
     lang = "typescript" if ("typescript" in deps or (folder / "tsconfig.json").is_file()) else "javascript"
     rows = []
-    if "typescript" in deps and (folder / "tsconfig.json").is_file():
+    if "vue-tsc" in deps and (folder / "tsconfig.json").is_file():
+        # Plain tsc cannot read .vue files. A tsconfig that only lists references
+        # checks nothing without --build.
+        refs = re.search(r'"references"\s*:\s*\[\s*\{', _read_text(folder / "tsconfig.json"))
+        rows.append(Candidate("typecheck", "vue-tsc --build" if refs else "vue-tsc --noEmit", "package.json:vue-tsc",
+                              protects=_existing(folder, ["tsconfig*.json"])))
+    elif "typescript" in deps and (folder / "tsconfig.json").is_file():
         rows.append(Candidate("typecheck", "tsc --noEmit", "package.json:typescript",
                               protects=_existing(folder, ["tsconfig*.json"])))
     eslint_conf = _existing(folder, ["eslint.config.*", ".eslintrc", ".eslintrc.*"])
@@ -674,6 +692,8 @@ def detect(repo: Path, part_root: str) -> dict:
     globs: list[str] = []
     for lang in langs:
         globs += [g for g in GLOBS[lang] if g not in globs]
+    if _checks_vue_files(folder):
+        globs.append("**/*.vue")
     protects: list[str] = []
     for c in rows:
         protects += [p for p in c.protects if p not in protects]

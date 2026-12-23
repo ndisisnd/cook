@@ -17,7 +17,7 @@
     "database": {
       "routes_to": ["domain:database"],
       "match_name": false,
-      "aliases": ["db", "datastore", "sql", "postgres", "postgresql", "prisma", "PrismaService", "TypeOrmModule", "PostgresModule", "redis", "ttl", "eviction", "RLS", "query plan", "drizzle", "sqlite", "better-sqlite3", "valkey", "pgbouncer", "supavisor", "create table", "alter table", "database table", "db table", "sql table", "db schema", "database schema", "sql schema", "schema.prisma", "schema migration", "db migration", "database migration", "sql migration", "create index", "add index", "add an index", "index on", "db index", "database index", "btree", "composite index", "unique index", "db transaction", "database transaction", "sql transaction", "explain analyze", "explain plan", "timestamptz", "ilike", "jsonb", "pg_trgm"]
+      "aliases": ["db", "datastore", "sql", "postgres", "postgresql", "prisma", "PrismaService", "TypeOrmModule", "PostgresModule", "redis", "ttl", "eviction", "RLS", "query plan", "drizzle", "sqlite", "better-sqlite3", "libsql", "mysql", "mysql2", "mariadb", "innodb", "valkey", "pgbouncer", "supavisor", "create table", "alter table", "database table", "db table", "sql table", "db schema", "database schema", "sql schema", "schema.prisma", "schema migration", "db migration", "database migration", "sql migration", "create index", "add index", "add an index", "index on", "db index", "database index", "btree", "composite index", "unique index", "db transaction", "database transaction", "sql transaction", "explain analyze", "explain plan", "timestamptz", "ilike", "jsonb", "pg_trgm"]
     },
     "supabase": {
       "routes_to": ["domain:supabase"],
@@ -31,6 +31,18 @@
     "kubernetes": {
       "routes_to": ["domain:kubernetes"],
       "aliases": ["kubernetes", "k8s", "kubectl", "kustomize", "kustomization", "kustomization.yaml", "kustomization.yml", "chart.yaml", "helm chart", "helm charts", "helm template", "helm values", "helm install", "helm upgrade", "helm release", "kubeconform", "ingress-nginx", "ingress nginx", "networkpolicy", "poddisruptionbudget", "horizontalpodautoscaler", "securityContext", "readinessProbe", "livenessProbe", "statefulset", "daemonset", "rolebinding", "clusterrole"]
+    },
+    "vue": {
+      "routes_to": ["domain:vue"],
+      "aliases": ["vue", ".vue", "vue.js", "vuejs", "nuxt", "script setup", "defineProps", "defineEmits", "defineModel", "defineExpose", "withDefaults", "storeToRefs", "createTestingPinia", "defineStore", "useTemplateRef", "onWatcherCleanup", "onBeforeRouteUpdate", "pinia", "pinia colada", "vue query", "vue-query", "vue-router", "vue router", "vue-tsc", "@vue/test-utils", "vue test utils", "eslint-plugin-vue", "v-model", "v-html", "v-for", "v-if"]
+    },
+    "electron": {
+      "routes_to": ["domain:electron"],
+      "aliases": ["electron", "ipcMain", "ipcRenderer", "contextBridge", "BrowserWindow", "webContents", "safeStorage", "contextIsolation", "nodeIntegration", "electron-builder", "electron builder", "electron-forge", "electron forge", "electron-vite", "electron-updater", "@electron/fuses", "electron fuses", "setWindowOpenHandler", "WebContentsView", "utilityProcess", "electron.vite.config.ts", "forge.config.ts", "forge.config.js"]
+    },
+    "tauri": {
+      "routes_to": ["domain:tauri"],
+      "aliases": ["tauri", "src-tauri", "tauri.conf.json", "tauri.conf.json5", "tauri.toml", "tauri::command", "generate_handler", "invoke_handler", "tauri command", "tauri plugin", "tauri updater", "@tauri-apps/api", "tauri-build", "tauri_build", "TAURI_SIGNING_PRIVATE_KEY"]
     },
     "graphql": {
       "routes_to": ["domain:graphql"],

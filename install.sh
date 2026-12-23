@@ -131,9 +131,12 @@ FILES=(
   standards/database/SKILL.md
   standards/database/_INDEX.md
   standards/database/refs/migrations.md
+  standards/database/refs/mysql.md
   standards/database/refs/postgresql.md
   standards/database/refs/sqlite.md
   standards/database/refs/tooling.md
+  standards/electron/SKILL.md
+  standards/electron/_INDEX.md
   standards/flutter/SKILL.md
   standards/flutter/_INDEX.md
   standards/flutter/refs/architecture.md
@@ -209,12 +212,18 @@ FILES=(
   standards/swift/refs/interop.md
   standards/swift/refs/testing.md
   standards/swift/refs/tooling.md
+  standards/tauri/SKILL.md
+  standards/tauri/_INDEX.md
   standards/typescript/SKILL.md
   standards/typescript/_INDEX.md
   standards/typescript/refs/cypress.md
   standards/typescript/refs/security.md
   standards/typescript/refs/testing.md
   standards/typescript/refs/tooling.md
+  standards/vue/SKILL.md
+  standards/vue/_INDEX.md
+  standards/vue/refs/state-and-routing.md
+  standards/vue/refs/tooling.md
   vocab/intent-vocabulary.json
   vocab/tag-vocabulary.json
 )

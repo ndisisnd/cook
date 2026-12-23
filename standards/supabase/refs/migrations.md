@@ -4,7 +4,7 @@ last_reviewed: 2026-12-16
 
 # Migrations and Workflow
 
-Supabase schema lives in version-controlled SQL applied by the Supabase CLI (v3). Generic Postgres migration safety (locks, `CONCURRENTLY`, `NOT VALID`, expand-contract) lives in `database/refs/migrations.md`.
+Supabase schema lives in version-controlled SQL applied by the Supabase CLI (v3). Generic Postgres migration safety (locks, `CONCURRENTLY`, `NOT VALID`) lives in `database/refs/postgresql.md`, and the expand-contract recipe in `database/refs/migrations.md`.
 
 ## Major — CLI v3 commands
 

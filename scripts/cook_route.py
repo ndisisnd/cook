@@ -80,7 +80,7 @@ from pathlib import Path
 CONTENT_PREFIX = "content:"
 SCAN_BYTES = 256 * 1024
 SCAN_FILES = 200
-SCAN_EXTS = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"}
+SCAN_EXTS = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".vue"}
 
 COOK_ROOT = Path(__file__).resolve().parent.parent
 
@@ -303,20 +303,191 @@ def touches_cloudflare(project, files: list[str]) -> bool:
     return False
 
 
+# ------------------------------------------------- Vue, Electron, Tauri files
+
+# v1.14.0: a repository's framework says little about one file. A Vue project uses
+# Vite and .tsx too, and an Electron or Tauri app often has a React UI beside
+# files that React rules do not fit. So each touched file is judged by its own
+# package, imports and folder.
+SCRIPT_EXTS = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"}
+VUE_IMPORT_RE = re.compile(r"""\bfrom\s*["'](?:vue|pinia|vue-router|@vue/test-utils)["']""")
+VUE_TS_RE = re.compile(r"""<script\b[^>]*\blang=["']tsx?["']""")
+ELECTRON_IMPORT_RE = re.compile(
+    r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\(\s*)["']electron(?:/(?:main|renderer|common|utility))?["']""")
+ELECTRON_CONFIG_RE = re.compile(r"^(?:electron-builder\.[a-z0-9]+|forge\.config\.[cm]?[jt]s|electron\.vite\.config\.[cm]?[jt]s)$")
+ELECTRON_DIR_RE = re.compile(r"^(?:main|main-process|preload|electron|electron[-_](?:main|preload|browser))$")
+TAURI_CONFIG_RE = re.compile(r"^tauri(?:\.[a-z0-9-]+)*\.(?:toml|json5?)$")
+TAURI_CONFIGS = ("tauri.conf.json", "tauri.conf.json5", "Tauri.toml")
+TAURI_CARGO_RE = re.compile(r"(?m)^(?:tauri\s*=|\[(?:[\w.()'\"-]+\.)?dependencies\.tauri\])")
+REACT_DEPS = {"react", "next", "preact"}
+
+
+def _read_package(d: Path) -> dict:
+    try:
+        pkg = json.loads(_read_small(d / "package.json") or "{}")
+    except ValueError:
+        return {}
+    return pkg if isinstance(pkg, dict) else {}
+
+
+def _package_deps(d: Path) -> dict:
+    """{name: version} of every dependency kind in `d`/package.json."""
+    out: dict = {}
+    pkg = _read_package(d)
+    for key in ("peerDependencies", "optionalDependencies", "devDependencies", "dependencies"):
+        if isinstance(pkg.get(key), dict):
+            out.update(pkg[key])
+    return out
+
+
+def _up_to_root(root: Path, full: Path):
+    """Folders from the one holding `full` up to `root`; none for a file outside it."""
+    for d in full.parents if root in full.parents else ():
+        yield d
+        if d == root:
+            return
+
+
+def _ui_deps(root: Path, full: Path) -> dict:
+    """Dependencies of the nearest package.json that names React or Vue."""
+    for d in _up_to_root(root, full):
+        deps = _package_deps(d)
+        if deps.keys() & (REACT_DEPS | {"vue", "nuxt"}):
+            return deps
+    return {}
+
+
+def _vue_only(deps: dict) -> bool:
+    return bool(deps.keys() & {"vue", "nuxt"}) and not deps.keys() & REACT_DEPS
+
+
+def _is_vue2(deps: dict) -> bool:
+    if "vue" not in deps:
+        return False
+    major = re.search(r"\d+", str(deps["vue"]))
+    return major is not None and major.group() == "2"
+
+
+def in_vue_package(project, f: str) -> bool:
+    """True when the file's package uses Vue and not React."""
+    root = Path(project).resolve()
+    return _vue_only(_ui_deps(root, (root / f).resolve()))
+
+
+def is_vue_file(project, f: str) -> bool:
+    """A Vue 3 file: `.vue`, JSX in a Vue-only package, or a script that imports Vue,
+    Pinia or Vue Router. False in a Vue 2 package, which the Vue shelf does not cover."""
+    root = Path(project).resolve()
+    full, ext = (root / f).resolve(), Path(f).suffix.lower()
+    if ext != ".vue" and ext not in SCRIPT_EXTS or is_cypress_file(f):
+        return False
+    deps = _ui_deps(root, full)
+    if _is_vue2(deps):
+        return False
+    if ext == ".vue" or (ext in (".tsx", ".jsx") and _vue_only(deps)):
+        return True
+    return root in full.parents and VUE_IMPORT_RE.search(_read_small(full)) is not None
+
+
+def vue_uses_typescript(project, f: str) -> bool:
+    root = Path(project).resolve()
+    full = (root / f).resolve()
+    return (Path(f).suffix.lower() == ".vue" and root in full.parents
+            and VUE_TS_RE.search(_read_small(full)) is not None)
+
+
+def is_electron_file(project, f: str) -> bool:
+    """Packaging config, a script that imports `electron`, or a script in a main,
+    preload or electron folder of a package that depends on `electron` itself
+    (never a name that only starts with it, such as electron-to-chromium)."""
+    p = Path(f)
+    if ELECTRON_CONFIG_RE.match(p.name.lower()):
+        return True
+    if p.suffix.lower() not in SCRIPT_EXTS or UNIT_TEST_FILE_RE.search(f) or is_cypress_file(f):
+        return False
+    root = Path(project).resolve()
+    full = (root / f).resolve()
+    if root not in full.parents:
+        return False
+    if ELECTRON_IMPORT_RE.search(_read_small(full)):
+        return True
+    if "renderer" in p.parts or not (p.stem.lower() == "preload"
+                                     or any(ELECTRON_DIR_RE.match(x.lower()) for x in p.parts[:-1])):
+        return False
+    # Some apps keep the dependency only in the repository's root package.json.
+    return any("electron" in _package_deps(d) for d in _up_to_root(root, full))
+
+
+def is_tauri_file(project, f: str) -> bool:
+    """A Tauri config, or Rust code, Cargo.toml or a capability or permission file of
+    the crate that holds one. Frontend files do not count."""
+    p = Path(f)
+    if TAURI_CONFIG_RE.match(p.name.lower()):
+        return True
+    rust = p.suffix.lower() == ".rs" or p.name == "Cargo.toml"
+    access = p.suffix.lower() in (".json", ".json5", ".toml") and {"capabilities", "permissions"} & set(p.parts[:-1])
+    if not (rust or access):
+        return False
+    root = Path(project).resolve()
+    for d in _up_to_root(root, (root / f).resolve()):
+        if any((d / c).is_file() for c in TAURI_CONFIGS):
+            return True
+        if (d / "Cargo.toml").is_file():
+            return TAURI_CARGO_RE.search(_read_small(d / "Cargo.toml")) is not None
+    return False
+
+
+def app_domains(project, files: list[str]) -> list[str]:
+    """`vue`, `electron` and `tauri` hints for the touched files."""
+    some = sorted(files)[:SCAN_FILES]
+    return [d for d, test in (("electron", is_electron_file), ("tauri", is_tauri_file), ("vue", is_vue_file))
+            if any(test(project, f) for f in some)]
+
+
+def not_react_file(project, f: str) -> bool:
+    """A file React and Next.js rules do not fit, whatever else the repository holds."""
+    if in_vue_package(project, f) or is_tauri_file(project, f):
+        return True
+    return Path(f).suffix.lower() not in (".tsx", ".jsx") and is_electron_file(project, f)
+
+
+def skip_tags(project, files: list[str]) -> list[str]:
+    """Tags the touched files rule out, although the repository's frameworks or an
+    everyday word ("props", "vite") would match them: React and Next.js when no file is
+    React's, TypeScript when every file is Tauri's Rust side, Vue in a Vue 2 project."""
+    some = sorted(files)[:SCAN_FILES]
+    out = set()
+    root = Path(project).resolve()
+    if all(not_react_file(project, f) for f in some) if some else _vue_only(_package_deps(root)):
+        out |= {"react", "nextjs"}
+    if some and all(is_tauri_file(project, f) for f in some):
+        out.add("typescript")
+    decks = [_ui_deps(root, (root / f).resolve()) for f in some] or [_package_deps(root)]
+    if any(map(_is_vue2, decks)) and not any(d.keys() & {"vue", "nuxt"} and not _is_vue2(d) for d in decks):
+        out.add("vue")
+    return sorted(out)
+
+
 # ------------------------------------------------------------ database engine
 
-# v1.12.2: the database shelf is written for PostgreSQL. On a task that is
-# clearly MySQL or SQLite its Postgres files are wrong advice, so the router
-# leaves them out. Unknown or mixed evidence keeps the shelf.
+# v1.14.0: database/SKILL.md holds rules true for every engine; each engine has its
+# own ref. The task's evidence picks the engine files; with none, no engine file loads.
 ENGINE_PROSE = {
     "postgres": r"postgres(?:ql)?|psql|plpgsql|pgbouncer|supabase",
     "mysql": r"mysql2?|mariadb|innodb",
     "sqlite": r"sqlite3?|better-sqlite3|libsql|cloudflare d1|d1 (?:database|migration)s?",
 }
 ENGINE_SQL = {
-    "postgres": r"timestamptz|bigserial|serial|plpgsql|concurrently|as\s+identity|row\s+level\s+security",
+    "postgres": r"timestamptz|bigserial|serial|plpgsql|concurrently|as\s+identity|row\s+level\s+security"
+                r"|create\s+(?:extension|policy)|gen_random_uuid|uuidv7|using\s+(?:gin|gist|brin)|jsonb",
     "mysql": r"engine\s*=\s*innodb|auto_increment|utf8mb4",
     "sqlite": r"autoincrement|pragma\s+\w+|without\s+rowid",
+}
+# Words only one engine uses. Weaker than a config, so they are asked last.
+ENGINE_HINTS = {
+    "postgres": r"supavisor|pgvector|pg_trgm|timestamptz|jsonb|ilike|RLS|row[- ]level security|concurrently",
+    "mysql": r"utf8mb4|gh-ost|pt-online-schema-change",
+    "sqlite": r"PRAGMA|wal mode|litestream",
 }
 ENGINE_ORM = {"postgresql": "postgres", "postgres": "postgres", "cockroachdb": "postgres",
               "mysql": "mysql", "sqlite": "sqlite", "turso": "sqlite"}
@@ -334,16 +505,27 @@ ENGINE_DEPS = {
                "@tursodatabase/database", "@tursodatabase/serverless", "aiosqlite",
                "github.com/mattn/go-sqlite3", "modernc.org/sqlite"},
 }
-# Redis rules share database/SKILL.md, so a task that names Redis keeps that file.
+# Connection URLs in example env files (never a real .env) and container images.
+ENV_EXAMPLES = (".env.example", ".env.sample", ".env.template", ".env.dist", "example.env")
+ENGINE_URL_RE = re.compile(r"(?mi)^[^#\n]*?\b(postgres(?:ql)?|cockroachdb|mysql2?|mariadb|sqlite|libsql)(?:\+\w+)?:/(?!/+:memory:)")
+COMPOSE_FILES = ("compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml")
+ENGINE_IMAGE_RE = re.compile(r"""(?m)^\s*image:\s*["']?(?:[\w.-]+/)*(postgres|postgis|pgvector|timescaledb|cockroach|mysql|mariadb|percona)[\w-]*(?=[:@"'\s]|$)""")
+ENGINE_ALIASES = {"postgresql": "postgres", "cockroachdb": "postgres", "postgis": "postgres", "pgvector": "postgres",
+                  "timescaledb": "postgres", "cockroach": "postgres", "mysql2": "mysql", "mariadb": "mysql",
+                  "percona": "mysql", "libsql": "sqlite"}
+# Touched files that belong to one engine only.
+ENGINE_FILES = {".squawk.toml": "postgres", "postgresql.conf": "postgres", "pg_hba.conf": "postgres", "my.cnf": "mysql"}
+ENGINE_FILE_EXTS = {".sqlite": "sqlite", ".sqlite3": "sqlite"}
+# The refs that hold for one engine only; the first one loads on every task of that engine.
+ENGINE_REFS = {"postgres": ("postgresql", "tooling"), "mysql": ("mysql",), "sqlite": ("sqlite",)}
+ENGINE_NAMES = {"postgres": "PostgreSQL", "mysql": "MySQL or MariaDB", "sqlite": "SQLite"}
+# Redis rules share database/SKILL.md: a task about Redis alone needs no engine file.
 REDIS_RE = re.compile(r"(?<![A-Za-z0-9_])(?:redis|valkey|ioredis|ttl|eviction)(?![A-Za-z0-9_])", re.I)
+SQL_PROSE_RE = re.compile(r"(?<![A-Za-z0-9_])(?:sql|database|db|prisma|drizzle|typeorm|migrations?|quer(?:y|ies)|tables?"
+                          r"|index(?:es)?|schemas?|columns?|transactions?|rows?)(?![A-Za-z0-9_])", re.I)
 
 
 D1_BINDING_RE = re.compile(r'''(?m)^\s*(?:\[\[(?:env\.[\w-]+\.)?d1_databases\]\]|"d1_databases"\s*:|[^/\n]*\bbindings\.d1\()''')
-
-
-def _one_engine(found: set) -> str | None:
-    """The only engine found; "mixed" when several; None when nothing was found."""
-    return None if not found else next(iter(found)) if len(found) == 1 else "mixed"
 
 
 def _engines_in(text: str, table: dict) -> set:
@@ -359,86 +541,113 @@ def _read_small(p: Path) -> str:
         return ""
 
 
-def _folder_engine(d: Path) -> str | None:
-    """Engine a project folder declares: ORM config first, then driver packages."""
+def _folder_engines(d: Path) -> set:
+    """Engines a project folder declares. The first kind of evidence that says anything
+    decides: ORM or tool config, connection URL, container image, then driver packages."""
     found = set()
     for f in [d / "prisma" / "schema.prisma", d / "schema.prisma",
-              *sorted((d / "prisma" / "schema").glob("*.prisma"))]:
+              *sorted((d / "prisma" / "schema").glob("*.prisma")),
+              d / "prisma" / "migrations" / "migration_lock.toml"]:
         found |= {ENGINE_ORM[v] for v in re.findall(r'(?m)^\s*provider\s*=\s*"([^"]+)"', _read_small(f))
                   if v in ENGINE_ORM}
     for f in sorted(d.glob("drizzle.config.*")):
         found |= {ENGINE_ORM[v] for v in re.findall(r"""dialect\s*:\s*["']([^"']+)["']""", _read_small(f))
                   if v in ENGINE_ORM}
-    if (d / "supabase" / "config.toml").is_file():
+    if (d / "supabase" / "config.toml").is_file() or (d / ".squawk.toml").is_file():
         found.add("postgres")
     if found:
-        return _one_engine(found)
+        return found
+    for names, rx in ((ENV_EXAMPLES, ENGINE_URL_RE), (COMPOSE_FILES, ENGINE_IMAGE_RE)):
+        for n in names:
+            found |= {ENGINE_ALIASES.get(v.lower(), v.lower()) for v in rx.findall(_read_small(d / n))}
+        if found:
+            return found
     names, dev = set(), set()
-    try:
-        pkg = json.loads(_read_small(d / "package.json") or "{}")
-    except ValueError:
-        pkg = {}
+    pkg = _read_package(d)
     for key in ("dependencies", "devDependencies", "peerDependencies", "optionalDependencies"):
-        if isinstance(pkg, dict) and isinstance(pkg.get(key), dict):
+        if isinstance(pkg.get(key), dict):
             (dev if key == "devDependencies" else names).update(pkg[key])
     # SQLite as a dev dependency is usually a test stand-in for the real database.
     names |= dev - ENGINE_DEPS["sqlite"]
     for f in [d / "pyproject.toml", *sorted(d.glob("requirements*.txt"))]:
         names |= {n.lower() for n in re.findall(r"""(?m)(?:^|["'])\s*([A-Za-z][A-Za-z0-9_-]*)""", _read_small(f))}
     names |= {re.sub(r"/v\d+$", "", n) for n in re.findall(r"(?m)^\s*(?:require\s+)?(\S+/\S+)\s+v\d", _read_small(d / "go.mod"))}
-    engines = {e for e, deps in ENGINE_DEPS.items() if deps & names}
+    found = {e for e, deps in ENGINE_DEPS.items() if deps & names}
     # Cloudflare D1 is SQLite (v1.13.0). Starter configs carry it commented out.
     if any(D1_BINDING_RE.search(_read_small(d / c)) for c in CLOUDFLARE_CONFIGS):
-        engines.add("sqlite")
-    return _one_engine(engines)
+        found.add("sqlite")
+    return found
 
 
-def db_engine(project, files: list[str], text: str) -> str | None:
-    """`mysql` or `sqlite` when the evidence names only that engine, else None
-    (PostgreSQL, unknown or mixed: the database shelf stays). The first source
-    that says anything decides: task text, touched .sql files, then the nearest
-    folder of each touched file that declares an engine."""
-    def verdict(e):
-        return e if e in ("mysql", "sqlite") else None
+def _project_folders(root: Path) -> list[Path]:
+    """Top-level folders and those one level inside apps/, packages/ and services/."""
+    def kids(d: Path) -> list[Path]:
+        try:
+            return sorted(p for p in d.iterdir() if p.is_dir() and not p.is_symlink()
+                          and not p.name.startswith(".") and p.name not in ("node_modules", "vendor", "dist", "build"))
+        except OSError:
+            return []
+    top = kids(root)
+    return (top + [k for d in top if d.name in ("apps", "packages", "services") for k in kids(d)])[:60]
 
-    said = _one_engine(_engines_in(text or "", ENGINE_PROSE))
-    if said:
-        return verdict(said)
-    if project is None:
-        return None
+
+def db_engines(project, files: list[str], text: str) -> set:
+    """The database engines the evidence names: a subset of {postgres, mysql, sqlite},
+    empty when nothing names one. The first source that says anything decides: task
+    text, touched files, the nearest folder of each touched file that declares an
+    engine, the project's other folders when they agree, then words only one engine uses."""
+    found = _engines_in(text or "", ENGINE_PROSE)
+    if found or project is None:
+        return found or _engines_in(text or "", ENGINE_HINTS)
     root = Path(project).resolve()
     inside = [p for p in ((root / f).resolve() for f in sorted(files)[:SCAN_FILES])
               if root in p.parents]
-    found = set()
     for p in inside:
-        if p.suffix.lower() == ".sql":
+        own = ENGINE_FILES.get(p.name.lower()) or ENGINE_FILE_EXTS.get(p.suffix.lower())
+        if own:
+            found.add(own)
+        elif p.suffix.lower() == ".sql":
             found |= _engines_in(_read_small(p), ENGINE_SQL)
     if found:
-        return verdict(_one_engine(found))
-    seen: dict[Path, str | None] = {}
+        return found
+    seen: dict[Path, set] = {}
     for start in {p.parent for p in inside} or {root}:
         for d in [start, *start.parents]:
             if d not in seen:
-                seen[d] = _folder_engine(d)
+                seen[d] = _folder_engines(d)
             if seen[d]:
-                found.add(seen[d])
+                found |= seen[d]
                 break
             if d == root:
                 break
-    return verdict(_one_engine(found))
+    if not found:
+        # Folders the task does not touch count only when they agree on one engine.
+        others = set().union(*map(_folder_engines, _project_folders(root)))
+        found = others if len(others) == 1 else set()
+    return found or _engines_in(text or "", ENGINE_HINTS)
 
 
-def drop_wrong_engine(skills: list[str], engine: str | None, text: str) -> list[str]:
-    """`skills` without the PostgreSQL files when the task's engine is another one.
-    A SQLite task gets the shelf's SQLite ref in their place (v1.12.3)."""
-    if not engine or rel("supabase") in skills:
-        return list(skills)
-    keep = {rel("database")} if REDIS_RE.search(text or "") else set()
+def redis_only(skills: list[str], text: str) -> bool:
+    """A task about Redis alone: it names Redis, no SQL word, and selected no database ref."""
+    return (REDIS_RE.search(text or "") is not None and SQL_PROSE_RE.search(text or "") is None
+            and not any(s.startswith(shelf_base("database") + "/refs/") for s in skills))
+
+
+def fit_engine_files(skills: list[str], engines: set, add: bool = True, drop: bool = True) -> list[str]:
+    """`skills` with the engine files of `engines` added and those of other engines
+    left out. Unchanged when the task loads no database file."""
     base = shelf_base("database") + "/"
-    kept = [s for s in skills if not s.startswith(base) or s in keep]
-    if engine == "sqlite" and any(s.startswith(base) for s in skills):
-        kept.append(rel("database", "sqlite"))
-    return kept
+    mine = [s for s in skills if s.startswith(base)]
+    if not mine:
+        return list(skills)
+    refs = {s for s in mine if s != rel("database")}
+    if drop:
+        refs -= {rel("database", r) for e, names in ENGINE_REFS.items() if e not in engines for r in names}
+    if add:
+        refs |= {rel("database", ENGINE_REFS[e][0]) for e in engines}
+    fitted = [s for s in mine if s == rel("database")] + sorted(refs)
+    at = skills.index(mine[0])
+    return [s for s in skills[:at]] + fitted + [s for s in skills[at:] if not s.startswith(base)]
 
 
 # --------------------------------------------------------------- index parse
@@ -545,7 +754,7 @@ def scan_contents(project: Path, files: list[str]) -> dict[str, list[str]]:
     """{path: [tokens]} for touched files that contain an index content signal.
 
     Reads at most SCAN_FILES source files per group (SCAN_EXTS: ts, tsx, js, jsx, mjs, cjs,
-    mts, cts, plus each stack shelf's STACK_EXTS such as py, pyi; never manifests
+    mts, cts, vue, plus each stack shelf's STACK_EXTS such as py, pyi; never manifests
     or lockfiles, whose dependency lists name every tool) and SCAN_BYTES bytes of
     each; a file is matched only against the tokens of its extension; skips files that are missing,
     outside the project, or binary, and Cypress files (their `describe(` would

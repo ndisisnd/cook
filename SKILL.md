@@ -1,6 +1,6 @@
 ---
 name: cook
-description: React, Next.js, Flutter, Swift, iOS, macOS, TypeScript, Node.js, Python, SQL, PostgreSQL, Supabase, GraphQL, CSS, Cloudflare Workers and Kubernetes coding standards for refactor, audit, bug fix, feature and code review work — this keyword-driven orchestrator receives a code-task summary from the invoking agent, extracts keywords, matches them against the global concern index and the relevant domain indexes, loads only the matched rules, and returns a single compiled standards payload.
+description: React, Next.js, Vue, Flutter, Swift, iOS, macOS, TypeScript, Node.js, Python, SQL, PostgreSQL, MySQL, SQLite, Supabase, GraphQL, CSS, Electron, Tauri, Cloudflare Workers and Kubernetes coding standards for refactor, audit, bug fix, feature and code review work — this keyword-driven orchestrator receives a code-task summary from the invoking agent, extracts keywords, matches them against the global concern index and the relevant domain indexes, loads only the matched rules, and returns a single compiled standards payload.
 metadata:
   triggers:
     files:
@@ -16,6 +16,8 @@ metadata:
       - '**/*.sql'
       - '**/*.graphql'
       - 'supabase/**'
+      - '**/*.vue'
+      - '**/src-tauri/**'
       - '**/wrangler.*'
       - '**/cloudflare.config.ts'
       - '**/Chart.yaml'
@@ -56,6 +58,11 @@ metadata:
       - sentry
       - cloudflare workers
       - kubernetes
+      - vue
+      - electron
+      - tauri
+      - mysql
+      - sqlite
 ---
 
 # Cook Orchestrator

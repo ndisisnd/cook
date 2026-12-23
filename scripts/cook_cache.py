@@ -295,6 +295,11 @@ def derive_domains(files, frameworks, project: Path):
                        or low.endswith(("server.ts", "server.js", "server.mjs",
                                         "app.ts", "app.js", "app.mjs"))
                        or ".server." in low)
+        ui_file = suf in (".tsx", ".jsx", ".ts")
+        if ui_file and (in_app_pages or has_next or suf != ".ts") and cook_route.not_react_file(project, f):
+            # v1.14.0: Vue, or the desktop side of an Electron app: never React's.
+            hints.add("typescript")
+            continue
         frontend_path = (in_app_pages or low.startswith(("src/components/", "components/",
                                                          "src/app/", "app/", "pages/")))
         if suf in (".sql",) or low.endswith(".entity.ts") or "/migrations/" in low:
@@ -385,6 +390,12 @@ def derive_domains(files, frameworks, project: Path):
     if cook_route.touches_cloudflare(project, files):
         hints.add("cloudflare")
 
+    # Vue, Electron and Tauri (v1.14.0): each touched file is judged by its own
+    # package, imports and folder, not by the repository's framework.
+    hints.update(cook_route.app_domains(project, files))
+    if any(cook_route.vue_uses_typescript(project, f) for f in files):
+        hints.add("typescript")
+
     return sorted(hints)
 
 
@@ -436,6 +447,7 @@ def gather(explicit_paths: list[str], project: Path) -> dict:
     else:                                    # T5 — nothing observable
         confidence, fallback = "low", True
 
+    skip = cook_route.skip_tags(project, files)
     return {
         "source": source,
         "files": files,
@@ -449,6 +461,8 @@ def gather(explicit_paths: list[str], project: Path) -> dict:
         "project_copies": [d for d in cook_route.project_copies(project) if d in domain_hints],
         "confidence": confidence,
         "fallback": fallback,
+        # v1.14.0: tags the touched files rule out. Absent when none are.
+        **({"skip_tags": skip} if skip else {}),
     }
 
 
@@ -507,6 +521,9 @@ def fingerprint(signals: dict, flags=None) -> str:
         # v1.12.0: the project holds its own copy of a stack shelf, so the payload
         # leaves that shelf out; the key must change with it. Absent otherwise.
         basis["project_copies"] = signals["project_copies"]
+    if signals.get("skip_tags"):
+        # v1.14.0: the packages of the touched files rule these tags out.
+        basis["skip_tags"] = signals["skip_tags"]
     if flags:
         basis["flags"] = sorted(flags)
         # v1.2.0 P5: a bare domain flag now selects refs from `files`; entries
@@ -772,6 +789,13 @@ def do_classify(prose, signals, extra_tags=None) -> dict:
                                    "matched_on": "llm"})
         else:
             ignored.append(t)
+
+    # Tags the touched files rule out (a Vue component is not React's, although it
+    # has props). A task that names the framework keeps it; Vue 2 never gets Vue 3 rules.
+    for t in signals.get("skip_tags", ()):
+        named = {"react": r"react|jsx", "nextjs": r"next\.?js", "typescript": r"typescript"}.get(t)
+        if not (named and re.search(r"(?<![a-z0-9])(?:" + named + r")(?![a-z0-9])", prose.lower())):
+            matched.pop(t, None)
 
     # Shared Apple vocabulary (SwiftUI, SwiftData, Keychain, ...) is valid on both
     # iOS and macOS. Narrow it to the platform the task already shows — a matched
