@@ -2,6 +2,20 @@
 
 What's new for you, release by release.
 
+## v1.12.3 — 2026-12-23
+
+> SQLite tasks now get a warning about migrations that silently delete data.
+
+### ✨ New
+
+- SQLite rules. They cover rebuilding a table without deleting related rows, a warning about Drizzle's generated migrations, and starting write transactions so they wait their turn instead of failing. Load them yourself with `--database:sqlite`.
+
+### 🐛 Fixed
+
+- cook's Python checks accept the correct way to silence one pyright error (`# pyright: ignore[rule]  # reason`) and `# pyright: strict`. Switching checks off for a whole file is still blocked.
+- Setup finds mypy configured in `setup.cfg`, so it no longer adds a second type checker when mypy is installed.
+- Projects that ran setup get the Python fixes on `cook_stack.py update` (python stack 0.3.2). If you edited your copy, it stays yours.
+
 ## v1.12.2 — 2026-12-23
 
 > cook stops giving Postgres advice to MySQL and SQLite tasks, and React tools to Vue projects.

@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-23
 
+### [46] — cook v1.12.3: SQLite data-loss warning and pyright fix (release)
+
+cook v1.12.3 is ready: SQLite tasks get a warning about migrations that silently delete data, and correct pyright ignores are no longer blocked. Stacks: python 0.3.2.
+
+Spec: v1.12.3-plan (workspace/update/v1.12.3-plan.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.12.3
+- `RELEASES.md`: Added — v1.12.3 notes
+- Tags: `v1.12.3`, `stacks-python-v0.3.2`
+
 ### [45] — Warn before SQLite migrations delete data, and accept correct pyright ignores
 
 SQLite tasks now get their first rules, starting with the one that matters most: rebuilding a table the wrong way silently deletes related rows, and Drizzle's generated migrations do this. The Python checks also stop blocking the correct way to silence a pyright error, and setup now notices mypy configured in `setup.cfg` instead of adding a second type checker.
