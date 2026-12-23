@@ -92,7 +92,7 @@ CATALOGUE = {
         "release": "release check script",
     },
     "kinds": {
-        "web": {"label": "web"}, "node": {"label": "Node.js"}, "python": {"label": "Python"},
+        "web": {"label": "this web framework", "noCook": "the web stack is built for React"}, "node": {"label": "Node.js"}, "python": {"label": "Python"},
         "go": {"label": "Go"},
         "rust": {"label": "Rust", "noCook": "cook has no Rust stack"},
         "flutter": {"label": "Flutter", "noCook": "cook has no Flutter stack; kits are offered"},

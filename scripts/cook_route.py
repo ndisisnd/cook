@@ -71,6 +71,7 @@ Explicit mode (protocol-explicit.md "Path list"; no P0):
 """
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -180,6 +181,133 @@ def drop_project_copies(skills: list[str], copies: list[str]) -> list[str]:
         return list(skills)
     gone = tuple(f"stacks/{d}/" for d in copies)
     return [s for s in skills if not s.startswith(gone)]
+
+
+# ------------------------------------------------------------ database engine
+
+# v1.12.2: the database shelf is written for PostgreSQL. On a task that is
+# clearly MySQL or SQLite its Postgres files are wrong advice, so the router
+# leaves them out. Unknown or mixed evidence keeps the shelf.
+ENGINE_PROSE = {
+    "postgres": r"postgres(?:ql)?|psql|plpgsql|pgbouncer|supabase",
+    "mysql": r"mysql2?|mariadb|innodb",
+    "sqlite": r"sqlite3?|better-sqlite3|libsql",
+}
+ENGINE_SQL = {
+    "postgres": r"timestamptz|bigserial|serial|plpgsql|concurrently|as\s+identity|row\s+level\s+security",
+    "mysql": r"engine\s*=\s*innodb|auto_increment|utf8mb4",
+    "sqlite": r"autoincrement|pragma\s+\w+|without\s+rowid",
+}
+ENGINE_ORM = {"postgresql": "postgres", "postgres": "postgres", "cockroachdb": "postgres",
+              "mysql": "mysql", "sqlite": "sqlite", "turso": "sqlite"}
+ENGINE_DEPS = {
+    "postgres": {"pg", "postgres", "pg-promise", "@neondatabase/serverless", "@vercel/postgres",
+                 "@supabase/supabase-js", "@prisma/adapter-pg", "@prisma/orm-postgres", "@electric-sql/pglite",
+                 "psycopg", "psycopg2", "psycopg2-binary", "asyncpg", "supabase",
+                 "github.com/lib/pq", "github.com/jackc/pgx"},
+    "mysql": {"mysql", "mysql2", "mariadb", "@planetscale/database", "@prisma/adapter-mariadb",
+              "@prisma/orm-mysql", "@prisma/orm-mariadb",
+              "pymysql", "mysqlclient", "aiomysql", "asyncmy", "mysql-connector-python",
+              "github.com/go-sql-driver/mysql"},
+    "sqlite": {"sqlite3", "better-sqlite3", "@libsql/client", "@prisma/adapter-better-sqlite3",
+               "@prisma/adapter-libsql", "@prisma/orm-sqlite", "expo-sqlite",
+               "@tursodatabase/database", "@tursodatabase/serverless", "aiosqlite",
+               "github.com/mattn/go-sqlite3", "modernc.org/sqlite"},
+}
+# Redis rules share database/SKILL.md, so a task that names Redis keeps that file.
+REDIS_RE = re.compile(r"(?<![A-Za-z0-9_])(?:redis|valkey|ioredis|ttl|eviction)(?![A-Za-z0-9_])", re.I)
+
+
+def _one_engine(found: set) -> str | None:
+    """The only engine found; "mixed" when several; None when nothing was found."""
+    return None if not found else next(iter(found)) if len(found) == 1 else "mixed"
+
+
+def _engines_in(text: str, table: dict) -> set:
+    return {e for e, pat in table.items()
+            if re.search(r"(?<![A-Za-z0-9_])(?:" + pat + r")(?![A-Za-z0-9_])", text, re.I)}
+
+
+def _read_small(p: Path) -> str:
+    try:
+        with p.open("rb") as fh:
+            return fh.read(SCAN_BYTES).decode("utf-8", errors="ignore")
+    except OSError:
+        return ""
+
+
+def _folder_engine(d: Path) -> str | None:
+    """Engine a project folder declares: ORM config first, then driver packages."""
+    found = set()
+    for f in [d / "prisma" / "schema.prisma", d / "schema.prisma",
+              *sorted((d / "prisma" / "schema").glob("*.prisma"))]:
+        found |= {ENGINE_ORM[v] for v in re.findall(r'(?m)^\s*provider\s*=\s*"([^"]+)"', _read_small(f))
+                  if v in ENGINE_ORM}
+    for f in sorted(d.glob("drizzle.config.*")):
+        found |= {ENGINE_ORM[v] for v in re.findall(r"""dialect\s*:\s*["']([^"']+)["']""", _read_small(f))
+                  if v in ENGINE_ORM}
+    if (d / "supabase" / "config.toml").is_file():
+        found.add("postgres")
+    if found:
+        return _one_engine(found)
+    names, dev = set(), set()
+    try:
+        pkg = json.loads(_read_small(d / "package.json") or "{}")
+    except ValueError:
+        pkg = {}
+    for key in ("dependencies", "devDependencies", "peerDependencies", "optionalDependencies"):
+        if isinstance(pkg, dict) and isinstance(pkg.get(key), dict):
+            (dev if key == "devDependencies" else names).update(pkg[key])
+    # SQLite as a dev dependency is usually a test stand-in for the real database.
+    names |= dev - ENGINE_DEPS["sqlite"]
+    for f in [d / "pyproject.toml", *sorted(d.glob("requirements*.txt"))]:
+        names |= {n.lower() for n in re.findall(r"""(?m)(?:^|["'])\s*([A-Za-z][A-Za-z0-9_-]*)""", _read_small(f))}
+    names |= {re.sub(r"/v\d+$", "", n) for n in re.findall(r"(?m)^\s*(?:require\s+)?(\S+/\S+)\s+v\d", _read_small(d / "go.mod"))}
+    return _one_engine({e for e, deps in ENGINE_DEPS.items() if deps & names})
+
+
+def db_engine(project, files: list[str], text: str) -> str | None:
+    """`mysql` or `sqlite` when the evidence names only that engine, else None
+    (PostgreSQL, unknown or mixed: the database shelf stays). The first source
+    that says anything decides: task text, touched .sql files, then the nearest
+    folder of each touched file that declares an engine."""
+    def verdict(e):
+        return e if e in ("mysql", "sqlite") else None
+
+    said = _one_engine(_engines_in(text or "", ENGINE_PROSE))
+    if said:
+        return verdict(said)
+    if project is None:
+        return None
+    root = Path(project).resolve()
+    inside = [p for p in ((root / f).resolve() for f in sorted(files)[:SCAN_FILES])
+              if root in p.parents]
+    found = set()
+    for p in inside:
+        if p.suffix.lower() == ".sql":
+            found |= _engines_in(_read_small(p), ENGINE_SQL)
+    if found:
+        return verdict(_one_engine(found))
+    seen: dict[Path, str | None] = {}
+    for start in {p.parent for p in inside} or {root}:
+        for d in [start, *start.parents]:
+            if d not in seen:
+                seen[d] = _folder_engine(d)
+            if seen[d]:
+                found.add(seen[d])
+                break
+            if d == root:
+                break
+    return verdict(_one_engine(found))
+
+
+def drop_wrong_engine(skills: list[str], engine: str | None, text: str) -> list[str]:
+    """`skills` without the PostgreSQL files when the task's engine is another one."""
+    if not engine or rel("supabase") in skills:
+        return list(skills)
+    keep = {rel("database")} if REDIS_RE.search(text or "") else set()
+    base = shelf_base("database") + "/"
+    return [s for s in skills if not s.startswith(base) or s in keep]
 
 
 # --------------------------------------------------------------- index parse

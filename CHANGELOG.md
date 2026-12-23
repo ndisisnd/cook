@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-23
 
+### [43] — Stop Postgres rules on MySQL and SQLite, and React tools on Vue
+
+cook gave wrong advice in two places. MySQL and SQLite tasks were handed Postgres rules, and setup offered its React tools to Vue, Svelte and other non-React projects. Both now stop. MySQL and SQLite tasks get cook's general rules only until they have rules of their own.
+
+- `scripts/cook_route.py`: Added — `db_engine` (task text, then touched `.sql` files, then the nearest ORM config or driver package) and `drop_wrong_engine`; unknown or mixed evidence keeps the database shelf, and SQLite as a dev dependency does not count (usually a test stand-in)
+- `scripts/cook_run.py`: Changed — auto routing drops the PostgreSQL files on a MySQL or SQLite task, reports them as `engine_skipped`, and never serves a cached entry that holds them; explicit flags are unchanged
+- `scripts/cook_stack.py`: Fixed — `web` no longer matches a project with another UI framework and no React; the "no stack" message stops suggesting it
+- `scripts/cook_pieces.py`: Changed — say why the web stack is not recommended
+- `ARCHITECTURE.md`, `README.md`: Changed — describe both fixes
+
 ### [42] — The Dart tool kit is proven on a real Dart install
 
 The Dart tool kit now passes its own test for the first time: it catches every deliberate mistake in the bad sample and leaves the good sample clean. Until now it had never been run, because Dart was not installed. This covers plain Dart; the Flutter version of the setup is not tested here.

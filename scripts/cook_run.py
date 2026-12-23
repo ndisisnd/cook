@@ -49,6 +49,8 @@ Output: one compact JSON envelope on stdout:
   domain flag had no prose and no touched files, so it loaded the full shelf),
   project_copies (v1.12.0, only when non-empty: stack shelves such as python
   left out because the project holds its own `.claude/skills/cook-<d>/` copy),
+  engine_skipped (v1.12.2, only when non-empty: {engine, files}, the PostgreSQL
+  files left out because the task or project uses MySQL or SQLite),
   llm_input (only when needs_llm), explain (only with --explain).
 
 Exit codes: 0 ok, 1 invalid flag (message on stderr), 2 usage or internal error.
@@ -158,8 +160,26 @@ def record_telemetry(project: Path, intent: str, prompt: str, skills, mode: str,
         pass
 
 
-def derive_auto(cl: dict, signals: dict, task: str, p0: bool):
-    """Skills for a classified task. Returns (skills, confidence, fallback)."""
+def fit_engine(ctx: dict, skills: list[str], text: str) -> list[str]:
+    """`skills` without PostgreSQL files on a MySQL or SQLite task (auto routing
+    only: an explicit flag is the caller's choice). Notes what was left out."""
+    engine = cook_route.db_engine(ctx["project"], ctx["signals"]["files"], text)
+    kept = cook_route.drop_wrong_engine(skills, engine, text)
+    gone = [s for s in skills if s not in kept]
+    if gone:
+        ctx["engine_skipped"] = {"engine": engine, "files": gone}
+    return kept
+
+
+def derive_auto(ctx: dict, cl: dict, signals: dict, task: str, p0: bool):
+    """Skills for a classified task, fitted to its database engine.
+    Returns (skills, confidence, fallback)."""
+    skills, conf, fb = route_auto(cl, signals, task, p0)
+    return fit_engine(ctx, skills, task), conf, fb
+
+
+def route_auto(cl: dict, signals: dict, task: str, p0: bool):
+    """Skills the routes select. Returns (skills, confidence, fallback)."""
     routes = cl["routes"]
     if any(r.startswith("domain:") for r in routes):
         return (cook_route.skill_list_auto(routes, signals["files"], task, p0=p0,
@@ -178,7 +198,7 @@ def task_gap(ctx: dict, signals: dict, cached) -> list[str]:
     cl = cook_cache.do_classify(ctx["task"], signals)
     if cl["needs_llm"]:
         return []
-    skills, _conf, _fb = derive_auto(cl, signals, ctx["task"], p0=True)
+    skills, _conf, _fb = derive_auto(ctx, cl, signals, ctx["task"], p0=True)
     skills = cook_route.drop_project_copies(skills, cook_route.project_copies(ctx["project"]))
     have = set(cached)
     return [s for s in skills if s not in have]
@@ -225,6 +245,8 @@ def finish(ctx: dict, *, status, fp, skills, tags, confidence, fallback,
         env["cache_error"] = cache_error
     if copies:
         env["project_copies"] = copies
+    if ctx.get("engine_skipped"):
+        env["engine_skipped"] = ctx["engine_skipped"]
     if ctx.get("explain"):
         env["explain"] = build_explain(ctx, skills, fallback)
     return env
@@ -281,7 +303,7 @@ def run(ctx: dict, resume_tags=None, resume_fp: str | None = None) -> dict:
         cl = cook_cache.do_classify(prose, signals, resume_tags)
         if cl["needs_llm"] and resume_tags is None:
             return needs_llm_envelope(ctx, fp, cl, signals)
-        skills, conf, fb = derive_auto(cl, signals, prose, p0=False)
+        skills, conf, fb = derive_auto(ctx, cl, signals, prose, p0=False)
         return finish(ctx, status=lk["status"], fp=fp, skills=skills,
                       tags=cl["canonical_tags"], confidence=conf, fallback=fb,
                       platform_ambiguous=cl["platform_ambiguous"], cacheable=False)
@@ -298,7 +320,7 @@ def run(ctx: dict, resume_tags=None, resume_fp: str | None = None) -> dict:
                                           signals.get("content_hits")), [],
                                       signals["confidence"], False)
         else:
-            skills, conf, fb = derive_auto(cl, signals, ctx["task"], p0=True)
+            skills, conf, fb = derive_auto(ctx, cl, signals, ctx["task"], p0=True)
             tags = cl["canonical_tags"]
         env = finish(ctx, status="miss", fp=fp, skills=skills, tags=tags,
                      confidence=conf, fallback=fb,
@@ -332,6 +354,15 @@ def run(ctx: dict, resume_tags=None, resume_fp: str | None = None) -> dict:
         if held:
             status = "stale"
             lk["stale_reason"] = "the project now holds its own copy of: " + ", ".join(held)
+    # The key holds neither the task text nor the engine, so an entry can carry
+    # PostgreSQL files into a MySQL or SQLite task (or predate this check).
+    if status == "hit" and not flags:
+        cached = lk["routing"].get("skills", [])
+        kept = fit_engine(ctx, cached, ctx["task"])
+        if kept != cached:
+            status = "stale"
+            lk["stale_reason"] = ("the task uses %s; the cached entry holds PostgreSQL files"
+                                  % ctx["engine_skipped"]["engine"])
 
     if status == "hit" and lk["compile_needed"] is False:
         p = lk["payload"]
@@ -343,6 +374,8 @@ def run(ctx: dict, resume_tags=None, resume_fp: str | None = None) -> dict:
                        fallback_reason=fallback_reason(ctx))
         record_telemetry(project, ctx["intent"], ctx["prompt"],
                          lk["routing"]["skills"], ctx["mode"], ctx.get("consumer", ""))
+        if ctx.get("engine_skipped"):
+            env["engine_skipped"] = ctx["engine_skipped"]
         if ctx.get("explain"):
             env["explain"] = build_explain(ctx, lk["routing"]["skills"],
                                            lk["routing"].get("fallback", False))
@@ -357,6 +390,7 @@ def run(ctx: dict, resume_tags=None, resume_fp: str | None = None) -> dict:
             skills = cook_route.skill_list_auto(routes, signals["files"],
                                                 ctx["task"], p0=True,
                                                 hits=signals.get("content_hits"))
+            skills = fit_engine(ctx, skills, ctx["task"])
         env = finish(ctx, status="miss", fp=fp, skills=skills, tags=[],
                      confidence="low", fallback=True, cacheable=False)
         env["cache_corrupt"] = True
@@ -381,7 +415,7 @@ def run(ctx: dict, resume_tags=None, resume_fp: str | None = None) -> dict:
     cl = cook_cache.do_classify(ctx["task"], signals)
     if cl["needs_llm"]:
         return needs_llm_envelope(ctx, fp, cl, signals)
-    skills, conf, fb = derive_auto(cl, signals, ctx["task"], p0=True)
+    skills, conf, fb = derive_auto(ctx, cl, signals, ctx["task"], p0=True)
     return finish(ctx, status=status, fp=fp, skills=skills,
                   tags=cl["canonical_tags"], confidence=conf, fallback=fb,
                   stale_reason=stale_reason,

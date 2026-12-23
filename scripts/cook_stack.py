@@ -260,6 +260,21 @@ def project_deps(root: Path) -> set[str]:
     return names
 
 
+# v1.12.2: the web stack's lint, types and test packages are React's. Vite alone
+# also marks Vue, Svelte and others, where those tools are wrong.
+REACT_DEPS = {"react", "react-dom", "next"}
+OTHER_UI_DEPS = {"vue", "nuxt", "svelte", "@sveltejs/kit", "@angular/core", "solid-js", "preact", "astro"}
+
+
+def other_ui(deps: set[str]) -> bool:
+    """A UI framework other than React, with no React beside it."""
+    return bool(deps & OTHER_UI_DEPS) and not deps & REACT_DEPS
+
+
+NOT_REACT = ("The web stack is built for React, so cook does not offer it here.",
+             "Add your own type check or linter, then run setup again; cook will build a custom stack from it.")
+
+
 def detect_stacks(root: Path, stacks: dict) -> list[str]:
     deps = project_deps(root)
     hits = []
@@ -272,6 +287,8 @@ def detect_stacks(root: Path, stacks: dict) -> list[str]:
             continue
         want = det.get("packageDeps") or []
         if want and not deps & set(want):
+            continue
+        if name == "web" and other_ui(deps):
             continue
         hits.append((-int(det.get("weight", 0)), name))
     return [n for _w, n in sorted(hits)]
@@ -700,6 +717,8 @@ def plan_setup(root: Path, stack: str | None = None, pm: str | None = None, *,
         name = stack
     else:
         found = detect_stacks(root, stacks)
+        if not found and other_ui(project_deps(root)):
+            raise Decision("No cook stack matches this folder.", *NOT_REACT)
         if len(found) != 1:
             why = ("No cook stack matches this folder." if not found else
                    f"This folder matches several stacks ({', '.join(found)}).")
@@ -2184,6 +2203,8 @@ def nothing_to_set_up(rp: RepoPlan) -> Decision:
              if len(rp.parts) == 1 and rp.parts[0].root == "." else
              "cook found nothing to check in any part of this repo."]
     lines += [f"  {label(pp.root)}: {pp.reason}" for pp in rp.parts]
+    if all(other_ui(project_deps(pabs(rp.root, pp.root))) for pp in rp.parts):
+        return Decision(*lines, *NOT_REACT)
     lines += [f"  {n}: {m.get('version', '?')}" for n, (_d, m) in stacks.items()]
     if len(rp.parts) == 1 and rp.parts[0].root == ".":
         lines.append(f"Run again with --stack {'|'.join(stacks)}.")
