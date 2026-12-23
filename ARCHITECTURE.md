@@ -162,7 +162,7 @@ defeats the cache's core guarantee that a hit never wakes the model).
 | Skill | Description |
 |---|---|
 | cook | Entry-point orchestrator: cache-first routing, classification, and payload compilation. |
-| global | Universal P0 rules that apply to every task: the one home for cross-language security (untrusted input, injection, output encoding, secrets, logging, access control), error handling and change quality. Concern refs (API design, error handling, security, auth, crypto, CI/CD, AI features, error monitoring) are loaded on top by cook. |
+| global | Universal P0 rules that apply to every task: the one home for cross-language security (untrusted input, injection, output encoding, secrets, logging, access control), error handling and change quality. Concern refs (API design, error handling, security, auth, crypto, CI/CD, AI features, error monitoring, feature flags, event tracking) are loaded on top by cook. |
 | flutter | Flutter/Dart UI standards covering widgets, state management, navigation, architecture, performance, and testing. |
 | dart | Dart 3.x language standards: null safety, patterns, sealed classes, records, class modifiers, naming, immutability, collections, async, and import organisation. |
 | swift | Swift 6.2+ language standards: optionals, error handling, strict concurrency (actors, Sendable, @MainActor), value types, protocols/generics, ARC, naming, and access control. Language-only; pairs with ios and macos for platform concerns. |
@@ -199,7 +199,7 @@ defeats the cache's core guarantee that a hit never wakes the model).
 | Script | Role |
 |---|---|
 | `scripts/cook_run.py` | Single-call entry point. Runs lookup, classify, route, compile, cache write and telemetry in one process; owns `--args` parsing, `--resume`, `--show-skills` and `--explain`. |
-| `scripts/cook_route.py` | Skill-list rules (auto routes with `_INDEX.md` pattern and keyword matching; explicit-flag path list) and the `explain` reasons. Shared with `verify/routing_parity.py`. v1.12.0: `STACK_SHELVES` (allow-listed stack shelves read in place) and `project_copies` / `drop_project_copies` (skip a shelf the project already holds). v1.13.0: `touches_kubernetes`, `touches_cloudflare`, `cypress_only`. v1.14.0: `db_engines` and `fit_engine_files` (load the engine file the evidence names; none when unknown), `app_domains` (Vue, Electron and Tauri judged per file) and `skip_tags` (tags the touched files rule out, such as React in a Vue package). |
+| `scripts/cook_route.py` | Skill-list rules (auto routes with `_INDEX.md` pattern and keyword matching; explicit-flag path list) and the `explain` reasons. Shared with `verify/routing_parity.py`. v1.12.0: `STACK_SHELVES` (allow-listed stack shelves read in place) and `project_copies` / `drop_project_copies` (skip a shelf the project already holds). v1.13.0: `touches_kubernetes`, `touches_cloudflare`, `cypress_only`. v1.14.0: `db_engines` and `fit_engine_files` (load the engine file the evidence names; none when unknown), `app_domains` (Vue, Electron and Tauri judged per file) and `skip_tags` (tags the touched files rule out, such as React in a Vue package). v1.15.0: `sdk_concerns` (a touched file that uses a flag or analytics SDK loads that concern). |
 | `scripts/cook_cache.py` | Implements the resolver (file-derivation cascade, fingerprint, lookup), cache writer (atomic tmp+rename, checksum stamps), and `heal` sub-command (degraded-flag reconciliation). |
 | `scripts/cook_compile.py` | Deterministic compiler: dedup, layer bucketing, frontmatter stripping, concatenation, degraded tracking. No LLM involvement. |
 | `scripts/check_index_routes.py` | CI / pre-commit validator. Fails the build if any `_INDEX.md` route target points at a missing file — upstream prevention for broken routing. |
@@ -257,6 +257,8 @@ Each shelf's `SKILL.md` holds its Critical and Major rules; refs hold depth that
 - `refs/cicd.md`: Vendor-neutral CI/CD pipeline rules.
 - `refs/ai.md`: Code that calls AI models: prompts, tool calls, agents, retrieval (RAG) and MCP servers.
 - `refs/monitoring.md`: Error monitoring: what is collected, scrubbing, one owner per error, sampling and releases, with a Sentry section.
+- `refs/feature-flags.md`: Feature flags and experiments: access, client data, defaults, stable IDs, exposure, tests and cleanup, for any vendor.
+- `refs/event-tracking.md`: Product analytics: consent before start (web and mobile), personal data, identity, correct counts and delivery, for any vendor.
 
 ### apple
 

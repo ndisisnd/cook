@@ -44,7 +44,7 @@ Step 0); `cook_run.py` rejects them. Telemetry: [`refs/telemetry.md`](refs/telem
 
 | Flag | Loads |
 |---|---|
-| `--global` | `standards/global/SKILL.md` + all 7 concern refs (P0 + full concern set) |
+| `--global` | `standards/global/SKILL.md` + all 10 concern refs (P0 + full concern set) |
 
 ---
 
@@ -60,6 +60,8 @@ Each concern flag loads a single ref from `standards/global/refs/`. No P0 SKILL.
 | `--cicd` | `standards/global/refs/cicd.md` |
 | `--crypto` | `standards/global/refs/crypto.md` |
 | `--error-handling` | `standards/global/refs/error-handling.md` |
+| `--event-tracking` | `standards/global/refs/event-tracking.md` |
+| `--feature-flags` | `standards/global/refs/feature-flags.md` |
 | `--monitoring` | `standards/global/refs/monitoring.md` |
 | `--security` | `standards/global/refs/security.md` |
 

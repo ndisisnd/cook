@@ -66,7 +66,7 @@ Branch on `status`:
   edited, payload file gone) is rebuilt by the same path.
 - **`fallback`** — the cache file exists but is corrupt (`cache_corrupt: true`).
   Degrade to greedy routing: Step 3's P0 + every domain in
-  `signals.domain_hints` (each `SKILL.md`) + all 7 concern refs (Step 4's set),
+  `signals.domain_hints` (each `SKILL.md`) + all 10 concern refs (Step 4's set),
   then compile (Step 6). Standards still apply; only efficiency is lost. Never
   call `write` or `heal` while the cache is corrupt.
 
@@ -91,7 +91,7 @@ task; if the task does not say, load neither platform shelf.
 **Sufficiency (never empty-handed):** ≥1 `domain:*` route → proceed with the
 resolver's `confidence`. None resolved, or the resolver said `fallback: true`
 → set `confidence: low`, `fallback: true`, and load broad in Steps 4–5
-(all 7 concern refs + the `signals.domain_hints` domains). P0 loads regardless.
+(all 10 concern refs + the `signals.domain_hints` domains). P0 loads regardless.
 
 ### Step 3 — Load global P0 (always)
 
@@ -103,7 +103,8 @@ mode intentionally omits it; see `protocol-explicit.md`.)
 
 For each route `concern:<name>`, load `standards/global/refs/<name>.md`. The
 full concern set — also the fallback load — is exactly: `api-design.md`,
-`error-handling.md`, `security.md`, `auth.md`, `crypto.md`, `cicd.md`, `ai.md`.
+`error-handling.md`, `security.md`, `auth.md`, `crypto.md`, `cicd.md`, `ai.md`,
+`monitoring.md`, `feature-flags.md`, `event-tracking.md`.
 Architecture, performance and debugging rules live in the global `SKILL.md`
 (Step 3) since v1.6.0, so those tags route nowhere.
 
@@ -235,7 +236,8 @@ manual flow. The text below is verbatim.
 - `--global` → `standards/global/SKILL.md` + every `standards/global/refs/*.md`
   — the complete global shelf, and the only explicit-mode opt-in to P0.
 - **Concern flag** (`--security`, `--auth`, `--crypto`, `--api-design`,
-  `--error-handling`, `--cicd`, `--ai`, `--monitoring`) →
+  `--error-handling`, `--cicd`, `--ai`, `--monitoring`,
+  `--feature-flags`, `--event-tracking`) →
   `standards/global/refs/<concern>.md` only (no P0 SKILL.md).
 - **Bare domain flag** (`--<domain>`) → `standards/<domain>/SKILL.md` **always**
   loads; which refs load beside it depends on what else names that same domain:
