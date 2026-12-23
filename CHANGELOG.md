@@ -6,6 +6,14 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-23
 
+### [44] — cook v1.12.2: no more Postgres rules on MySQL, or React tools on Vue (release)
+
+cook v1.12.2 is ready: MySQL and SQLite tasks no longer get Postgres rules, and Vue and other non-React projects are no longer offered React tools.
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.12.2
+- `RELEASES.md`: Added — v1.12.2 notes
+- Tag: `v1.12.2`
+
 ### [43] — Stop Postgres rules on MySQL and SQLite, and React tools on Vue
 
 cook gave wrong advice in two places. MySQL and SQLite tasks were handed Postgres rules, and setup offered its React tools to Vue, Svelte and other non-React projects. Both now stop. MySQL and SQLite tasks get cook's general rules only until they have rules of their own.

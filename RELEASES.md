@@ -2,6 +2,15 @@
 
 What's new for you, release by release.
 
+## v1.12.2 — 2026-12-23
+
+> cook stops giving Postgres advice to MySQL and SQLite tasks, and React tools to Vue projects.
+
+### 🐛 Fixed
+
+- MySQL and SQLite tasks no longer load Postgres rules. cook reads the engine from your task, your SQL files, your Prisma or Drizzle config, or your database driver. If it can't tell, nothing changes. Rules written for MySQL and SQLite come in a later release; until then these tasks get cook's general rules.
+- Setup no longer recommends the React-based `web` stack for Vue, Nuxt, Svelte, Angular, Solid, Preact or Astro projects that don't use React. It builds a custom stack from the tools you already run.
+
 ## v1.12.1 — 2026-12-21
 
 > The Python rules now read true in every Python project, with or without stack setup.
