@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate install.sh's FILES=( ... ) array from the working tree.
+"""Regenerate install.sh's FILES=( ... ) and RETIRED=( ... ) arrays.
 
 The array was hand-maintained (114 entries) and drifted from disk. This script
 derives it from `git ls-files --cached --others --exclude-standard` — tracked
@@ -9,7 +9,11 @@ plus untracked-but-not-ignored files — filtered to the runtime surface:
   parts of stacks/ (see stack_files below), and the kit files setup offers
 
 Gitignored content (local shelves, dev dirs) is excluded automatically,
-matching the shipping policy. Run after adding/removing any runtime file:
+matching the shipping policy.
+
+A path that leaves FILES moves to RETIRED for good, so the installer can remove it
+from existing installs; a path that comes back leaves RETIRED.
+Run after adding/removing any runtime file:
 
   python3 scripts/gen_install_files.py
 """
@@ -65,15 +69,21 @@ def runtime_files() -> list[str]:
 
 
 def main() -> int:
-    files = runtime_files()
     text = INSTALL.read_text()
-    block = "FILES=(\n" + "".join(f"  {f}\n" for f in files) + ")"
-    new_text, n = re.subn(r"FILES=\(\n(?:[^)]*?\n)\)", block, text, count=1)
-    if n != 1:
-        print("error: FILES=( ... ) block not found in install.sh", file=sys.stderr)
-        return 1
-    INSTALL.write_text(new_text)
-    print(f"install.sh FILES regenerated: {len(files)} entries")
+    old = {}
+    for name in ("FILES", "RETIRED"):
+        m = re.search(rf"^{name}=\(\n([^)]*)^\)", text, re.M)
+        if not m:
+            print(f"error: {name}=( ... ) block not found in install.sh", file=sys.stderr)
+            return 1
+        old[name] = m[1].split()
+    files = runtime_files()
+    retired = sorted({*old["FILES"], *old["RETIRED"]} - set(files))
+    for name, items in (("FILES", files), ("RETIRED", retired)):
+        block = f"{name}=(\n" + "".join(f"  {f}\n" for f in items) + ")"
+        text = re.sub(rf"^{name}=\(\n[^)]*^\)", lambda _: block, text, count=1, flags=re.M)
+    INSTALL.write_text(text)
+    print(f"install.sh regenerated: {len(files)} files, {len(retired)} retired")
     return 0
 
 

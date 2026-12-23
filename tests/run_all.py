@@ -27,6 +27,7 @@ SHARED = [
 FREE = [
     ["tests/test_check_stacks.py"], ["tests/test_cook_detect.py"], ["tests/test_cook_hook.py"],
     ["tests/test_cook_layer.py"], ["tests/test_cook_pieces.py"], ["tests/test_cook_stack.py"],
+    ["tests/test_cook_update.py"],
 ]
 
 

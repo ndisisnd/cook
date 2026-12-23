@@ -7,7 +7,7 @@ Cook is a keyword-driven standards orchestrator with a cache-first control flow.
 ```
 SKILL.md (cook)               thin entry point: the one command + the needs_llm branch
 ├── refs/
-│   ├── protocol-cook.md      run command, management flags (telemetry, --setup), needs_llm rule (read when /cook has args)
+│   ├── protocol-cook.md      run command, management flags (telemetry, --setup, --update), needs_llm rule (read when /cook has args)
 │   ├── protocol-explicit.md  flag/prose grammar (for parsing by hand; the script does it)
 │   ├── protocol-manual.md    step-by-step flow + explicit path-list rules (humans, debugging)
 │   ├── protocol-setup.md     setup protocol: prefs from CLAUDE.md, the table, ASK rows, custom menu (read only on setup)
@@ -22,6 +22,7 @@ SKILL.md (cook)               thin entry point: the one command + the needs_llm 
 │   ├── cook_compile.py          compiler: dedup, bucket, concatenate
 │   ├── check_index_routes.py    CI validator: _INDEX.md route integrity
 │   ├── cook_stack.py            project setup: setup / status / update / remove a stack
+│   ├── cook_update.py           updates the installed cook itself (/cook --update)
 │   ├── cook_layer.py            layering onto a project's existing configs (used by cook_stack)
 │   ├── cook_detect.py           finds a repo's parts and builds custom stacks from their own tools
 │   ├── cook_hook.py             Claude Code hook runner (pre-edit, post-edit, stop)
@@ -74,7 +75,7 @@ of truth. There is one copy on disk, so nothing can drift.
 
 The model runs one command, `scripts/cook_run.py`, and reads one JSON envelope. The script does the resolve, classify, route, compile, cache-write and telemetry work in a single process, importing `cook_cache`, `cook_compile`, `cook_route` and `cook_telemetry` as modules. Every old subcommand still works on its own for humans and debugging; the step-by-step text is in `refs/protocol-manual.md`.
 
-The only model-side branching is Step 0 (the management flags `--init`, `--enable-telemetry`, `--disable-telemetry`, `--status` and `--setup`, intercepted before routing; see [Telemetry](#telemetry)) and the `needs_llm` branch below.
+The only model-side branching is Step 0 (the management flags `--init`, `--enable-telemetry`, `--disable-telemetry`, `--status`, `--setup` and `--update`, intercepted before routing; see [Telemetry](#telemetry)) and the `needs_llm` branch below.
 
 | Path | Condition | LLM? | Cache write? |
 |---|---|---|---|
@@ -205,6 +206,7 @@ defeats the cache's core guarantee that a hit never wakes the model).
 | `scripts/check_index_routes.py` | CI / pre-commit validator. Fails the build if any `_INDEX.md` route target points at a missing file — upstream prevention for broken routing. |
 | `scripts/cook_telemetry.py` | Optional usage log (`enable` / `disable` / `status` / `record`). Off by default; stores `telemetry/telemetry.json` under the cook root. `record` is a silent no-op when disabled and never fails a fire. |
 | `scripts/cook_stack.py` | Project setup (v1.7.0; parts in v1.8.0). `setup` finds the repo's parts (one at the root for most projects), detects each part's stack or builds a custom one through `cook_detect`, prints a dry-run plan, and with `--apply` copies or layers configs, installs the security floor, appends `.gitignore` lines, merges cook's hooks into `.claude/settings.json`, installs packages, backs up changed files and writes `.cook/stack.lock.json`. `status`, `update` and `remove` read that lock. Exit 2 means a decision is needed (stack, package manager, a part's stack via `--part ROOT=stack\|custom\|skip`). v1.9.0: the dry run prints one table per part (from `cook_pieces`) before the file plan; choices come from `--off`, `--use-cook`, `--prefs`, `--choices` or the custom menu (`--custom --menu --json`); the lock is `lockVersion` 2 (per part `setupMode`, `start`, `pieces`, `off`, `origin`, `guardFiles`, `issues`, `overrides`), and v1 locks still read. `status` refuses a custom stack made for another repo and says when a cook stack now fits a custom part. Does nothing when Heph already set the project up. |
+| `scripts/cook_update.py` | Updates the installed cook itself (v1.15.4, `/cook --update`; `--check` only looks). Downloads the `main` tarball, compares version and files, then runs the downloaded `install.sh`, whose generated `RETIRED` list also removes files cook no longer ships. Refuses a git clone and never downgrades. Not the same as `cook_stack.py update`, which works on a project. |
 | `scripts/cook_pieces.py` | The choose-your-stack model (v1.9.0). Pure: no commands, no writes. Splits every part into pieces (`types`, `lint`, `format`, `tests`, one `floor.<rule>` per security rule, `packages`, `packages.swap`, `gitignore`, `hook.pre`, `guard.configs`, `hook.post`, `hook.stop`, `skill`, `release`, `kit.<name>`), recommends a start (pre-built, custom or hybrid) with a one-line reason, fills each row's Choice (`ADD` / `KEEP` / `ASK` / `OFF` / `SKIP`), drops pieces whose needs are off, caps questions at 5 per setup, and renders the fixed-width table. Also builds the custom-mode menu and validates choices files. |
 | `scripts/cook_detect.py` | Custom stacks (v1.8.0); mobile parts, harness reading and issue counts (v1.9.0). `find_parts` lists the repo's parts (root, top-level folders, `apps/*`, `packages/*`, `services/*` with a project file). `detect` maps a part's own tools (Make/Task targets, package.json scripts, Go, Cargo, pyproject tools) to command slots, deterministically. `prove` runs each candidate once and drops the ones that can't run, and counts the issues each one finds; tests are never run. v1.9.0: part kinds for Flutter, Dart, Swift (SwiftPM / Xcode), Android and React Native; a `format` slot; `prove_other` for typed commands; `read_harness` (the user's Claude hooks, formatter, commit and CI checks, instruction files); `floor_evidence` (ast-grep, when installed); `kit_suggestions` (mobile kits read from `kits/` and `standards/swift/refs/tooling.md`). |
 | `scripts/cook_layer.py` | Layering for projects that already have configs (plan D2). Plans one-line, reversible extends (tsconfig `extends`, ESLint flat-config spread, Ruff `extend`), skips the linter when another one is in place, and reports where the project is looser than cook and what cannot be layered. `plan` is pure; `apply` and `revert` are called by `cook_stack.py`. v1.9.0: `differences` ranks each looser setting as security, correctness, clash or style; `use_cook` / `apply_override` switch one to cook's value only on the user's say-so, with undo records `remove` replays. |
@@ -237,7 +239,7 @@ protocol contract; `scripts/cook_telemetry.py` does the mechanical work.
   run and terminate; combined with load args they run first, then the remaining
   args load normally. `--init` creates + enables the local store (idempotent).
   `--setup` runs `cook_stack.py setup` (dry run, `--stack`/`--pm`/`--part` passed through)
-  and applies only on the user's yes.
+  and applies only on the user's yes. `--update` runs `cook_update.py` and ends the run.
 - **Record step** (end of every run; `cook_run.py` does it itself) — best-effort `record` appends one entry per
   successful fire: `ts`, `intent` (a `vocab/intent-vocabulary.json` label),
   `prompt` (the raw task summary), `mode`, and `standards` (folder → the

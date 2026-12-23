@@ -88,5 +88,5 @@ Return the envelope. Never inline the payload; the invoker reads the payload fil
 
 Setup (`/cook --setup`, a user ask, or a new project with no `.cook/stack.lock.json`): follow [`refs/protocol-setup.md`](refs/protocol-setup.md). It runs `python3 scripts/cook_stack.py setup --project <dir>` (+ given `--stack`/`--pm`/flags) as a dry run; `--apply` only on the user's yes. Never set up unasked.
 
-`/cook` args or a telemetry flag (`--init`, `--status`...): read [`refs/protocol-cook.md`](refs/protocol-cook.md) first.
+`/cook` args, a telemetry flag (`--init`...) or "update cook": read [`refs/protocol-cook.md`](refs/protocol-cook.md) first.
 The step-by-step flow for a model that cannot run the script is [`refs/protocol-manual.md`](refs/protocol-manual.md).

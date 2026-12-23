@@ -323,11 +323,19 @@ Each stack lives in `stacks/<name>/`. `stack.json` lists the files to copy, the 
 
 ## How to update
 
-**The tool itself.** Re-run the installer — it fetches the latest tarball and unpacks it over your existing install:
+**The tool itself.** Type `/cook --update`, or ask your agent to "update cook". It downloads the latest version, shows what's new and installs it. `/cook --update --check` tells you what would change without changing anything.
+
+- Your usage log and cache stay. Files cook no longer ships are removed.
+- If you edited cook's own files, the update replaces your edits.
+- cook never updates by itself.
+
+`/cook --update` arrived in v1.15.4. On an older version, run the installer once instead:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ndisisnd/cook/main/install.sh | bash
 ```
+
+**The checks in your projects.** Updating cook leaves them alone. See [Check, update or remove](#check-update-or-remove).
 
 **What cook produced.** cook reuses a cached routing decision whenever the task surface (the files, extensions, and prose it saw) matches a prior run. Change the surface — different files, a different prompt — and it re-routes and re-caches. There's nothing to refresh by hand; a new surface always gets a fresh run.
 

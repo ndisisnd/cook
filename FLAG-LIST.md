@@ -24,8 +24,8 @@ python3 scripts/cook_run.py --project <dir> --args '--react --react:hooks fix re
 
 ## Management
 
-These flags do not load standards — they manage the optional telemetry log or set
-the project up, and terminate (unless combined with load args, in which case they
+These flags do not load standards — they manage the optional telemetry log, set
+the project up or update cook, and terminate (unless combined with load args, in which case they
 run first). The agent routes them ([`refs/protocol-cook.md`](refs/protocol-cook.md)
 Step 0); `cook_run.py` rejects them. Telemetry: [`refs/telemetry.md`](refs/telemetry.md).
 
@@ -37,6 +37,8 @@ Step 0); `cook_run.py` rejects them. Telemetry: [`refs/telemetry.md`](refs/telem
 | `--status` | Print telemetry stats to the console (local or global, whichever is active) |
 | `--setup [--stack web\|python\|go] [--pm npm\|pnpm\|yarn\|bun] [--part ROOT=STACK\|custom\|skip] [--off PIECE,…] [--use-cook KEY] [--prefs FILE] [--choices FILE]` | Set the project up: runs `cook_stack.py setup` as a dry run and shows one table per part (every piece with cook's recommendation, what you have today, and a choice). The agent asks only the `ASK` rows, then applies on your yes. `--off` turns pieces off (`lint`, or `api:floor.<rule>` for one part); `--use-cook` switches one of your settings to cook's; `--part` picks the stack for one folder (repeatable). Protocol: [`refs/protocol-setup.md`](refs/protocol-setup.md) |
 | `--setup --custom` | Custom setup: the agent serves a menu (`cook_stack.py setup --custom --menu --json`) and you pick every piece. Nothing is pre-ticked; cook's pick is marked on each question. Answers go back as a choices file (`--choices`) |
+| `--update` | Update cook itself to the latest published version: shows what's new, installs it and removes files cook no longer ships. Runs `scripts/cook_update.py` and stops, even with other args. To update the tools cook set up in a project, use `cook_stack.py update` |
+| `--update --check` | Say what an update would change, and change nothing |
 
 ---
 
