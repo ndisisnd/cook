@@ -2,6 +2,23 @@
 
 What's new for you, release by release.
 
+## v1.15.4 — 2026-12-24
+
+> Update cook with one command: `/cook --update`.
+
+### ✨ New
+
+- **`/cook --update`** downloads the latest cook, shows what's new and installs it. Asking your agent to "update cook" does the same. Your usage log and cache stay.
+- **`/cook --update --check`** tells you what would change, and changes nothing.
+
+### 🐛 Fixed
+
+- **Old rule files are removed.** Updating used to leave behind rules that cook had dropped, and runs such as `/cook --database:all` still loaded them. Updating or reinstalling now clears them. Files you added yourself stay.
+
+### ⬆️ Getting this version
+
+- Older versions don't have the command yet, so run the install line once more: `curl -fsSL https://raw.githubusercontent.com/ndisisnd/cook/main/install.sh | bash`. After that, use `/cook --update`.
+
 ## v1.15.3 — 2026-12-24
 
 > cook stops adding rules for tools your project doesn't use. Found by trying it on ten real open-source apps.

@@ -6,6 +6,17 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-24
 
+### [61] — cook v1.15.4: update with one command (release)
+
+cook v1.15.4 is ready: `/cook --update` brings cook up to date and clears out files it no longer ships.
+
+Spec: v1.15.4-plan (workspace/update/v1.15.4-plan.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.15.4
+- `RELEASES.md`: Added — v1.15.4 notes
+- `refs/protocol-cook.md`: Changed — shorter wording, inside the size limit
+- Tag: `v1.15.4`
+
 ### [60] — Update cook with one command
 
 People can now type `/cook --update` to get the latest cook, instead of finding the install line again. Updating or reinstalling also removes old rule files that cook no longer ships; until now they stayed behind and could still load.

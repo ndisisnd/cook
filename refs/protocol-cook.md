@@ -18,7 +18,7 @@ python3 scripts/cook_run.py --project <dir> [--path <file> ...] [--task "<summar
 - No args: auto mode. Pass `--task`. Global P0 loads and the result is cached.
 - Any args: pass the text after `/cook`, unchanged, as `--args`. The script parses it and picks the files. Do not build a path list. If the text holds a single quote, use `--args -` and pipe the text on stdin.
 - Flags only: cached, no P0. Any prose: never cached (`status: skip`), no P0. Explicit args load exactly what they name.
-- An unknown flag exits 1 and prints the valid flags on stderr. Report it; do not guess a flag.
+- An unknown flag exits 1 and prints the valid flags on stderr. Report it; do not guess.
 - `--explain` adds an `explain` object that says why each file loaded. Only when asked why.
 
 Stdout is one JSON envelope: `mode`, `status` (`hit|miss|stale|skip|needs_llm`), `fingerprint`, `payload` (`path`, `bytes`), `manifest_path`, `sections` (`header`, `rel`, `bytes` per section), `degraded`, `dropped_for_budget`, `needs_llm`, `platform_ambiguous`.
