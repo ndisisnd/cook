@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-24
 
+### [58] — cook v1.15.3: desktop rules proven on real apps (release)
+
+cook v1.15.3 is ready: it no longer adds rules for tools a project does not use.
+
+Spec: v1.15.3-plan (workspace/update/v1.15.3-plan.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.15.3
+- `RELEASES.md`: Added — v1.15.3 notes
+- Tag: `v1.15.3`
+
 ### [57] — Wrong rules stay out of desktop apps, Rust files and projects without Next.js
 
 A trial on ten real open-source projects showed that cook finds Electron and Tauri files well, but often added rules for tools the project does not use. A folder named `app` or `pages` was enough to load Next.js rules, and a Rust file in a React project got React rules. Both now stop, and writing "Next.js" in a task loads its rules.

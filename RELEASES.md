@@ -2,6 +2,22 @@
 
 What's new for you, release by release.
 
+## v1.15.3 — 2026-12-24
+
+> cook stops adding rules for tools your project doesn't use. Found by trying it on ten real open-source apps.
+
+### 🐛 Fixed
+
+- **Next.js rules** no longer load just because a folder is called `app` or `pages`. They load when your project uses Next.js, or when cook can't find a `package.json`.
+- **Rust, Go and other non-web files** in a project that also has React no longer get React, TypeScript or Node.js rules.
+- **Solid apps** no longer get React rules.
+- **Desktop apps.** UI files get only their UI rules, even inside a folder called `tauri` or when they borrow a type from Electron. More Electron main-process files are recognised.
+- Writing "Next.js" in a task now loads the Next.js rules. Before, only "nextjs" did.
+
+### ⚠️ Known limit
+
+- An Electron main-process file is missed if it neither imports `electron` nor sits in a `main`, `preload` or `electron` folder. Add `--electron` for those.
+
 ## v1.15.2 — 2026-12-23
 
 > Nothing changes for you: GitHub now checks every change to cook.
