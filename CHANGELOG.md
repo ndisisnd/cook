@@ -6,6 +6,17 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-23
 
+### [55] — GitHub now checks the Python and Go stacks and cook's own tests
+
+A broken change is now flagged when it is pushed, not when someone remembers to run the checks. Before this, GitHub checked only the web stack.
+
+Spec: v1.15.2-plan (workspace/update/v1.15.2-plan.md)
+
+- `.github/workflows/stacks.yml`: Added — `python` and `go` jobs, with the tool versions the stacks are written against
+  - Changed — read-only token, time limits, newer action versions
+- `.github/workflows/tests.yml`: Added — `main` runs `tests/run_all.py`, the review-date check, and checks `install.sh` and its file list; `network` runs the tests that install packages, on its own
+- `ARCHITECTURE.md`: Changed — say what GitHub runs
+
 ### [54] — cook v1.15.1: tests you can trust (release)
 
 cook v1.15.1 is ready: the tests are saved with the code, and a failure now means something is broken.

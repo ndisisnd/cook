@@ -1,17 +1,57 @@
 name: stacks
 
+# Proof of each pre-built stack: the good project passes, every bad fixture fails.
+# "audit" steps read live vulnerability data, so a new advisory can turn a job red
+# with no change here. That is a real signal: bump the affected package.
 on:
   push:
     paths: ['stacks/**', '.github/workflows/stacks.yml']
   pull_request:
     paths: ['stacks/**', '.github/workflows/stacks.yml']
 
+permissions:
+  contents: read
+
 jobs:
   web:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: node stacks/web/test.mjs
+
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.13.16
+      - run: node stacks/python/test.mjs
+
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Versions the stack is written against: stacks/go/stack.json "targets".
+      - uses: actions/setup-go@v7
+        with:
+          go-version: 1.27.5
+          cache: false
+      - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+        with:
+          version: v2.16.0
+          install-only: true
+      - run: npm install --global @ast-grep/cli@0.51.4
+      - run: node stacks/go/test.mjs
