@@ -1452,6 +1452,64 @@ def test_v1140_apps() -> None:
     reset_cache()
 
 
+def test_v1153_real_layouts() -> None:
+    """v1.15.3: layouts from a trial on ten real projects, copied without their code."""
+    reset_cache()
+    pkg = lambda **d: json.dumps({"dependencies": d})  # noqa: E731
+    p = mk_project({
+        # a Rust workspace beside a React UI, and a UI in a folder called tauri
+        "rs/package.json": pkg(react="19"), "rs/tsconfig.json": "{}",
+        "rs/crates/core/Cargo.toml": "[dependencies]\nserde = \"1\"\n", "rs/crates/core/src/lib.rs": "x\n",
+        "rs/api/main.go": "package main\n", "rs/src/pages/home.tsx": "export {}\n",
+        "rs/apps/tauri/package.json": pkg(react="19"), "rs/apps/tauri/src/App.tsx": "export {}\n",
+        "rs/apps/tauri/src-tauri/tauri.conf.json": "{}", "rs/apps/tauri/src-tauri/src/main.rs": "x\n",
+        # an Electron app in packages/app, no Next.js
+        "ef/package.json": "{}", "ef/tsconfig.json": "{}",
+        "ef/packages/app/package.json": pkg(electron="45", react="19"),
+        "ef/packages/app/src/gist.ts": "export {}\n", "ef/packages/app/src/ui/Shell.tsx": "export {}\n",
+        "ef/packages/app/src/privacy.main.ts": "export {}\n", "ef/packages/app/src/state/app.preload.ts": "export {}\n",
+        # Next.js in one package of a monorepo, and no package.json at all
+        "nx/package.json": "{}", "nx/apps/site/package.json": pkg(next="16", react="19"),
+        "nx/apps/site/app/page.tsx": "export {}\n", "bare/app/page.tsx": "export {}\n",
+        # Electron with a Solid UI that borrows Electron's types
+        "so/package.json": json.dumps({"dependencies": {"solid-js": "1"}, "devDependencies": {"electron": "45"}}),
+        "so/tsconfig.json": "{}",
+        "so/src/ui/Title.tsx": "import { type Menu, type MenuItem } from 'electron';\n",
+        "so/src/ui/Bar.tsx": "import type { Menu } from 'electron'\n",
+        "so/src/ui/Both.tsx": "import { type Menu, shell } from 'electron'\n",
+        "so/src/tools.ts": "import type { MenuItem } from 'electron'\n",
+    })
+    for n, (project, task, paths, want) in enumerate((
+            ("rs", "tidy this", ["crates/core/src/lib.rs"], set()),
+            ("rs", "tidy this", ["crates/core/Cargo.toml"], set()),
+            ("rs", "tidy this", ["api/main.go"], set()),
+            ("rs", "tidy this", ["crates/core/src/lib.rs", "src/pages/home.tsx"], {"react", "typescript"}),
+            ("rs", "match the TypeScript types", ["crates/core/src/lib.rs"], {"typescript"}),
+            ("rs", "tidy this", ["src/pages/home.tsx"], {"react", "typescript"}),
+            ("rs", "move this page to Next.js", ["src/pages/home.tsx"], {"nextjs", "react", "typescript"}),
+            ("rs", "tidy this", ["apps/tauri/src/App.tsx"], {"react", "typescript"}),
+            ("rs", "call the Tauri command", ["apps/tauri/src/App.tsx"], {"react", "tauri", "typescript"}),
+            ("rs", "tidy this", ["apps/tauri/src-tauri/src/main.rs"], {"tauri"}),
+            ("ef", "tidy this", ["packages/app/src/gist.ts"], {"typescript"}),
+            ("ef", "tidy this", ["packages/app/src/ui/Shell.tsx"], {"react", "typescript"}),
+            ("ef", "tidy this", ["packages/app/src/privacy.main.ts"], {"electron", "typescript"}),
+            ("ef", "tidy this", ["packages/app/src/state/app.preload.ts"], {"typescript"}),
+            ("nx", "tidy this", ["apps/site/app/page.tsx"], {"nextjs", "typescript"}),
+            ("bare", "tidy this", ["app/page.tsx"], {"nextjs", "typescript"}),
+            ("so", "tidy this", ["src/ui/Title.tsx"], {"typescript"}),
+            ("so", "tidy this", ["src/ui/Bar.tsx"], {"typescript"}),
+            ("so", "tidy this", ["src/ui/Both.tsx"], {"electron", "typescript"}),
+            ("so", "tidy this", ["src/tools.ts"], {"electron", "typescript"})), 1):
+        args = [x for q in paths for x in ("--path", q)]
+        rc, e, err = cook_run("--project", str(p / project), *args, "--task", task, "--show-skills")
+        sk = e.get("skills") or [] if e else []
+        cleanup(e)
+        got = {s.split("/")[1] for s in sk} - {"global"}
+        check(f"rl.{n}", f"{project}: {task} {paths} loads {sorted(want)}", got == want, str(sorted(got)))
+    shutil.rmtree(p, ignore_errors=True)
+    reset_cache()
+
+
 def test_v1150_flags_tracking() -> None:
     """v1.15.0: feature flags and event tracking, by phrase and by SDK in a touched file."""
     reset_cache()
@@ -1547,7 +1605,8 @@ def main() -> int:
                    test_p5b_explain_reasons, test_p5b_fixtures,
                    lambda: test_slice(tmp), lambda: test_consumer(tmp), test_core,
                    test_v160_loading, test_v1120_python, test_v1122_engine,
-                   test_v1130_tooling, test_v1140_apps, test_v1150_flags_tracking):
+                   test_v1130_tooling, test_v1140_apps, test_v1150_flags_tracking,
+                   test_v1153_real_layouts):
             fn()
     finally:
         for p in STATE.iterdir():

@@ -287,9 +287,10 @@ def derive_domains(files, frameworks, project: Path):
     for f in files:
         low = f.lower()
         suf = Path(low).suffix
-        in_app_pages = ("/app/" in f or f.startswith("app/")
-                        or "/pages/" in f or f.startswith("pages/")
-                        or "src/app/" in f)
+        in_app_pages = (("/app/" in f or f.startswith("app/")
+                         or "/pages/" in f or f.startswith("pages/")
+                         or "src/app/" in f)
+                        and not cook_route.without_next(project, f))   # v1.15.3
         server_path = (low.startswith(("server/", "src/server/"))
                        or "/server/" in low
                        or low.endswith(("server.ts", "server.js", "server.mjs",
@@ -795,7 +796,8 @@ def do_classify(prose, signals, extra_tags=None) -> dict:
     # Tags the touched files rule out (a Vue component is not React's, although it
     # has props). A task that names the framework keeps it; Vue 2 never gets Vue 3 rules.
     for t in signals.get("skip_tags", ()):
-        named = {"react": r"react|jsx", "nextjs": r"next\.?js", "typescript": r"typescript"}.get(t)
+        named = {"react": r"react|jsx", "nextjs": r"next\.?js", "typescript": r"typescript",
+                 "nodejs": r"node\.?js", "electron": r"electron", "tauri": r"tauri"}.get(t)
         if not (named and re.search(r"(?<![a-z0-9])(?:" + named + r")(?![a-z0-9])", prose.lower())):
             matched.pop(t, None)
 
