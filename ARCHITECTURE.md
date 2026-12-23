@@ -215,7 +215,7 @@ defeats the cache's core guarantee that a hit never wakes the model).
 
 ## Tests
 
-`python3 tests/run_all.py` runs every test suite and checker, in about a minute. It needs only Python and a full git clone with tags (some tests compare against v1.8.0); tests for a tool that is not installed skip themselves. Set `COOK_NET_TESTS=1` to add the tests that install packages. `tests/` is not installed with `/cook`. The stack proofs are separate: `node stacks/<name>/test.mjs`.
+`python3 tests/run_all.py` runs every test suite and checker, in about a minute. It needs only Python and a full git clone with tags (some tests compare against v1.8.0); tests for a tool that is not installed skip themselves. Set `COOK_NET_TESTS=1` to add the tests that install packages. `tests/` is not installed with `/cook`. The stack proofs are separate: `node stacks/<name>/test.mjs`. GitHub runs the tests on every push and pull request (`.github/workflows/tests.yml`), and the web, Python and Go stack proofs when `stacks/` changes (`stacks.yml`).
 
 ## Telemetry
 
