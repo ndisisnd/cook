@@ -6,6 +6,19 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-24
 
+### [60] — Update cook with one command
+
+People can now type `/cook --update` to get the latest cook, instead of finding the install line again. Updating or reinstalling also removes old rule files that cook no longer ships; until now they stayed behind and could still load.
+
+Spec: v1.15.4-plan (workspace/update/v1.15.4-plan.md)
+
+- `scripts/cook_update.py`: Added — download, compare version and files, show release notes, run the new `install.sh`; `--check`, `--from DIR`; refuses a git clone, never downgrades
+- `install.sh`: Added — generated `RETIRED` list and `remove_retired`; Fixed — retired ref files no longer stay in an existing install
+- `scripts/gen_install_files.py`: Changed — a path that leaves `FILES` moves to `RETIRED`
+- `SKILL.md`, `refs/protocol-cook.md`: Changed — route `--update` and "update cook"; wording tightened to stay inside the size limit
+- `tests/test_cook_update.py`, `tests/run_all.py`: Added — 11 tests
+- `README.md`, `FLAG-LIST.md`, `ARCHITECTURE.md`: Changed — document the command
+
 ### [59] — Keep the Electron routing note inside its size limit
 
 The note added in entry 57 made the Electron rules slightly larger than their limit, which failed the size check. The detail already sits in the code, so the note goes back to its earlier wording.

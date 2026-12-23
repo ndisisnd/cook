@@ -41,6 +41,7 @@ FILES=(
   scripts/cook_run.py
   scripts/cook_stack.py
   scripts/cook_telemetry.py
+  scripts/cook_update.py
   scripts/gen_install_files.py
   stacks/SPEC.md
   stacks/go/.golangci.yml
@@ -230,6 +231,55 @@ FILES=(
   vocab/tag-vocabulary.json
 )
 
+# Files an earlier cook installed and this one no longer ships. Removed from an
+# existing install, because explicit runs load every ref file they find on disk.
+# Generated with FILES by scripts/gen_install_files.py.
+RETIRED=(
+  agents/openai.yaml
+  standards/database/refs/postgresql-anti-patterns.md
+  standards/database/refs/postgresql-best-practices.md
+  standards/database/refs/postgresql-checklist.md
+  standards/database/refs/postgresql-implementation.md
+  standards/database/refs/redis-best-practices.md
+  standards/database/refs/redis-checklist.md
+  standards/database/refs/sql-gotchas.md
+  standards/flutter/refs/concurrency.md
+  standards/flutter/refs/dependency-injection.md
+  standards/flutter/refs/design-system.md
+  standards/flutter/refs/error-handling.md
+  standards/flutter/refs/security.md
+  standards/global/refs/architecture.md
+  standards/global/refs/debug.md
+  standards/global/refs/performance.md
+  standards/graphql/refs/conventions.md
+  standards/graphql/refs/performance.md
+  standards/graphql/refs/testing.md
+  standards/ios/refs/app-lifecycle-and-navigation.md
+  standards/ios/refs/privacy-and-permissions.md
+  standards/ios/refs/ui-and-accessibility.md
+  standards/macos/refs/architecture-and-state.md
+  standards/macos/refs/hig-conventions.md
+  standards/macos/refs/localization.md
+  standards/macos/refs/performance-accessibility.md
+  standards/nextjs/refs/architecture.md
+  standards/nextjs/refs/data-fetching.md
+  standards/nextjs/refs/i18n.md
+  standards/nextjs/refs/server-actions.md
+  standards/nextjs/refs/server-components.md
+  standards/nextjs/refs/state-management.md
+  standards/nodejs/refs/async-errors.md
+  standards/nodejs/refs/testing.md
+  standards/review/SKILL.md
+  standards/review/_INDEX.md
+  standards/review/refs/report-format.md
+  standards/review/refs/review-lenses.md
+  standards/supabase/refs/checklist.md
+  standards/supabase/refs/database-functions.md
+  standards/swift/refs/language-conventions.md
+  standards/swift/refs/memory-management.md
+  standards/swift/refs/performance.md
+)
+
 TMP=""
 cleanup() {
   [[ -n "$TMP" ]] && rm -rf "$TMP"
@@ -284,6 +334,20 @@ install_file() {
   return 1
 }
 
+remove_retired() {
+  [[ -e "$DEST/.git" ]] && return 0   # a clone: git decides what it holds
+  local count=0
+  for f in "${RETIRED[@]}"; do
+    if [[ -f "$DEST/$f" ]]; then
+      rm -f "$DEST/$f"
+      rmdir "$(dirname "$DEST/$f")" 2>/dev/null || true
+      count=$((count + 1))
+    fi
+  done
+  [[ $count -gt 0 ]] && echo -e "Removed $count retired file(s) from the earlier install"
+  return 0
+}
+
 main() {
   check_deps
 
@@ -318,6 +382,8 @@ main() {
     exit 1
   fi
 
+  remove_retired
+
   # cache directory (writable by cook_cache.py at runtime)
   mkdir -p "$DEST/.agent-skills"
 
@@ -338,6 +404,9 @@ main() {
   echo "  compiled rules payload — no manual setup required."
   echo "  To set up a project's lint, type-check and security tools, ask your agent"
   echo "  to 'set up this project with cook' (it shows the plan before changing anything)."
+  echo ""
+  echo -e "${BOLD}Update${RESET}"
+  echo "  Ask your agent to run /cook --update."
   echo ""
   echo -e "${BOLD}Skill path${RESET}"
   echo "  $DEST/SKILL.md"
