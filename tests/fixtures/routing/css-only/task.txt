@@ -1,0 +1,1 @@
+Restyle the marketing landing page with a responsive grid layout and a dark mode using CSS custom properties.

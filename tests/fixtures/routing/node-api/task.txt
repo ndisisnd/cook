@@ -1,0 +1,1 @@
+Add a POST /orders route to the Fastify API server. Validate the request body, read the database URL from environment variables, and return structured JSON errors.

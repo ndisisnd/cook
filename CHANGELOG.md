@@ -6,6 +6,19 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-23
 
+### [53] — cook's tests move into the repo, and stop failing for no reason
+
+cook's tests used to live in a folder git ignores, so they were not saved with the code. They are now in `tests/`, with one command to run them all. Two tests that could fail when nothing was wrong are fixed.
+
+Spec: v1.15.1-plan (workspace/update/v1.15.1-plan.md)
+
+- `tests/`: Added — the test suites, checkers, baselines and routing fixtures, moved from the git-ignored `workspace/`; paths updated
+- `tests/run_all.py`: Added — runs every suite and checker in two lanes; suites that share the routing cache or read `standards/` run one after another; fails if a `test_*.py` file is not listed
+- `tests/test_cook_hook.py`, `tests/test_cook_stack.py`: Fixed — no longer look for Go in an old temporary folder; use `COOK_GO_BIN`, and the hook test then falls back to `go` on PATH
+- `tests/test_cook_detect.py`: Fixed — the timeout test allows 5 seconds, not 1, so a busy machine cannot fail it
+- `ARCHITECTURE.md`: Added — how to run the tests
+- `scripts/cook_route.py`, `vocab/tag-vocabulary.json`: Changed — comments name the new paths
+
 ### [52] — cook v1.15.0: feature flags and event tracking (release)
 
 cook v1.15.0 is ready: feature flag, experiment and product analytics tasks get their own rules, whichever vendor the project uses.

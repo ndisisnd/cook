@@ -1,0 +1,10 @@
+{
+ "paths": [
+  "css/base.css",
+  "css/components.css",
+  "css/layout.scss",
+  "index.html"
+ ],
+ "flags": [],
+ "prose": "Restyle the marketing landing page with a responsive grid layout and a dark mode using CSS custom properties."
+}

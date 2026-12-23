@@ -1,0 +1,11 @@
+{
+ "paths": [
+  "Notes.xcodeproj/project.pbxproj",
+  "Notes/Info.plist",
+  "Notes/Notes.entitlements",
+  "Notes/NotesApp.swift",
+  "Notes/SettingsView.swift"
+ ],
+ "flags": [],
+ "prose": "Add a settings window to the native macOS SwiftUI app with a Settings scene, and request the user-selected file read entitlement for the sandbox."
+}

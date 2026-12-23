@@ -1,0 +1,122 @@
+{
+ "_about": "v1.6.0 re-baseline of allow-6.json skill lists, used by test_cook_run.py test_fixtures. Generated from scripts/cook_run.py on 2026-12-17 after review; allow-6.json kept as the Phase 6 history (core.f checks).",
+ "css-only": {
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/css/SKILL.md",
+   "standards/css/refs/theming.md"
+  ],
+  "why_changed": "css/refs/layout.md drops: v1.6.0 (d1b7138) removed `grid` from the layout ref keywords; the grid overflow rule moved into css/SKILL.md"
+ },
+ "error-boundary": {
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/global/refs/error-handling.md",
+   "standards/react/SKILL.md",
+   "standards/typescript/SKILL.md"
+  ],
+  "why_changed": "react hooks/performance/security drop: v1.6.0 removed the react `Core refs (auto mode)` line (rules absorbed into react/SKILL.md)"
+ },
+ "flutter-screen": {
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/dart/SKILL.md",
+   "standards/dart/refs/tooling.md",
+   "standards/flutter/SKILL.md",
+   "standards/flutter/refs/architecture.md",
+   "standards/flutter/refs/navigation.md",
+   "standards/flutter/refs/state-management.md"
+  ],
+  "why_changed": "flutter/refs/security.md no longer exists in v1.6.0"
+ },
+ "index-migration": {
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/database/SKILL.md",
+   "standards/database/refs/migrations.md",
+   "standards/database/refs/postgresql.md"
+  ],
+  "why_changed": "database refs consolidated into migrations.md + postgresql.md; global performance tag is routes_to [] in v1.6.0"
+ },
+ "inline-test": {
+  "skill_list": [
+   "standards/react/SKILL.md",
+   "standards/react/refs/component-patterns.md",
+   "standards/react/refs/hooks.md",
+   "standards/react/refs/performance.md",
+   "standards/react/refs/security.md",
+   "standards/react/refs/state-management.md",
+   "standards/react/refs/testing.md"
+  ],
+  "why_changed": "unchanged"
+ },
+ "layout-tsx": {
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/global/refs/error-handling.md",
+   "standards/nextjs/SKILL.md",
+   "standards/nextjs/refs/app-router.md",
+   "standards/nextjs/refs/styling-and-optimization.md",
+   "standards/react/SKILL.md",
+   "standards/typescript/SKILL.md"
+  ],
+  "why_changed": "react core refs gone (see error-boundary); nextjs tooling pattern is now next.config.* only (not package.json); styling-and-optimization added by pattern app/**/layout.tsx"
+ },
+ "node-api": {
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/global/refs/api-design.md",
+   "standards/global/refs/error-handling.md",
+   "standards/nodejs/SKILL.md",
+   "standards/nodejs/refs/runtime-safety.md",
+   "standards/nodejs/refs/tooling.md",
+   "standards/typescript/SKILL.md",
+   "standards/typescript/refs/security.md",
+   "standards/typescript/refs/tooling.md"
+  ],
+  "why_changed": "nodejs/refs/runtime-safety.md added by pattern server.{ts,js,mjs,cjs} (src/server.ts)"
+ },
+ "react-nextjs": {
+  "skill_list": [
+   "standards/nextjs/SKILL.md",
+   "standards/nextjs/refs/app-router.md",
+   "standards/nextjs/refs/rendering-and-caching.md",
+   "standards/nextjs/refs/styling-and-optimization.md",
+   "standards/nextjs/refs/tooling.md",
+   "standards/react/SKILL.md",
+   "standards/react/refs/component-patterns.md",
+   "standards/react/refs/hooks.md",
+   "standards/react/refs/performance.md",
+   "standards/react/refs/security.md",
+   "standards/react/refs/state-management.md"
+  ],
+  "why_changed": "nextjs architecture/server-components/state-management refs removed in v1.6.0; styling-and-optimization added by pattern app/**/layout.tsx"
+ },
+ "supabase-migration": {
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/global/refs/error-handling.md",
+   "standards/global/refs/security.md",
+   "standards/database/SKILL.md",
+   "standards/database/refs/migrations.md",
+   "standards/database/refs/postgresql.md",
+   "standards/supabase/SKILL.md",
+   "standards/supabase/refs/keys-and-clients.md",
+   "standards/supabase/refs/migrations.md",
+   "standards/supabase/refs/rls.md",
+   "standards/supabase/refs/tooling.md",
+   "standards/typescript/SKILL.md"
+  ],
+  "why_changed": "database refs consolidated (see index-migration); supabase database-functions ref removed; supabase tooling added by pattern supabase/config.toml"
+ },
+ "swift-macos": {
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/apple/SKILL.md",
+   "standards/macos/SKILL.md",
+   "standards/macos/refs/sandbox-and-tcc.md",
+   "standards/swift/SKILL.md"
+  ],
+  "why_changed": "apple/SKILL.md co-loaded (new shared shelf); macos distribution ref now patterns ExportOptions.plist/fastlane only, task has no distribution signal"
+ }
+}

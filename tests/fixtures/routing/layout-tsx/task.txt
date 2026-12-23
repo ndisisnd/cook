@@ -1,0 +1,1 @@
+Add a root layout with a shared nav and a nested layout for the dashboard route group.

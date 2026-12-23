@@ -1,0 +1,13 @@
+{
+  "name": "orders-api",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "dependencies": {
+    "fastify": "5.2.0",
+    "zod": "4.0.0"
+  },
+  "devDependencies": {
+    "typescript": "5.9.0",
+    "@types/node": "24.0.0"
+  }
+}

@@ -1,0 +1,1 @@
+Build a profile screen in the Flutter app with a Riverpod notifier that loads the user profile and exposes loading and error states.

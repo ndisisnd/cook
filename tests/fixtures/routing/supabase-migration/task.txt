@@ -1,0 +1,1 @@
+Write a Supabase migration that adds a notes table with row level security so each user can only read and write their own rows, then update the client file to query it.

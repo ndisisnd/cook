@@ -1,0 +1,1 @@
+Add a composite index on orders (user_id, created_at) to fix a slow "recent orders" query, and write the migration.

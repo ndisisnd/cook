@@ -1,0 +1,12 @@
+name: profile_app
+description: Profile demo
+environment:
+  sdk: ">=3.9.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.0.0
+
+flutter:
+  uses-material-design: true

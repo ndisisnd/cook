@@ -1,0 +1,245 @@
+{
+ "css-only": {
+  "canonical_tags": [
+   "css",
+   "database",
+   "nextjs",
+   "performance"
+  ],
+  "concern_hints": [],
+  "domain_hints": [
+   "css"
+  ],
+  "fingerprint": "ab9cf7c0c636b0aa",
+  "flags": [],
+  "frameworks": [],
+  "mode": "auto",
+  "needs_llm": false,
+  "platform_ambiguous": false,
+  "routes": [
+   "concern:performance",
+   "domain:css",
+   "domain:database",
+   "domain:nextjs"
+  ],
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/global/refs/performance.md",
+   "standards/css/SKILL.md",
+   "standards/css/refs/layout.md",
+   "standards/css/refs/theming.md",
+   "standards/database/SKILL.md",
+   "standards/nextjs/SKILL.md",
+   "standards/nextjs/refs/app-router.md",
+   "standards/nextjs/refs/styling-and-optimization.md"
+  ]
+ },
+ "flutter-screen": {
+  "canonical_tags": [
+   "dart",
+   "error-handling",
+   "flutter",
+   "performance"
+  ],
+  "concern_hints": [],
+  "domain_hints": [
+   "flutter"
+  ],
+  "fingerprint": "87ec25dcd21e6c25",
+  "flags": [],
+  "frameworks": [
+   "flutter"
+  ],
+  "mode": "auto",
+  "needs_llm": false,
+  "platform_ambiguous": false,
+  "routes": [
+   "concern:error-handling",
+   "concern:performance",
+   "domain:dart",
+   "domain:flutter"
+  ],
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/global/refs/error-handling.md",
+   "standards/global/refs/performance.md",
+   "standards/dart/SKILL.md",
+   "standards/dart/refs/tooling.md",
+   "standards/flutter/SKILL.md",
+   "standards/flutter/refs/architecture.md",
+   "standards/flutter/refs/navigation.md",
+   "standards/flutter/refs/security.md",
+   "standards/flutter/refs/state-management.md"
+  ]
+ },
+ "node-api": {
+  "canonical_tags": [
+   "api-design",
+   "database",
+   "nodejs",
+   "security",
+   "typescript"
+  ],
+  "concern_hints": [],
+  "domain_hints": [
+   "nodejs",
+   "typescript"
+  ],
+  "fingerprint": "39462d5bb4c2a6ee",
+  "flags": [],
+  "frameworks": [
+   "nodejs",
+   "typescript"
+  ],
+  "mode": "auto",
+  "needs_llm": false,
+  "platform_ambiguous": false,
+  "routes": [
+   "concern:api-design",
+   "concern:security",
+   "domain:database",
+   "domain:nodejs",
+   "domain:typescript"
+  ],
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/global/refs/api-design.md",
+   "standards/global/refs/security.md",
+   "standards/database/SKILL.md",
+   "standards/nodejs/SKILL.md",
+   "standards/typescript/SKILL.md",
+   "standards/typescript/refs/security.md",
+   "standards/typescript/refs/tooling.md"
+  ]
+ },
+ "react-nextjs": {
+  "canonical_tags": [
+   "architecture",
+   "nextjs",
+   "nodejs",
+   "react",
+   "typescript"
+  ],
+  "concern_hints": [],
+  "domain_hints": [
+   "nextjs"
+  ],
+  "fingerprint": "00607c895c8d5dda",
+  "flags": [
+   "react",
+   "nextjs"
+  ],
+  "frameworks": [
+   "nextjs",
+   "react"
+  ],
+  "mode": "explicit-flags",
+  "needs_llm": false,
+  "platform_ambiguous": false,
+  "routes": [
+   "concern:architecture",
+   "domain:nextjs",
+   "domain:nodejs",
+   "domain:react",
+   "domain:typescript"
+  ],
+  "skill_list": [
+   "standards/nextjs/SKILL.md",
+   "standards/nextjs/refs/app-router.md",
+   "standards/nextjs/refs/architecture.md",
+   "standards/nextjs/refs/data-fetching.md",
+   "standards/nextjs/refs/i18n.md",
+   "standards/nextjs/refs/pages-router.md",
+   "standards/nextjs/refs/rendering-and-caching.md",
+   "standards/nextjs/refs/security.md",
+   "standards/nextjs/refs/server-actions.md",
+   "standards/nextjs/refs/server-components.md",
+   "standards/nextjs/refs/state-management.md",
+   "standards/nextjs/refs/styling-and-optimization.md",
+   "standards/nextjs/refs/testing.md",
+   "standards/nextjs/refs/tooling.md",
+   "standards/react/SKILL.md",
+   "standards/react/refs/component-patterns.md",
+   "standards/react/refs/hooks.md",
+   "standards/react/refs/performance.md",
+   "standards/react/refs/security.md",
+   "standards/react/refs/state-management.md",
+   "standards/react/refs/testing.md",
+   "standards/react/refs/tooling.md"
+  ]
+ },
+ "supabase-migration": {
+  "canonical_tags": [
+   "database",
+   "security",
+   "supabase",
+   "typescript"
+  ],
+  "concern_hints": [],
+  "domain_hints": [
+   "database",
+   "supabase",
+   "typescript"
+  ],
+  "fingerprint": "225e287c9658e8c3",
+  "flags": [],
+  "frameworks": [
+   "supabase"
+  ],
+  "mode": "auto",
+  "needs_llm": false,
+  "platform_ambiguous": false,
+  "routes": [
+   "concern:security",
+   "domain:database",
+   "domain:supabase",
+   "domain:typescript"
+  ],
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/global/refs/security.md",
+   "standards/database/SKILL.md",
+   "standards/database/refs/postgresql-anti-patterns.md",
+   "standards/database/refs/postgresql-best-practices.md",
+   "standards/database/refs/postgresql-checklist.md",
+   "standards/database/refs/postgresql-implementation.md",
+   "standards/supabase/SKILL.md",
+   "standards/supabase/refs/database-functions.md",
+   "standards/supabase/refs/keys-and-clients.md",
+   "standards/supabase/refs/migrations.md",
+   "standards/supabase/refs/rls.md",
+   "standards/typescript/SKILL.md"
+  ]
+ },
+ "swift-macos": {
+  "canonical_tags": [
+   "apple-shared",
+   "macos",
+   "swift"
+  ],
+  "concern_hints": [],
+  "domain_hints": [
+   "macos",
+   "swift"
+  ],
+  "fingerprint": "756ef659131c35ac",
+  "flags": [],
+  "frameworks": [
+   "macos"
+  ],
+  "mode": "auto",
+  "needs_llm": false,
+  "platform_ambiguous": false,
+  "routes": [
+   "domain:macos",
+   "domain:swift"
+  ],
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/macos/SKILL.md",
+   "standards/macos/refs/distribution.md",
+   "standards/macos/refs/sandbox-and-tcc.md",
+   "standards/swift/SKILL.md"
+  ]
+ }
+}

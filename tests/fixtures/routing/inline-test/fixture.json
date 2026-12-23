@@ -1,0 +1,9 @@
+{
+ "paths": [
+  "src/OrderSearch.tsx"
+ ],
+ "flags": [
+  "--react"
+ ],
+ "prose": "Review the order search component; its tests live in the same file."
+}
