@@ -14,26 +14,32 @@ be credited in the advisory unless you'd rather not be.
 
 ## Supported versions
 
-This project is distributed from `main`, with tagged releases cut from it; `v1.0.0` is
-the current release. Fixes land on `main`; there are no maintained release branches. If
-you're on an older tag, update to the latest commit or the newest release rather than
-waiting for a backport.
+This project is distributed from `main`, with tagged releases cut from it; the newest tag
+is the current release. Fixes land on `main`; there are no maintained release branches. If
+you're on an older version, update with `/cook --update` (v1.15.4 or later) or re-run the
+installer rather than waiting for a backport.
 
 ## Scope
 
-cook runs locally inside Claude Code. It
-reads your repository (file paths, manifests, git context), loads standards from its own
-bundled `standards/` library, and compiles them into a single markdown payload for
-Claude Code. Its Python compiler stitches those files together; the installer (`install.sh`)
-fetches a tarball from GitHub over HTTPS and unpacks it into `~/.claude/skills/cook/`.
-Optional telemetry is written to a local, gitignored JSON store and is off by default.
+cook runs locally inside Claude Code. What it touches depends on what you ask it to do:
 
-The installer writes only inside its install directory, `~/.claude/skills/cook/` (or the
-path you set with `COOK_DIR`). It does not change any other file on your machine.
+- **A normal run** reads your repository (file paths, manifests, git context) and compiles
+  standards from its own bundled `standards/` library into a markdown payload. It does not
+  change your code.
+- **Installing and updating** (`install.sh`, `/cook --update`) fetch a tarball of `main` from
+  GitHub over HTTPS. They write only inside the install directory, `~/.claude/skills/cook/`
+  (or the path you set with `COOK_DIR`), and remove files cook no longer ships. An update
+  runs the `install.sh` it downloaded.
+- **Project setup** (`/cook --setup`) runs the project's own check commands once to see
+  whether they work, even in the dry run. After you approve the plan, it can change files in
+  the project, add hooks to `.claude/settings.json` and install packages with your package
+  manager.
+- **The hooks setup adds** run the project's checks after edits and at the end of a turn.
 
-There is no server, no network listener, and no credential handling. The realistic
-surface is what the installer fetches and unpacks, what the compiler reads and
-writes, and the local cache and telemetry files.
+There is no server, no network listener, and no credential handling. Optional telemetry is
+written to a local, gitignored JSON store and is off by default. The realistic surface is
+what gets downloaded and unpacked, the project commands that setup and the hooks run, and
+the files cook reads and writes.
 
 ## Disclosure
 

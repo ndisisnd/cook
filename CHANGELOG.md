@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-24
 
+### [62] — Public docs match v1.15.4
+
+The front page announces the update command, and the security policy now covers project setup, hooks and updates, which it did not mention before.
+
+Spec: v1.15.4-plan (workspace/update/v1.15.4-plan.md)
+
+- `README.md`: Changed — release note v1.9.0 → v1.15.4, domain badge 14 → 20; Removed — "Go is planned for v1.11.0" (shipped)
+- `SECURITY.md`: Changed — supported versions no longer name v1.0.0; scope rewritten
+- `llms.txt`: Changed — 10 concern refs; Added — link to `refs/protocol-setup.md`
+
 ### [61] — cook v1.15.4: update with one command (release)
 
 cook v1.15.4 is ready: `/cook --update` brings cook up to date and clears out files it no longer ships.

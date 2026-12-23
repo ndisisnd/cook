@@ -17,7 +17,7 @@ __Optimising the vibe in vibecoding.__
 
 <p>
 <a href="LICENSE.md"><img src="https://badgen.net/badge/license/MIT/blue" alt="License"></a>
-<img src="https://badgen.net/badge/domains/14/8B5CF6" alt="domains">
+<img src="https://badgen.net/badge/domains/20/8B5CF6" alt="domains">
 <img src="https://badgen.net/badge/concerns/10/orange" alt="concerns">
 <a href="https://github.com/ndisisnd/cook/commits/main"><img src="https://badgen.net/github/last-commit/ndisisnd/cook" alt="last commit"></a>
 </p>
@@ -39,11 +39,11 @@ With little to zero software engineering knowledge, expertise, and skills, you c
 
 </div>
 
-<!-- mkpub:release v1.9.0 -->
+<!-- mkpub:release v1.15.4 -->
 > [!NOTE]
-> **🚀 New in v1.9.0 · Choose your stack, piece by piece**
+> **🚀 New in v1.15.4 · Update cook with one command**
 >
-> `/cook --setup` now reads your project first, recommends what to add, and shows one table per part with a row for every piece: type check, lint, format, tests, each security rule, each hook. Take all of it, some of it, or none of it. Your own settings win unless you say otherwise, and cook asks only when a difference matters. Want to pick everything yourself? `/cook --setup --custom` walks you through a menu. Flutter, Dart, Swift, Android and React Native folders are now found and set up from the tools they already use. Re-run the installer to pick it up.
+> `/cook --update` downloads the latest cook, shows what's new and installs it. Updating also removes old rule files that cook no longer ships, which used to stay behind and could still load. Versions before v1.15.4 don't have the command, so run the installer once to get it.
 > Update with `curl -fsSL https://raw.githubusercontent.com/ndisisnd/cook/main/install.sh | bash` · [Release notes](RELEASES.md)
 <!-- /mkpub:release -->
 
@@ -278,7 +278,7 @@ Many repos mix things: a React `frontend/` next to a Go `backend/`, or a monorep
 - **Checks only.** A custom stack runs the project's own tools. It adds no cook rules, no security floor and no config files. The linter configs it relies on are protected from the agent.
 - **This repo only.** A custom stack is stored in `.cook/stacks/` and belongs to the repo it was built in. Copied into another repo, it is refused. Clones and forks of the same repo are fine. So are CI checkouts that download only recent history.
 - **Mobile parts.** Flutter, Dart, Swift (SwiftPM or Xcode), Android and React Native folders are found and set up as custom parts from the tools they already run (`dart analyze`, `dart format`, `swift build`, SwiftLint, swift-format, Gradle lint, a React Native app's own scripts). cook also offers its mobile kits as rows you can take: a Dart `analysis_options.yaml`, a SwiftLint config, a swift-format config, and an Apple release check script (off by default). cook never edits Xcode project files; it prints the setting to change. A React Native app is never given the web stack.
-- **When cook later ships a stack for that language** (Go is planned for v1.11.0), `status` tells you and shows the command to switch. cook never switches by itself.
+- **When cook later ships a stack for that language**, `status` tells you and shows the command to switch. cook never switches by itself.
 
 After setup, each edit runs the checks of the part it belongs to, and the end-of-turn warning lists results per part.
 
