@@ -27,7 +27,7 @@ metadata:
 
 # Database Standards
 
-This shelf covers PostgreSQL schemas, migrations and queries, and Redis or Valkey caching. Supabase-specific rules (grants, `auth.uid()`, keys, the Supabase CLI) live in `supabase`.
+This shelf covers PostgreSQL schemas, migrations and queries, and Redis or Valkey caching. Supabase-specific rules (grants, `auth.uid()`, keys, the Supabase CLI) live in `supabase`. SQLite rules live in `refs/sqlite.md`.
 
 Targets: PostgreSQL 15+ (current: 19; the floor becomes PostgreSQL 16+ when 15 reaches end of life on 2027-11-11), Redis 7.2+ and Valkey 8+.
 

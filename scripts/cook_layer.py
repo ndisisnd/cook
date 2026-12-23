@@ -953,7 +953,8 @@ def _plan_python(root: Path, stack: str, stack_dir: Path, manifest: dict,
         cmds["lintFile"] = f"{run}ruff check {{file}}"
 
     # Typecheck: keep the project's own checker when it has one.
-    if "mypy" in tool or (root / "mypy.ini").is_file() or (root / ".mypy.ini").is_file():
+    if ("mypy" in tool or (root / "mypy.ini").is_file() or (root / ".mypy.ini").is_file()
+            or _ini_has(root / "setup.cfg", "mypy")):
         cmds["typecheck"] = f"{run}mypy ."
         lp.report.append("Found mypy: typecheck runs the project's mypy, not ty.")
     elif "pyright" in tool or (root / "pyrightconfig.json").is_file():

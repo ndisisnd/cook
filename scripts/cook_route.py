@@ -302,12 +302,16 @@ def db_engine(project, files: list[str], text: str) -> str | None:
 
 
 def drop_wrong_engine(skills: list[str], engine: str | None, text: str) -> list[str]:
-    """`skills` without the PostgreSQL files when the task's engine is another one."""
+    """`skills` without the PostgreSQL files when the task's engine is another one.
+    A SQLite task gets the shelf's SQLite ref in their place (v1.12.3)."""
     if not engine or rel("supabase") in skills:
         return list(skills)
     keep = {rel("database")} if REDIS_RE.search(text or "") else set()
     base = shelf_base("database") + "/"
-    return [s for s in skills if not s.startswith(base) or s in keep]
+    kept = [s for s in skills if not s.startswith(base) or s in keep]
+    if engine == "sqlite" and any(s.startswith(base) for s in skills):
+        kept.append(rel("database", "sqlite"))
+    return kept
 
 
 # --------------------------------------------------------------- index parse

@@ -517,6 +517,8 @@ def _python_rows(folder: Path) -> list[Candidate]:
         rows.append(Candidate("lintFile", "ruff check {file}", label, globs=GLOBS["python"],
                               protects=ruff_files))
     mypy_files = _existing(folder, ["mypy.ini", ".mypy.ini"])
+    if not mypy_files and re.search(r"(?m)^\[mypy\]", _read_text(folder / "setup.cfg")):
+        mypy_files = ["setup.cfg"]
     if "mypy" in tool or mypy_files:
         rows.append(Candidate("typecheck", "mypy .", mypy_files[0] if mypy_files else "pyproject.toml:tool.mypy",
                               protects=mypy_files))

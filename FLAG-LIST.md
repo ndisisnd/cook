@@ -115,6 +115,7 @@ Pairing a bare domain flag with one or more of its **own** sub-ref flags loads t
 | `--database:all` | `standards/database/SKILL.md` + all refs |
 | `--database:migrations` | `standards/database/refs/migrations.md` |
 | `--database:postgresql` | `standards/database/refs/postgresql.md` |
+| `--database:sqlite` | `standards/database/refs/sqlite.md` |
 
 ### `--flutter`
 
