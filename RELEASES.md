@@ -2,6 +2,24 @@
 
 What's new for you, release by release.
 
+## v1.13.0 — 2026-12-23
+
+> cook now has rules for Python type checkers, Cypress, Sentry, Cloudflare and Kubernetes.
+
+### ✨ New
+
+- **Kubernetes.** Rules for manifests, Helm charts and Kustomize: safe container settings, secrets, health checks and changes that cause outages. cook recognises a manifest by its contents, so CI and Docker Compose files do not trigger it. Load them yourself with `--kubernetes`.
+- **Cloudflare.** Rules for Workers, KV, D1, R2, Queues and Durable Objects, for both Wrangler and the newer `cf` tool. Load them with `--cloudflare`.
+- **Sentry and error monitoring.** The main rule: a Sentry upgrade can start sending user data without any code change, so say exactly what may be collected. Load them with `--monitoring`.
+- **Cypress.** Includes the new way to read secrets, because Cypress 16 removed the old one. Load them with `--typescript:cypress`.
+- **mypy, pyright and basedpyright.** How to silence one error without hiding others, and settings that reach further than they look. Load them with `--python:typecheckers`.
+
+### 🐛 Fixed
+
+- Cypress tests no longer get Vitest and Jest advice.
+- Cloudflare D1 projects get the SQLite rules instead of the Postgres ones.
+- The Python rules now say to keep Poetry, Black, Flake8 or Pylint if the project uses them. Projects that ran setup get this on `cook_stack.py update` (python stack 0.4.0).
+
 ## v1.12.3 — 2026-12-23
 
 > SQLite tasks now get a warning about migrations that silently delete data.

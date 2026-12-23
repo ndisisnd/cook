@@ -99,7 +99,7 @@ SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
 STACKS = SCRIPTS.parent / "stacks"
 
-COOK_VERSION = "1.12.3"
+COOK_VERSION = "1.13.0"
 LOCK_VERSION = 2
 LOCK = ".cook/stack.lock.json"
 COOK_DIR = ".cook"

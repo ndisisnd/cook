@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-23
 
+### [48] — cook v1.13.0: rules for five more tools (release)
+
+cook v1.13.0 is ready: Python type checkers, Cypress, Sentry, Cloudflare and Kubernetes tasks get their own rules. Stacks: python 0.4.0.
+
+Spec: v1.13.0-plan (workspace/update/v1.13.0-plan.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.13.0
+- `RELEASES.md`: Added — v1.13.0 notes
+- Tags: `v1.13.0`, `stacks-python-v0.4.0`
+
 ### [47] — Rules for mypy and pyright, Cypress, Sentry, Cloudflare and Kubernetes
 
 A task that touches one of these five tools now gets rules written for it, where before it got only general rules or, for Kubernetes, none. Cypress tests also stop getting Vitest and Jest advice, and Cloudflare D1 projects get the SQLite rules instead of the Postgres ones.
