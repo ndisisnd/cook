@@ -266,7 +266,7 @@ When a config has a shape cook doesn't recognise, cook doesn't touch it. It prin
 Many repos mix things: a React `frontend/` next to a Go `backend/`, or a monorepo with `apps/*` and `packages/*`. One setup covers all of them, in one plan.
 
 - **Finding the parts.** cook looks at the repo root, each top-level folder, and `apps/*`, `packages/*` and `services/*`. A folder is a part when it has its own project file (`package.json`, `go.mod`, `pyproject.toml`, `Cargo.toml`, `pubspec.yaml`, `Package.swift`, an Xcode project, or a Gradle build).
-- **cook's own stacks where they fit.** A part that matches `web` or `python` is set up exactly as above, inside its own folder.
+- **cook's own stacks where they fit.** A part that matches `web` or `python` is set up exactly as above, inside its own folder. The `web` stack is built for React, so a Vue, Svelte, Angular or other non-React part gets a custom stack instead.
 - **A custom stack where none fits.** cook reads what the part already uses (Makefile or Taskfile targets, `package.json` scripts, Go, Rust and Python tool settings, linter configs) and turns it into checks. Nothing is invented and the agent never writes it by hand.
 - **Proven before saved.** During the dry run cook runs each command it found once. A command that can't run (tool not installed, missing script, broken config) is dropped, and the plan says why. A command that runs and finds problems is kept, because it works. Tests are never run here.
 - **Nothing found means nothing set up.** A part with no checking tools is skipped, and the plan says so.
