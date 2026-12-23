@@ -23,6 +23,15 @@
       "routes_to": ["domain:supabase"],
       "aliases": ["supabase", "supabase-js", "row level security", "rls policy", "auth.uid", "auth.jwt", "sb_publishable", "sb_secret", "SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_SECRET_KEYS", "service_role", "service role key", "anon key", "postgrest", "gotrue", "supabase cli", "supabase db push", "declarative schema", "security definer", "security invoker", "security_invoker", "supabase db advisors", "supabase db lint", "supabase test db", "pgtap", "search_path", "app_metadata", "user_metadata", "verify_jwt", "withSupabase", "@supabase/server", "getClaims", "pgvector"]
     },
+    "cloudflare": {
+      "routes_to": ["domain:cloudflare"],
+      "match_name": false,
+      "aliases": ["cloudflare worker", "cloudflare workers", "cloudflare kv", "cloudflare d1", "cloudflare r2", "cloudflare queue", "cloudflare queues", "wrangler", "wrangler.toml", "wrangler.json", "wrangler.jsonc", "wrangler.config.ts", "cloudflare.config.ts", ".dev.vars", "durable object", "durable objects", "workers kv", "kv namespace", "d1 database", "d1 migration", "r2 bucket", "miniflare", "workerd", "@cloudflare/workers-types", "@cloudflare/vitest-plugin", "@cloudflare/vitest-pool-workers"]
+    },
+    "kubernetes": {
+      "routes_to": ["domain:kubernetes"],
+      "aliases": ["kubernetes", "k8s", "kubectl", "kustomize", "kustomization", "kustomization.yaml", "kustomization.yml", "chart.yaml", "helm chart", "helm charts", "helm template", "helm values", "helm install", "helm upgrade", "helm release", "kubeconform", "ingress-nginx", "ingress nginx", "networkpolicy", "poddisruptionbudget", "horizontalpodautoscaler", "securityContext", "readinessProbe", "livenessProbe", "statefulset", "daemonset", "rolebinding", "clusterrole"]
+    },
     "graphql": {
       "routes_to": ["domain:graphql"],
       "aliases": ["graphql", "gql", "resolver", "SDL", "typeDefs", "Apollo", "DataLoader", "depth limit", "executeOperation", "schema snapshot", "mock context", "resolver test", "graphql-eslint", "graphql-inspector", "input type", "resolver thinness"]
@@ -33,7 +42,7 @@
     },
     "typescript": {
       "routes_to": ["domain:typescript"],
-      "aliases": ["readonly", "eslint", "jest", "vitest", "tsconfig", "tsx", "ts", "as const", "discriminated union", "type guard", "utility type", "conditional type", "template literal type", "declaration merging", ".d.ts", "noUncheckedIndexedAccess", "generics", "generic type", "generic constraint", "generic function", "ts enum", "typescript enum", "const enum", "infer keyword", "infer type", "never type", "unknown type", "satisfies operator"]
+      "aliases": ["readonly", "eslint", "jest", "vitest", "tsconfig", "tsx", "ts", "as const", "discriminated union", "type guard", "utility type", "conditional type", "template literal type", "declaration merging", ".d.ts", "noUncheckedIndexedAccess", "generics", "generic type", "generic constraint", "generic function", "ts enum", "typescript enum", "const enum", "infer keyword", "infer type", "never type", "unknown type", "satisfies operator", "cypress", "cypress.config.ts", "cypress.config.js", "cypress.config.mjs", "cypress.config.cjs", "cypress.env.json", ".cy.ts", ".cy.tsx", ".cy.js", ".cy.jsx"]
     },
     "dart": {
       "routes_to": ["domain:dart"],
@@ -104,13 +113,18 @@
       "routes_to": [],
       "aliases": ["debug", "crash", "stack trace", "reproduce", "repro", "bug report", "regression"]
     },
+    "monitoring": {
+      "routes_to": ["concern:monitoring"],
+      "match_name": false,
+      "aliases": ["sentry", "sentry-sdk", "sentry_flutter", "error monitoring", "error tracking", "crash reporting", "crash reports", "crash reporter", "sentry.client.config.ts", "sentry.server.config.ts", "sentry.edge.config.ts", "sentry.client.config.js", "sentry.server.config.js", "sentry.edge.config.js", "sentry.properties", ".sentryclirc"]
+    },
     "cicd": {
       "routes_to": ["concern:cicd"],
       "aliases": ["ci", "cicd", "ci/cd", "deploy", "github actions", "gitlab ci", "staging", "timeout-minutes", "ci pipeline", "deploy pipeline", "build pipeline", "release pipeline", "workflow yaml", "github workflow", "deployment pipeline", "deployment workflow", "build artifact", "ci artifact", "deploy rollback", "rollback deploy", "rollback plan", "release workflow", "github secrets", "ci secrets", "repository secrets", "concurrency group", "cancel-in-progress"]
     },
     "python": {
       "routes_to": ["domain:python"],
-      "aliases": [".py", ".pyi", "uv.lock", "pyproject.toml", "pytest", "ruff", "pydantic", "pydantic-settings", "PEP 723", "fastapi", "APIRouter", "dependency_overrides", "polars", "pandas", "numpy", "duckdb", "marimo", "AsyncAnthropic"]
+      "aliases": [".py", ".pyi", "uv.lock", "pyproject.toml", "pytest", "ruff", "pydantic", "pydantic-settings", "PEP 723", "fastapi", "APIRouter", "dependency_overrides", "polars", "pandas", "numpy", "duckdb", "marimo", "AsyncAnthropic", "mypy", "pyright", "basedpyright", "mypy.ini", ".mypy.ini", "pyrightconfig.json"]
     },
     "global": {
       "routes_to": ["shelf:global"],

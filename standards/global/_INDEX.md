@@ -10,7 +10,8 @@
    there is no keyword table here to scan.
 
 The concern shelf is exactly: `refs/api-design.md`, `refs/error-handling.md`,
-`refs/security.md`, `refs/auth.md`, `refs/crypto.md`, `refs/cicd.md`, `refs/ai.md`.
+`refs/security.md`, `refs/auth.md`, `refs/crypto.md`, `refs/cicd.md`, `refs/ai.md`,
+`refs/monitoring.md`.
 
 ## Notes
 

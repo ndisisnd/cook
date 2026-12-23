@@ -9,6 +9,7 @@
 | python → api ref | `content:fastapi` | fastapi, TestClient, APIRouter, dependency_overrides |
 | python → data ref | `content:polars`, `content:pandas`, `content:numpy`, `content:duckdb` | polars, pandas, numpy, duckdb, dataframe, marimo |
 | python → ai ref | `content:anthropic` | anthropic, AsyncAnthropic |
+| python → typecheckers ref | `mypy.ini`, `.mypy.ini`, `pyrightconfig.json` | mypy, pyright, basedpyright |
 
 > Load `<SKILLS>/../stacks/python/SKILL.md` for any `.py` or `.pyi` file; it holds the dependency, typing, timeout, settings, script and test rules.
-> Load `<SKILLS>/../stacks/python/refs/api.md` for FastAPI, `<SKILLS>/../stacks/python/refs/data.md` for Polars, pandas, NumPy or DuckDB, and `<SKILLS>/../stacks/python/refs/ai.md` for the Anthropic SDK.
+> Load `<SKILLS>/../stacks/python/refs/api.md` for FastAPI, `<SKILLS>/../stacks/python/refs/data.md` for Polars, pandas, NumPy or DuckDB, `<SKILLS>/../stacks/python/refs/ai.md` for the Anthropic SDK, and `<SKILLS>/../stacks/python/refs/typecheckers.md` for mypy or pyright work.

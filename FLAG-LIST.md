@@ -60,6 +60,7 @@ Each concern flag loads a single ref from `standards/global/refs/`. No P0 SKILL.
 | `--cicd` | `standards/global/refs/cicd.md` |
 | `--crypto` | `standards/global/refs/crypto.md` |
 | `--error-handling` | `standards/global/refs/error-handling.md` |
+| `--monitoring` | `standards/global/refs/monitoring.md` |
 | `--security` | `standards/global/refs/security.md` |
 
 ---
@@ -82,6 +83,13 @@ Pairing a bare domain flag with one or more of its **own** sub-ref flags loads t
 | `--apple` | `standards/apple/SKILL.md` + refs without file patterns + refs matched by the touched files (full shelf if there are no file signals) |
 | `--apple:all` | `standards/apple/SKILL.md` + all refs |
 | `--apple:tooling` | `standards/apple/refs/tooling.md` |
+
+### `--cloudflare`
+
+| Flag | Loads |
+|---|---|
+| `--cloudflare` | `standards/cloudflare/SKILL.md` (the shelf has no refs) |
+| `--cloudflare:all` | `standards/cloudflare/SKILL.md` |
 
 ### `--css`
 
@@ -154,6 +162,14 @@ Pairing a bare domain flag with one or more of its **own** sub-ref flags loads t
 | `--ios:privacy-and-accounts` | `standards/ios/refs/privacy-and-accounts.md` |
 | `--ios:testing` | `standards/ios/refs/testing.md` |
 
+### `--kubernetes`
+
+| Flag | Loads |
+|---|---|
+| `--kubernetes` | `standards/kubernetes/SKILL.md` + refs without file patterns + refs matched by the touched files (full shelf if there are no file signals) |
+| `--kubernetes:all` | `standards/kubernetes/SKILL.md` + all refs |
+| `--kubernetes:helm-kustomize` | `standards/kubernetes/refs/helm-kustomize.md` |
+
 ### `--macos`
 
 | Flag | Loads |
@@ -212,6 +228,7 @@ Since v1.12.0. The Python rules are the python stack's own, read in place from `
 | `--python:ai` | `stacks/python/refs/ai.md` |
 | `--python:api` | `stacks/python/refs/api.md` |
 | `--python:data` | `stacks/python/refs/data.md` |
+| `--python:typecheckers` | `stacks/python/refs/typecheckers.md` |
 
 ### `--supabase`
 
@@ -242,6 +259,7 @@ Since v1.12.0. The Python rules are the python stack's own, read in place from `
 |---|---|
 | `--typescript` | `standards/typescript/SKILL.md` + refs without file patterns + refs matched by the touched files (full shelf if there are no file signals) |
 | `--typescript:all` | `standards/typescript/SKILL.md` + all refs |
+| `--typescript:cypress` | `standards/typescript/refs/cypress.md` |
 | `--typescript:security` | `standards/typescript/refs/security.md` |
 | `--typescript:testing` | `standards/typescript/refs/testing.md` |
 | `--typescript:tooling` | `standards/typescript/refs/tooling.md` |

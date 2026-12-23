@@ -6,6 +6,21 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-23
 
+### [47] — Rules for mypy and pyright, Cypress, Sentry, Cloudflare and Kubernetes
+
+A task that touches one of these five tools now gets rules written for it, where before it got only general rules or, for Kubernetes, none. Cypress tests also stop getting Vitest and Jest advice, and Cloudflare D1 projects get the SQLite rules instead of the Postgres ones.
+
+Spec: v1.13.0-plan (workspace/update/v1.13.0-plan.md)
+
+- `stacks/python/refs/typecheckers.md`, `standards/typescript/refs/cypress.md`, `standards/global/refs/monitoring.md`: Added — mypy/pyright/basedpyright, Cypress, and error monitoring with a Sentry section
+- `standards/cloudflare/`, `standards/kubernetes/`: Added — two new shelves
+- `scripts/cook_route.py`: Added — `touches_kubernetes` (reads touched `.yaml`/`.yml` files), `touches_cloudflare` (config in the nearest package folder), `cypress_only`
+  - Changed — Cypress files are left out of the content scan; a D1 binding counts as SQLite
+- `scripts/cook_cache.py`: Changed — `kubernetes` and `cloudflare` domain hints
+- `vocab/tag-vocabulary.json`: Added — `cloudflare`, `kubernetes` and `monitoring` tags; Cypress and type-checker aliases
+- `stacks/python/`: Changed — stack 0.4.0; ships the new ref; dependency rule says to keep the project's own tools
+- `standards/global/_INDEX.md`, `standards/typescript/_INDEX.md`, `SKILL.md`, `install.sh`, `README.md`, `ARCHITECTURE.md`, `FLAG-LIST.md`, `llms.txt`, `refs/protocol-manual.md`: Changed — list and route the new files; new flags `--cloudflare`, `--kubernetes`, `--monitoring`
+
 ### [46] — cook v1.12.3: SQLite data-loss warning and pyright fix (release)
 
 cook v1.12.3 is ready: SQLite tasks get a warning about migrations that silently delete data, and correct pyright ignores are no longer blocked. Stacks: python 0.3.2.

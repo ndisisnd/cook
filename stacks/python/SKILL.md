@@ -2,7 +2,7 @@
 name: cook-python
 description: Python rules for writing, reviewing and testing code. Where the cook python stack is installed, its config also enforces the mechanical ones.
 targets: "Python 3.15 (floor 3.14) · uv 0.13 · Ruff 0.17 · ty 1.x · ast-grep 0.51 · pytest 9"
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-23
 ---
 # Python
 Run the project's lint, type-check and test commands (cook stack: `typecheck`, `lint`, `test`) and fix the code they flag. Never loosen lint, type or test config, or hand-edit a lock file, to make a check pass. The cook stack also protects `tests/conftest.py`, `sgconfig.yml` and `.ast-grep/`: put fixtures in `tests/<area>/conftest.py`.
@@ -12,9 +12,10 @@ Silence a check on one line only, in the linter's syntax, with the reason after 
 - `refs/api.md`: `fastapi` (endpoints, dependencies, API tests).
 - `refs/data.md`: `polars`, `pandas`, `numpy` or `duckdb`.
 - `refs/ai.md`: `anthropic`.
+- `refs/typecheckers.md`: the project checks types with mypy, pyright or basedpyright.
 
 ## Code
-1. **Change dependencies only through the project's package manager.** In uv projects use `uv add` and `uv remove` (`--dev` for tools, `--script <file>` for scripts), never `pip install`. Never hand-edit a lock file. If the resolver refuses a version (in uv projects, a security floor), choose a newer one; never remove the constraint.
+1. **Change dependencies only through the project's package manager.** In uv projects use `uv add` and `uv remove` (`--dev` for tools, `--script <file>` for scripts), never `pip install`. Never hand-edit a lock file. If the resolver refuses a version (in uv projects, a security floor), choose a newer one; never remove the constraint. Keep the package manager, formatter and linter the project has (Poetry, Black, Flake8, Pylint): never add uv, Ruff or a second lock file unasked. In a Poetry project use `poetry add` (`--group dev` for tools) and `poetry run`; on Poetry 2+, `poetry lock` keeps existing versions, and `poetry shell` and `poetry export` need plugins.
 2. **Annotate empty containers and `None` placeholders where you create them.** Write `self.items: list[Item] = []` and `self.conn: Connection | None = None`. Type checkers cannot reliably infer the element type from an empty literal, so later mistakes pass silently.
 3. **Give every network call a timeout.** `requests`, `httpx`, `httpx2`, `subprocess`, SDK clients, database drivers, sockets. Set it once on the shared client.
 4. **Read settings and secrets from the environment through one typed settings class** (pydantic-settings where the project has or can add it). Type secrets as `SecretStr` (or the library's secret type) and call `.get_secret_value()` only where the value is used. Never commit `.env`. Never put a key in code, a notebook or an `argparse` default.

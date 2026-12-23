@@ -378,6 +378,13 @@ def derive_domains(files, frameworks, project: Path):
         else:
             hints.add("macos")
 
+    # Kubernetes and Cloudflare (v1.13.0): a manifest is a plain .yaml file and a
+    # Worker a plain .ts file, so content and the project's config decide, not names.
+    if cook_route.touches_kubernetes(project, files):
+        hints.add("kubernetes")
+    if cook_route.touches_cloudflare(project, files):
+        hints.add("cloudflare")
+
     return sorted(hints)
 
 
