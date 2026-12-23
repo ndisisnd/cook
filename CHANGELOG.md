@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-23
 
+### [50] — cook v1.14.0: Vue, Electron, Tauri, MySQL and SQLite (release)
+
+cook v1.14.0 is ready: Vue, Electron, Tauri, MySQL and SQLite tasks get their own rules, and an unidentified database no longer gets PostgreSQL advice.
+
+Spec: v1.14.0-plan (workspace/update/v1.14.0-plan.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.14.0
+- `RELEASES.md`: Added — v1.14.0 notes
+- Tags: `v1.14.0`
+
 ### [49] — Rules for Vue, MySQL, SQLite, Electron and Tauri, and one file per database engine
 
 Vue, Electron and Tauri tasks now get rules written for them, and React rules stay out of files that are not React's. MySQL and SQLite have full rule sets of their own. When cook cannot tell which database a project uses, it loads only the rules that hold for any engine and says so, where before it assumed PostgreSQL.

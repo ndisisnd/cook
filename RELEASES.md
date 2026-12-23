@@ -2,6 +2,27 @@
 
 What's new for you, release by release.
 
+## v1.14.0 — 2026-12-23
+
+> cook now has rules for Vue, Electron, Tauri and MySQL, and full rules for SQLite.
+
+### ✨ New
+
+- **Vue.** Rules for Vue 3 components, Pinia, Vue Router, type checking and tests, including the props mistake that silently stops updates. Vue 2 projects do not load them. Load them yourself with `--vue`.
+- **Electron.** Rules for the main process, preload scripts, packaging and updates, with a table of old APIs and their replacements. Load them with `--electron`.
+- **Tauri.** Rules for Tauri 2, starting with the one most apps miss: your own commands are open to every window until you list them. Load them with `--tauri`.
+- **MySQL.** How to change a live table without blocking writes, fill a new column safely and retry after a deadlock, with notes for MariaDB and PlanetScale. Load them with `--database:mysql`.
+- **SQLite.** Now also covers backups, connection settings, strict tables and what `ALTER TABLE` can do.
+
+### 🔄 Changed
+
+- When cook cannot tell which database a project uses, it loads only the rules that hold for any database and says so. Before, it assumed Postgres. To name the engine, say it in the task, put a connection URL in `.env.example`, or use `--database:postgresql`.
+- cook looks at each file you touch, not only the project's main framework. React rules no longer load for an Electron main file, a Tauri Rust file or a Vue component.
+
+### 🐛 Fixed
+
+- Setup on a Vue project finds `vue-tsc`, and checks `.vue` files as you edit when the project's ESLint can read them.
+
 ## v1.13.0 — 2026-12-23
 
 > cook now has rules for Python type checkers, Cypress, Sentry, Cloudflare and Kubernetes.
