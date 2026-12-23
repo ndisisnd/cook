@@ -6,6 +6,20 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-23
 
+### [51] — Rules for feature flags and event tracking, in any project
+
+Tasks that touch feature flags, experiments or product analytics now get rules written for them, whichever vendor the project uses. cook recognises them from the task's words or from the SDK a touched file uses, so a command-line flag or a click handler does not trigger them.
+
+Spec: v1.15.0-plan (workspace/update/v1.15.0-plan.md)
+
+- `standards/global/refs/feature-flags.md`: Added — access, client data, safe defaults, loading, stable IDs, experiments, tests and cleanup; new flag `--feature-flags`
+- `standards/global/refs/event-tracking.md`: Added — consent on web and mobile, personal data, identity, correct counts and delivery; new flag `--event-tracking`
+- `vocab/tag-vocabulary.json`: Added — `feature-flags` and `event-tracking` tags, with no bare `flag`, `event`, `track` or `analytics` alias
+- `scripts/cook_route.py`: Added — `sdk_concerns`, which reads touched JS, TS, Vue, Python, Dart, Swift and Go files for a flag or analytics SDK
+- `scripts/cook_cache.py`: Changed — `derive_concerns` takes the project and adds the SDK concerns to the signals and the cache key
+- `standards/global/_INDEX.md`, `SKILL.md`, `install.sh`, `README.md`, `ARCHITECTURE.md`, `FLAG-LIST.md`: Changed — list the new files
+- `refs/protocol-manual.md`, `FLAG-LIST.md`: Fixed — the concern count was still 7 and left out monitoring
+
 ### [50] — cook v1.14.0: Vue, Electron, Tauri, MySQL and SQLite (release)
 
 cook v1.14.0 is ready: Vue, Electron, Tauri, MySQL and SQLite tasks get their own rules, and an unidentified database no longer gets PostgreSQL advice.

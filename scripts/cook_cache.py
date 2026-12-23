@@ -399,7 +399,7 @@ def derive_domains(files, frameworks, project: Path):
     return sorted(hints)
 
 
-# Path-identifiable concerns only. Keyword-only concerns (security, performance)
+# Path-identifiable concerns. Keyword-only concerns (security, performance)
 # stay agent-matched. Patterns mirror the global/_INDEX.md cicd row and are
 # deliberately precise (workflow dirs and named CI files) so pubspec.yaml,
 # codegen.yml, and tailwind.config do NOT trigger a concern.
@@ -409,8 +409,8 @@ CONCERN_PATTERNS = {
 }
 
 
-def derive_concerns(files: list[str]) -> list[str]:
-    """Detect path-identifiable cross-cutting concerns. Kept apart from
+def derive_concerns(files: list[str], project: Path) -> list[str]:
+    """Detect cross-cutting concerns from file paths and SDK imports. Kept apart from
     derive_domains so domains and concerns never blur (no category leak)."""
     hints = set()
     for f in files:
@@ -418,6 +418,8 @@ def derive_concerns(files: list[str]) -> list[str]:
         for concern, needles in CONCERN_PATTERNS.items():
             if any(n in low for n in needles):
                 hints.add(concern)
+    # v1.15.0: feature flags and event tracking have no file name of their own.
+    hints.update(cook_route.sdk_concerns(project, files))
     return sorted(hints)
 
 
@@ -436,7 +438,7 @@ def gather(explicit_paths: list[str], project: Path) -> dict:
     if not files and frameworks:             # greenfield: manifest only
         source = "manifest"
     domain_hints = derive_domains(files, frameworks, project)
-    concern_hints = derive_concerns(files)
+    concern_hints = derive_concerns(files, project)
 
     # mechanical confidence floor (LLM may refine on the miss path). A recognised
     # CI file is as strong a signal as a recognised source extension.

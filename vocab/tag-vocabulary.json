@@ -130,6 +130,14 @@
       "match_name": false,
       "aliases": ["sentry", "sentry-sdk", "sentry_flutter", "error monitoring", "error tracking", "crash reporting", "crash reports", "crash reporter", "sentry.client.config.ts", "sentry.server.config.ts", "sentry.edge.config.ts", "sentry.client.config.js", "sentry.server.config.js", "sentry.edge.config.js", "sentry.properties", ".sentryclirc"]
     },
+    "feature-flags": {
+      "routes_to": ["concern:feature-flags"],
+      "aliases": ["feature flag", "feature flags", "feature-flag", "feature-flags", "feature_flag", "feature_flags", "featureflag", "featureflags", "feature-flags.ts", "feature-flags.tsx", "feature-flags.js", "featureflags.ts", "featureflags.js", "feature_flags.py", "feature_flags.dart", "feature toggle", "feature toggles", "feature gate", "feature gates", "kill switch", "launchdarkly", "openfeature", "statsig", "growthbook", "flagsmith", "configcat", "flags sdk", "unleash-client", "unleash sdk", "firebase remote config", "firebase_remote_config", "FirebaseRemoteConfig", "firebase/remote-config", "a/b test", "a/b tests", "a/b testing", "ab test", "ab testing", "multivariate test", "experiment variant", "experiment exposure", "exposure event", "useFeatureFlag", "isFeatureEnabled", "getFeatureFlag"]
+    },
+    "event-tracking": {
+      "routes_to": ["concern:event-tracking"],
+      "aliases": ["event tracking", "event-tracking", "track event", "track events", "tracking event", "tracking events", "tracking plan", "click tracking", "conversion tracking", "page view tracking", "track page views", "pageview tracking", "product analytics", "web analytics", "analytics event", "analytics events", "analytics tracking", "analytics sdk", "add analytics to", "analytics consent", "tracking consent", "cookie consent", "cookie banner", "consent banner", "consent mode", "posthog", "mixpanel", "amplitude analytics", "amplitude sdk", "amplitude event", "amplitude events", "segment analytics", "rudderstack", "snowplow", "gtag", "ga4", "google analytics", "google tag manager", "firebase analytics", "firebase_analytics", "FirebaseAnalytics", "firebase/analytics"]
+    },
     "cicd": {
       "routes_to": ["concern:cicd"],
       "aliases": ["ci", "cicd", "ci/cd", "deploy", "github actions", "gitlab ci", "staging", "timeout-minutes", "ci pipeline", "deploy pipeline", "build pipeline", "release pipeline", "workflow yaml", "github workflow", "deployment pipeline", "deployment workflow", "build artifact", "ci artifact", "deploy rollback", "rollback deploy", "rollback plan", "release workflow", "github secrets", "ci secrets", "repository secrets", "concurrency group", "cancel-in-progress"]

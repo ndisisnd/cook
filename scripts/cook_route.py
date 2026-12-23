@@ -468,6 +468,55 @@ def skip_tags(project, files: list[str]) -> list[str]:
     return sorted(out)
 
 
+# ---------------------------------------------- feature flags, event tracking
+
+# v1.15.0: "flag" and "event" say nothing on their own (a command option is a flag,
+# a click is an event), so a touched file counts only when it imports a flag or
+# analytics SDK, or calls something that belongs to one.
+SDK_EXTS = SCRIPT_EXTS | {".vue", ".py", ".dart", ".swift", ".go"}
+_FLAG_SDKS = (r"@?launchdarkly|ldclient|@?openfeature|open-feature/|flags/(?:next|sveltekit|react)|@flags-sdk/|@vercel/flags"
+              r"|@?unleash|@?growthbook|@?statsig|@splitsoftware/|splitio|@?flagsmith|@?configcat|@?optimizely"
+              r"|@amplitude/experiment|amplitude_?experiment|firebase/remote-config"
+              r"|@react-native-firebase/remote-config|firebase_?remote_?config")
+_TRACKING_SDKS = (r"@?posthog|@amplitude/(?!experiment)|amplitude(?!_?experiment)|@?mixpanel"
+                  r"|@segment/|analytics-node|segment\.analytics|segmentio/analytics-go|react-ga4|firebase/analytics"
+                  r"|@react-native-firebase/analytics|firebase_?analytics|@snowplow/|@?rudder")
+
+
+def _sdk_regex(names: str, calls: str) -> re.Pattern:
+    """An import of one of `names` (JS, Dart, Go; then Python, Swift) or one of `calls`.
+    `import amplitude from "./audio"` is a local file, so a quoted source decides."""
+    return re.compile(
+        r"""(?i:(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\(\s*)["'](?:package:)?(?:""" + names + r"""))"""
+        r"""|(?im:^\s*(?:import\s+)?(?:\w+\s+)?"github\.com/(?:[\w.-]+/)?(?:""" + names + r"""))"""
+        r"""|(?im:^[ \t]*(?:from|import)[ \t]+(?:""" + names + r""")\w*(?![\w-])(?![^\n]*\bfrom\s*["']))"""
+        r"""|(?<![A-Za-z0-9_])(?:""" + calls + r""")""")
+
+
+SDK_CONCERNS = {
+    "feature-flags": _sdk_regex(_FLAG_SDKS, r"useFeatureFlag\w*\(|isFeatureEnabled\(|getFeatureFlag\w*\("
+                                            r"|feature_enabled\(|get_feature_flag\w*\("),
+    "event-tracking": _sdk_regex(_TRACKING_SDKS, r"gtag\(|dataLayer\.push\(|posthog\.(?:capture|identify|init)\("
+                                                 r"|(?:mixpanel|amplitude|analytics)\.(?:track|identify|logEvent)\("),
+}
+
+
+def sdk_concerns(project, files: list[str]) -> list[str]:
+    """Concerns whose SDK a touched source file uses. Reads at most SCAN_FILES files;
+    never a manifest, whose dependency list says nothing about the task."""
+    root = Path(project).resolve()
+    found: set = set()
+    for f in [x for x in sorted(files) if Path(x).suffix.lower() in SDK_EXTS][:SCAN_FILES]:
+        full = (root / f).resolve()
+        if root not in full.parents:
+            continue
+        text = _read_small(full)
+        found.update(c for c, rx in SDK_CONCERNS.items() if c not in found and rx.search(text))
+        if len(found) == len(SDK_CONCERNS):
+            break
+    return sorted(found)
+
+
 # ------------------------------------------------------------ database engine
 
 # v1.14.0: database/SKILL.md holds rules true for every engine; each engine has its

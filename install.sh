@@ -155,6 +155,8 @@ FILES=(
   standards/global/refs/cicd.md
   standards/global/refs/crypto.md
   standards/global/refs/error-handling.md
+  standards/global/refs/event-tracking.md
+  standards/global/refs/feature-flags.md
   standards/global/refs/monitoring.md
   standards/global/refs/security.md
   standards/graphql/SKILL.md

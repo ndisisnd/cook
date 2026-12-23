@@ -11,8 +11,11 @@
 
 The concern shelf is exactly: `refs/api-design.md`, `refs/error-handling.md`,
 `refs/security.md`, `refs/auth.md`, `refs/crypto.md`, `refs/cicd.md`, `refs/ai.md`,
-`refs/monitoring.md`.
+`refs/monitoring.md`, `refs/feature-flags.md`, `refs/event-tracking.md`.
 
 ## Notes
 
 - Edit routing in the vocab only. `refs/ai.md` (apps that call AI models) needs a `concern:ai` vocab tag.
+- `feature-flags` and `event-tracking` also load when a touched file uses a flag or analytics
+  SDK (`sdk_concerns` in `scripts/cook_route.py`). Never add the bare words `flag`, `event`,
+  `track` or `analytics` as aliases.
