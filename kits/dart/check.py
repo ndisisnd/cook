@@ -3,8 +3,7 @@
 
     python3 kits/dart/check.py      (needs the Dart SDK; runs `dart pub get` first)
 
-UNPROVEN: written on a machine without the Dart SDK, so it has never run.
-Until it passes once, no Dart or Flutter prose moves to the tool.
+Proven 2026-12-23 with Dart SDK 3.14.4 and lints 6.1.0.
 """
 import shutil
 import subprocess
@@ -34,7 +33,7 @@ def analyze(folder: str) -> set[str]:
 
 def main() -> int:
     if not shutil.which("dart"):
-        print("SKIP dart kit: Dart SDK not installed (kit is unproven)")
+        print("SKIP dart kit: Dart SDK not installed (kit not checked)")
         return 2
     subprocess.run(["dart", "pub", "get"], cwd=KIT, check=True, capture_output=True)
     fails = []

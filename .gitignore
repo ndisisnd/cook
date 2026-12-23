@@ -41,6 +41,9 @@ venv/
 *.log
 logs/
 
+# Dart
+.dart_tool/
+
 # Build artifacts
 dist/
 build/

@@ -23,3 +23,11 @@ load(json) {
     throw e;
   }
 }
+
+String swallow(String s) {
+  try {
+    return s.trim();
+  } catch (e) {
+    return '';
+  }
+}

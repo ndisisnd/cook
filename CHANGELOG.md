@@ -4,6 +4,17 @@ All notable changes to this project are documented here, newest first.
 
 ---
 
+## 2026-12-23
+
+### [42] — The Dart tool kit is proven on a real Dart install
+
+The Dart tool kit now passes its own test for the first time: it catches every deliberate mistake in the bad sample and leaves the good sample clean. Until now it had never been run, because Dart was not installed. This covers plain Dart; the Flutter version of the setup is not tested here.
+
+- `kits/dart/bad/bad.dart`: Fixed — add `swallow`, a bare `catch` that hides the error, so `avoid_catches_without_on_clauses` fires (the lint skips a `catch` that throws the same error again)
+- `kits/dart/check.py`: Changed — replace the UNPROVEN note with the proven date and versions (Dart SDK 3.14.4, lints 6.1.0); reword the skip message
+- `kits/dart/pubspec.lock`: Added — pin the `lints` version the test uses
+- `.gitignore`: Added — ignore `.dart_tool/` (generated, holds local paths)
+
 ## 2026-12-21
 
 ### [41] — cook v1.12.1: Python rules read true with or without setup (release)
