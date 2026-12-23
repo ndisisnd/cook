@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-23
 
+### [52] — cook v1.15.0: feature flags and event tracking (release)
+
+cook v1.15.0 is ready: feature flag, experiment and product analytics tasks get their own rules, whichever vendor the project uses.
+
+Spec: v1.15.0-plan (workspace/update/v1.15.0-plan.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.15.0
+- `RELEASES.md`: Added — v1.15.0 notes
+- Tags: `v1.15.0`
+
 ### [51] — Rules for feature flags and event tracking, in any project
 
 Tasks that touch feature flags, experiments or product analytics now get rules written for them, whichever vendor the project uses. cook recognises them from the task's words or from the SDK a touched file uses, so a command-line flag or a click handler does not trigger them.

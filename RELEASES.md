@@ -2,6 +2,20 @@
 
 What's new for you, release by release.
 
+## v1.15.0 — 2026-12-23
+
+> cook now has rules for feature flags and event tracking, whichever vendor you use.
+
+### ✨ New
+
+- **Feature flags and experiments.** The main rule: a flag may hide a feature, but never decides who is allowed to use it. Also covers what happens when the flag provider is down, keeping people in the same group, and counting only those who saw a variant. Load them with `--feature-flags`.
+- **Event tracking.** Consent before the analytics tool starts, on web and mobile, then personal data and accurate counts. cook gives no legal answers: it follows your project's decision, and tells you if there isn't one. Load them with `--event-tracking`.
+- cook spots these tasks from your words, or from a flag or analytics tool used in a file you touched. A command-line flag does not trigger them.
+
+### 🐛 Fixed
+
+- The flag list and manual guide now give the right number of cross-cutting rule sets.
+
 ## v1.14.0 — 2026-12-23
 
 > cook now has rules for Vue, Electron, Tauri and MySQL, and full rules for SQLite.
