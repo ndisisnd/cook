@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-23
 
+### [54] — cook v1.15.1: tests you can trust (release)
+
+cook v1.15.1 is ready: the tests are saved with the code, and a failure now means something is broken.
+
+Spec: v1.15.1-plan (workspace/update/v1.15.1-plan.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.15.1
+- `RELEASES.md`: Added — v1.15.1 notes
+- Tag: `v1.15.1`
+
 ### [53] — cook's tests move into the repo, and stop failing for no reason
 
 cook's tests used to live in a folder git ignores, so they were not saved with the code. They are now in `tests/`, with one command to run them all. Two tests that could fail when nothing was wrong are fixed.

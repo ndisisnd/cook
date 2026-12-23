@@ -2,6 +2,14 @@
 
 What's new for you, release by release.
 
+## v1.15.1 — 2026-12-23
+
+> Nothing changes for you: cook's own tests now live in the repo.
+
+### 🔧 Changed
+
+- cook's tests are now public, in `tests/`. Run them all with `python3 tests/run_all.py`. They are not installed with `/cook`.
+
 ## v1.15.0 — 2026-12-23
 
 > cook now has rules for feature flags and event tracking, whichever vendor you use.
