@@ -6,6 +6,22 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-23
 
+### [45] — Warn before SQLite migrations delete data, and accept correct pyright ignores
+
+SQLite tasks now get their first rules, starting with the one that matters most: rebuilding a table the wrong way silently deletes related rows, and Drizzle's generated migrations do this. The Python checks also stop blocking the correct way to silence a pyright error, and setup now notices mypy configured in `setup.cfg` instead of adding a second type checker.
+
+Spec: v1.12.3-plan (workspace/update/v1.12.3-plan.md)
+
+- `standards/database/refs/sqlite.md`: Added — table-rebuild order, the Drizzle warning, `BEGIN IMMEDIATE`, D1 exceptions
+- `scripts/cook_route.py`, `scripts/cook_run.py`: Changed — a SQLite task loads that file in place of the PostgreSQL files
+- `standards/database/_INDEX.md`, `standards/database/SKILL.md`, `vocab/tag-vocabulary.json`, `FLAG-LIST.md`, `install.sh`, `ARCHITECTURE.md`: Changed — route and list the new file; `--database:sqlite`
+- `stacks/python/ast-grep/rules/no-file-suppression.yml`: Fixed — allow `# pyright: ignore[rule]` and `# pyright: strict`; whole-file switches stay blocked
+- `stacks/python/ast-grep/rules/suppression-needs-reason.yml`: Fixed — a pyright ignore needs a reason too
+- `stacks/python/SKILL.md`: Changed — name the pyright form
+- `scripts/cook_layer.py`, `scripts/cook_detect.py`: Fixed — find mypy in `setup.cfg`
+- `stacks/python/fixtures/`: Added — one good and two bad pyright samples
+- `stacks/python/stack.json` and config headers: Changed — python stack 0.3.2
+
 ### [44] — cook v1.12.2: no more Postgres rules on MySQL, or React tools on Vue (release)
 
 cook v1.12.2 is ready: MySQL and SQLite tasks no longer get Postgres rules, and Vue and other non-React projects are no longer offered React tools.

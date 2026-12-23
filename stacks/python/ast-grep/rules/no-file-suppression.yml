@@ -1,4 +1,4 @@
-# cook python stack 0.3.1. Installed by copy; this project owns its copy.
+# cook python stack 0.3.2. Installed by copy; this project owns its copy.
 id: no-file-suppression
 language: python
 severity: error
@@ -6,3 +6,6 @@ message: 'Never turn a rule off for a whole file or block. Suppress one line wit
 rule:
   kind: comment
   regex: '^#\s*(ruff:\s*(noqa|disable)|flake8:\s*noqa|ty:\s*ignore-file|pyright:|mypy:)'
+  # pyright's own one-line ignore (rule named) and its strict switch are fine.
+  not:
+    regex: '^#\s*pyright:\s*(ignore\s*\[|strict\s*(#|$))'

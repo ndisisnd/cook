@@ -1,4 +1,4 @@
-# cook python stack 0.3.1. Installed by copy; this project owns its copy.
+# cook python stack 0.3.2. Installed by copy; this project owns its copy.
 id: subprocess-needs-timeout
 language: python
 severity: error

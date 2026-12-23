@@ -99,9 +99,14 @@ def build_explain(ctx: dict, skills, fallback: bool) -> dict:
     if not flags:
         matched = cook_cache.do_classify(text, sig, ctx.get("resume_tags"))["matched"]
     paths = sig["files"]
-    return cook_route.explain(list(skills), flags=flags, text=text, paths=paths,
-                              matched=matched, fallback=fallback,
-                              hits=sig.get("content_hits"))
+    out = cook_route.explain(list(skills), flags=flags, text=text, paths=paths,
+                             matched=matched, fallback=fallback,
+                             hits=sig.get("content_hits"))
+    if ctx.get("engine") == "sqlite" and not flags:
+        for row in out["loaded"]:
+            if row["path"] == cook_route.rel("database", "sqlite"):
+                row["why"] = ["the task or project uses SQLite"]
+    return out
 
 
 def pending_file(fp: str) -> Path:
@@ -166,6 +171,7 @@ def fit_engine(ctx: dict, skills: list[str], text: str) -> list[str]:
     engine = cook_route.db_engine(ctx["project"], ctx["signals"]["files"], text)
     kept = cook_route.drop_wrong_engine(skills, engine, text)
     gone = [s for s in skills if s not in kept]
+    ctx["engine"] = engine
     if gone:
         ctx["engine_skipped"] = {"engine": engine, "files": gone}
     return kept
@@ -361,8 +367,7 @@ def run(ctx: dict, resume_tags=None, resume_fp: str | None = None) -> dict:
         kept = fit_engine(ctx, cached, ctx["task"])
         if kept != cached:
             status = "stale"
-            lk["stale_reason"] = ("the task uses %s; the cached entry holds PostgreSQL files"
-                                  % ctx["engine_skipped"]["engine"])
+            lk["stale_reason"] = f"the task uses {ctx['engine']}; the cached entry does not fit that engine"
 
     if status == "hit" and lk["compile_needed"] is False:
         p = lk["payload"]

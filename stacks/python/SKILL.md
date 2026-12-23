@@ -6,7 +6,7 @@ last_reviewed: 2026-12-21
 ---
 # Python
 Run the project's lint, type-check and test commands (cook stack: `typecheck`, `lint`, `test`) and fix the code they flag. Never loosen lint, type or test config, or hand-edit a lock file, to make a check pass. The cook stack also protects `tests/conftest.py`, `sgconfig.yml` and `.ast-grep/`: put fixtures in `tests/<area>/conftest.py`.
-Silence a check on one line only, in the linter's syntax, with the reason after a second `#`: `# noqa: S603  # args are a fixed list`.
+Silence a check on one line only, in the linter's syntax, with the reason after a second `#`: `# noqa: S603  # args are a fixed list`. In a pyright project write `# pyright: ignore[rule]  # reason`: pyright ignores the code in `# type: ignore[code]` and silences the whole line.
 
 ## Read a ref when the project uses its library
 - `refs/api.md`: `fastapi` (endpoints, dependencies, API tests).

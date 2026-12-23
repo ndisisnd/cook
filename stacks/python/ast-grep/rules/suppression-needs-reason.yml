@@ -1,11 +1,11 @@
-# cook python stack 0.3.1. Installed by copy; this project owns its copy.
+# cook python stack 0.3.2. Installed by copy; this project owns its copy.
 id: suppression-needs-reason
 language: python
 severity: error
 message: 'Every suppression names its rule and gives a reason after a second #: "# noqa: S603  # args are a fixed list". Prefer fixing the code.'
 rule:
   kind: comment
-  regex: '(noqa|type:\s*ignore|ty:\s*ignore|ruff:\s*ignore)'
+  regex: '(noqa|type:\s*ignore|ty:\s*ignore|pyright:\s*ignore|ruff:\s*ignore)'
   not:
     any:
       - regex: '(noqa|ignore)[^#]*#\s*\S'

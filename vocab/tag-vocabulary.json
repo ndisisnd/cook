@@ -17,7 +17,7 @@
     "database": {
       "routes_to": ["domain:database"],
       "match_name": false,
-      "aliases": ["db", "datastore", "sql", "postgres", "postgresql", "prisma", "PrismaService", "TypeOrmModule", "PostgresModule", "redis", "ttl", "eviction", "RLS", "query plan", "drizzle", "valkey", "pgbouncer", "supavisor", "create table", "alter table", "database table", "db table", "sql table", "db schema", "database schema", "sql schema", "schema.prisma", "schema migration", "db migration", "database migration", "sql migration", "create index", "add index", "add an index", "index on", "db index", "database index", "btree", "composite index", "unique index", "db transaction", "database transaction", "sql transaction", "explain analyze", "explain plan", "timestamptz", "ilike", "jsonb", "pg_trgm"]
+      "aliases": ["db", "datastore", "sql", "postgres", "postgresql", "prisma", "PrismaService", "TypeOrmModule", "PostgresModule", "redis", "ttl", "eviction", "RLS", "query plan", "drizzle", "sqlite", "better-sqlite3", "valkey", "pgbouncer", "supavisor", "create table", "alter table", "database table", "db table", "sql table", "db schema", "database schema", "sql schema", "schema.prisma", "schema migration", "db migration", "database migration", "sql migration", "create index", "add index", "add an index", "index on", "db index", "database index", "btree", "composite index", "unique index", "db transaction", "database transaction", "sql transaction", "explain analyze", "explain plan", "timestamptz", "ilike", "jsonb", "pg_trgm"]
     },
     "supabase": {
       "routes_to": ["domain:supabase"],
