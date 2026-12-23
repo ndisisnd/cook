@@ -119,11 +119,19 @@ Pairing a bare domain flag with one or more of its **own** sub-ref flags loads t
 
 | Flag | Loads |
 |---|---|
-| `--database` | `standards/database/SKILL.md` + refs without file patterns + refs matched by the touched files (full shelf if there are no file signals) |
+| `--database` | `standards/database/SKILL.md` + refs without file patterns + refs matched by the touched files + the file of the engine the project uses (full shelf if there are no file signals) |
 | `--database:all` | `standards/database/SKILL.md` + all refs |
 | `--database:migrations` | `standards/database/refs/migrations.md` |
+| `--database:mysql` | `standards/database/refs/mysql.md` |
 | `--database:postgresql` | `standards/database/refs/postgresql.md` |
 | `--database:sqlite` | `standards/database/refs/sqlite.md` |
+
+### `--electron`
+
+| Flag | Loads |
+|---|---|
+| `--electron` | `standards/electron/SKILL.md` (the shelf has no refs) |
+| `--electron:all` | `standards/electron/SKILL.md` |
 
 ### `--flutter`
 
@@ -253,6 +261,13 @@ Since v1.12.0. The Python rules are the python stack's own, read in place from `
 | `--swift:testing` | `standards/swift/refs/testing.md` |
 | `--swift:tooling` | `standards/swift/refs/tooling.md` |
 
+### `--tauri`
+
+| Flag | Loads |
+|---|---|
+| `--tauri` | `standards/tauri/SKILL.md` (the shelf has no refs) |
+| `--tauri:all` | `standards/tauri/SKILL.md` |
+
 ### `--typescript`
 
 | Flag | Loads |
@@ -263,3 +278,12 @@ Since v1.12.0. The Python rules are the python stack's own, read in place from `
 | `--typescript:security` | `standards/typescript/refs/security.md` |
 | `--typescript:testing` | `standards/typescript/refs/testing.md` |
 | `--typescript:tooling` | `standards/typescript/refs/tooling.md` |
+
+### `--vue`
+
+| Flag | Loads |
+|---|---|
+| `--vue` | `standards/vue/SKILL.md` + refs without file patterns + refs matched by the touched files (full shelf if there are no file signals) |
+| `--vue:all` | `standards/vue/SKILL.md` + all refs |
+| `--vue:state-and-routing` | `standards/vue/refs/state-and-routing.md` |
+| `--vue:tooling` | `standards/vue/refs/tooling.md` |

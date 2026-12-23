@@ -1,6 +1,6 @@
 ---
 name: database
-description: Database standards for PostgreSQL persistence and Redis caching. Use when designing schemas, writing migrations, optimizing queries, configuring Redis, or implementing cache invalidation.
+description: Database standards for PostgreSQL, MySQL and server-side SQLite persistence, and Redis caching. Use when designing schemas, writing migrations, optimizing queries, configuring Redis, or implementing cache invalidation.
 metadata:
   triggers:
     files:
@@ -14,6 +14,9 @@ metadata:
     keywords:
       - postgres
       - postgresql
+      - mysql
+      - mariadb
+      - sqlite
       - prisma
       - TypeOrmModule
       - PrismaService
@@ -21,44 +24,41 @@ metadata:
       - redis
       - ttl
       - eviction
-  targets: "PostgreSQL 15+ (current: 19; 17/18/19-only features flagged) · Redis 7.2+ / Valkey 8+"
-  last_reviewed: 2026-12-17
+  targets: "PostgreSQL 15+ (current: 19; 17/18/19-only features flagged) · MySQL 8.4 and 9.7 LTS · SQLite 3.37+ · Redis 7.2+ / Valkey 8+"
+  last_reviewed: 2026-12-23
 ---
 
 # Database Standards
 
-This shelf covers PostgreSQL schemas, migrations and queries, and Redis or Valkey caching. Supabase-specific rules (grants, `auth.uid()`, keys, the Supabase CLI) live in `supabase`. SQLite rules live in `refs/sqlite.md`.
+This shelf covers relational schemas, migrations and queries, and Redis or Valkey caching. The rules in this file hold for PostgreSQL, MySQL and SQLite. Each engine's own rules live in `refs/postgresql.md`, `refs/mysql.md` and `refs/sqlite.md`. Supabase-specific rules (grants, `auth.uid()`, keys, the Supabase CLI) live in `supabase`.
 
-Targets: PostgreSQL 15+ (current: 19; the floor becomes PostgreSQL 16+ when 15 reaches end of life on 2027-11-11), Redis 7.2+ and Valkey 8+.
+Targets: Redis 7.2+ and Valkey 8+. Each engine file states its own versions.
 
-## Tools first
+## Critical — Know the engine
 
-Lint every migration SQL file with Squawk (config in `refs/tooling.md`) and fix what it reports. On live tables it enforces `lock_timeout` and `statement_timeout`, `CONCURRENTLY` index builds, `NOT VALID` constraints, no volatile defaults, and no in-place column type changes. The rules below still apply, because Squawk cannot see ORM schema files or know which columns deployed code still reads.
+- **Find out which database engine the project uses before you write SQL, a migration or a column type.** Read the ORM config, the connection URL in an example env file, or the driver package. If no engine file loaded with this one, the engine was not identified: say so, find it, and load `--database:postgresql`, `--database:mysql` or `--database:sqlite`. Never assume PostgreSQL, because locking, types and migration steps differ between engines.
 
 ## Critical — Migrations
 
-- **Make every schema change an explicit, version-controlled migration, and keep ORM schema sync for local development only.** TypeORM: never `synchronize: true` outside local dev. Prisma: run `prisma migrate deploy` in CI and production; `migrate dev` and `db push` are dev-only. Drizzle: use `drizzle-kit generate` and `migrate` for shared environments; `drizzle-kit push` is for prototyping only. Sync and push can drop columns, and their data, without asking.
+- **Make every schema change an explicit, version-controlled migration, and keep ORM schema sync for local development only.** TypeORM: never `synchronize: true` outside local dev. Prisma: run `prisma migrate deploy` in CI and production; `migrate dev` and `db push` are dev-only (PlanetScale is the exception: see `refs/mysql.md`). Drizzle: use `drizzle-kit generate` and `migrate` for shared environments; `drizzle-kit push` is for prototyping only, and on SQLite read `refs/sqlite.md` before any generated migration runs. Sync and push can drop columns, and their data, without asking.
 - **Never rename or drop anything that deployed code still reads; use expand-contract for destructive or renaming changes.** Old and new app versions run side by side during a deploy. The recipe is in `refs/migrations.md`.
-- **Write Row-Level Security as explicit SQL in the migration.** Generated ORM migrations do not capture RLS policies.
 
-## Critical — Connections and roles
+## Critical — Dynamic SQL
 
-- **Behind a transaction-mode pooler (PgBouncer `pool_mode = transaction`, Supavisor), do not rely on session state.** Each transaction can run on a different server connection, so a session `SET` leaks to other clients, and session advisory locks, `LISTEN`, SQL `PREPARE` and temp tables break. The fixes are in `refs/postgresql.md`.
-- **Never let the app connect as the table owner, a superuser, or a role with `BYPASSRLS`.** Those roles skip RLS policies, so tenant isolation silently does nothing. Use a dedicated app role with separate credentials per environment, and run `ALTER TABLE ... FORCE ROW LEVEL SECURITY` if the owner role must also serve app traffic.
+- **Never build table names, column names, `ORDER BY` columns or sort directions from input; validate them against an allow-list.** Bound parameters protect values only, not identifiers.
 
 ## Major — Schema
 
 - **Enforce integrity in the database: primary keys, foreign keys, `NOT NULL`, `CHECK`, `UNIQUE`.**
-- **Use `timestamptz`, `text`, `numeric` or integer minor units for money, and `GENERATED ALWAYS AS IDENTITY` or UUIDs for keys.** Generate UUIDs with `uuidv7()` on PG18+ (time-ordered, index-friendly) or `gen_random_uuid()` before 18, and do not add `uuid-ossp`. Keep `jsonb` for genuinely dynamic data, not stable relational data.
+- **Store money as an exact decimal or as integer minor units, never as a floating-point number.** The right column types for each engine are in its own file.
 
 ## Major — Queries and transactions
 
 - **Paginate every list query, with keyset pagination for deep pages.**
-- **Index every foreign-key column and every column used in hot filters, joins and RLS predicates.** Postgres does not index foreign keys for you.
+- **Index every foreign-key column and every column used in hot filters and joins.** PostgreSQL and SQLite do not index foreign keys for you; MySQL's InnoDB does when the constraint really exists.
 - **Use `NOT EXISTS` instead of `NOT IN` when the subquery or list can contain `NULL`.** `val NOT IN (1, NULL)` is never true, so the query silently returns no rows.
 - **Filter timestamps with a half-open range, not `BETWEEN`.** Write `created_at >= '2026-01-01' AND created_at < '2026-02-01'`; `BETWEEN` includes both ends and double-counts boundary rows.
-- **Never repeat the target table in the `FROM` of an `UPDATE ... FROM`.** The repeat is a second, unrelated copy of the table, so the update hits every row. Join only the other tables, correlate in `WHERE`, and make sure each target row matches at most one `FROM` row, or Postgres picks one unpredictably.
-- **Keep transactions short, and never make network calls inside one.** A payment, email or HTTP call inside one holds locks and blocks vacuum while it waits. Commit as soon as the unit of work is done, and set `idle_in_transaction_session_timeout` (and `transaction_timeout` on PG17+).
+- **Keep transactions short, and never make network calls inside one.** A payment, email or HTTP call inside one holds locks while it waits. Commit as soon as the unit of work is done.
 
 ## Major — Redis and Valkey
 

@@ -49,8 +49,11 @@ Output: one compact JSON envelope on stdout:
   domain flag had no prose and no touched files, so it loaded the full shelf),
   project_copies (v1.12.0, only when non-empty: stack shelves such as python
   left out because the project holds its own `.claude/skills/cook-<d>/` copy),
-  engine_skipped (v1.12.2, only when non-empty: {engine, files}, the PostgreSQL
-  files left out because the task or project uses MySQL or SQLite),
+  engine_skipped (v1.12.2, only when non-empty: {engine, files}, database files
+  left out because they are for another engine than the task's, or because no
+  engine was identified: engine "unknown"),
+  engine_unknown (v1.14.0, only when true: database rules loaded, but nothing in
+  the task or project names the engine, so only the any-engine rules are there),
   llm_input (only when needs_llm), explain (only with --explain).
 
 Exit codes: 0 ok, 1 invalid flag (message on stderr), 2 usage or internal error.
@@ -102,10 +105,18 @@ def build_explain(ctx: dict, skills, fallback: bool) -> dict:
     out = cook_route.explain(list(skills), flags=flags, text=text, paths=paths,
                              matched=matched, fallback=fallback,
                              hits=sig.get("content_hits"))
-    if ctx.get("engine") == "sqlite" and not flags:
+    if "engines" in ctx:
+        names = cook_route.ENGINE_NAMES
+        by_path = {cook_route.rel("database", r): e for e, refs in cook_route.ENGINE_REFS.items() for r in refs}
         for row in out["loaded"]:
-            if row["path"] == cook_route.rel("database", "sqlite"):
-                row["why"] = ["the task or project uses SQLite"]
+            e = by_path.get(row["path"])
+            if e in ctx["engines"] and row["path"] == cook_route.rel("database", cook_route.ENGINE_REFS[e][0]):
+                row["why"] = ([f"the task or project uses {names[e]}"]
+                              + [w for w in row["why"] if not w.startswith("kept from the cached")])
+        for row in out["dropped"]:
+            if row["path"] in ctx.get("engine_skipped", {}).get("files", ()):
+                row["why"] = (f"for {names[by_path[row['path']]]}; the task's engine is "
+                              f"{ctx['engine_skipped']['engine']}")
     return out
 
 
@@ -166,15 +177,34 @@ def record_telemetry(project: Path, intent: str, prompt: str, skills, mode: str,
 
 
 def fit_engine(ctx: dict, skills: list[str], text: str) -> list[str]:
-    """`skills` without PostgreSQL files on a MySQL or SQLite task (auto routing
-    only: an explicit flag is the caller's choice). Notes what was left out."""
-    engine = cook_route.db_engine(ctx["project"], ctx["signals"]["files"], text)
-    kept = cook_route.drop_wrong_engine(skills, engine, text)
+    """`skills` with the database files of the task's engine and no other engine's.
+    With an explicit flag it only adds: a bare `--database` gets the engine's file,
+    and nothing the caller asked for is left out."""
+    for key in ("engines", "engine_skipped", "engine_unknown"):
+        ctx.pop(key, None)
+    flags = [f.lstrip("-") for f in ctx["flags"]]
+    if flags and ("database" not in flags or any(f.startswith("database:") for f in flags)):
+        return list(skills)
+    if (not any(s.startswith(cook_route.shelf_base("database") + "/") for s in skills)
+            or cook_route.redis_only(skills, text)):
+        return list(skills)
+    engines = cook_route.db_engines(ctx["project"], ctx["signals"]["files"], text)
+    if cook_route.rel("supabase") in skills:
+        engines.add("postgres")
+    kept = cook_route.fit_engine_files(skills, engines, drop=not flags)
     gone = [s for s in skills if s not in kept]
-    ctx["engine"] = engine
+    ctx["engines"] = engines
     if gone:
-        ctx["engine_skipped"] = {"engine": engine, "files": gone}
+        ctx["engine_skipped"] = {"engine": "+".join(sorted(engines)) or "unknown", "files": gone}
+    if not engines:
+        ctx["engine_unknown"] = True
     return kept
+
+
+def note_engine(ctx: dict, env: dict) -> None:
+    for key in ("engine_skipped", "engine_unknown"):
+        if ctx.get(key):
+            env[key] = ctx[key]
 
 
 def derive_auto(ctx: dict, cl: dict, signals: dict, task: str, p0: bool):
@@ -251,8 +281,7 @@ def finish(ctx: dict, *, status, fp, skills, tags, confidence, fallback,
         env["cache_error"] = cache_error
     if copies:
         env["project_copies"] = copies
-    if ctx.get("engine_skipped"):
-        env["engine_skipped"] = ctx["engine_skipped"]
+    note_engine(ctx, env)
     if ctx.get("explain"):
         env["explain"] = build_explain(ctx, skills, fallback)
     return env
@@ -302,8 +331,8 @@ def run(ctx: dict, resume_tags=None, resume_fp: str | None = None) -> dict:
         fp = resume_fp or cook_cache.fingerprint(signals, flags or None)
         ctx["prompt"] = prose
         if flags:
-            skills = cook_route.skill_list_explicit(flags, prose, signals["files"],
-                                                  signals.get("content_hits"))
+            skills = fit_engine(ctx, cook_route.skill_list_explicit(
+                flags, prose, signals["files"], signals.get("content_hits")), prose)
             return finish(ctx, status=lk["status"], fp=fp, skills=skills, tags=[],
                           confidence=lk["confidence"], fallback=False, cacheable=False)
         cl = cook_cache.do_classify(prose, signals, resume_tags)
@@ -321,9 +350,9 @@ def run(ctx: dict, resume_tags=None, resume_fp: str | None = None) -> dict:
         fp = resume_fp
         cl = cook_cache.do_classify(ctx["task"], signals, resume_tags)
         if flags:
-            skills, tags, conf, fb = (cook_route.skill_list_explicit(
+            skills, tags, conf, fb = (fit_engine(ctx, cook_route.skill_list_explicit(
                                           flags, "", signals["files"],
-                                          signals.get("content_hits")), [],
+                                          signals.get("content_hits")), ""), [],
                                       signals["confidence"], False)
         else:
             skills, conf, fb = derive_auto(ctx, cl, signals, ctx["task"], p0=True)
@@ -361,13 +390,14 @@ def run(ctx: dict, resume_tags=None, resume_fp: str | None = None) -> dict:
             status = "stale"
             lk["stale_reason"] = "the project now holds its own copy of: " + ", ".join(held)
     # The key holds neither the task text nor the engine, so an entry can carry
-    # PostgreSQL files into a MySQL or SQLite task (or predate this check).
-    if status == "hit" and not flags:
+    # one engine's files into another engine's task (or predate this check).
+    if status == "hit":
         cached = lk["routing"].get("skills", [])
         kept = fit_engine(ctx, cached, ctx["task"])
         if kept != cached:
             status = "stale"
-            lk["stale_reason"] = f"the task uses {ctx['engine']}; the cached entry does not fit that engine"
+            lk["stale_reason"] = ("the cached entry does not fit the task's database engine: "
+                                  + ("+".join(sorted(ctx["engines"])) or "unknown"))
 
     if status == "hit" and lk["compile_needed"] is False:
         p = lk["payload"]
@@ -379,8 +409,7 @@ def run(ctx: dict, resume_tags=None, resume_fp: str | None = None) -> dict:
                        fallback_reason=fallback_reason(ctx))
         record_telemetry(project, ctx["intent"], ctx["prompt"],
                          lk["routing"]["skills"], ctx["mode"], ctx.get("consumer", ""))
-        if ctx.get("engine_skipped"):
-            env["engine_skipped"] = ctx["engine_skipped"]
+        note_engine(ctx, env)
         if ctx.get("explain"):
             env["explain"] = build_explain(ctx, lk["routing"]["skills"],
                                            lk["routing"].get("fallback", False))
@@ -388,8 +417,8 @@ def run(ctx: dict, resume_tags=None, resume_fp: str | None = None) -> dict:
 
     if status == "fallback":                      # corrupt cache: greedy, no write
         if flags:
-            skills = cook_route.skill_list_explicit(flags, "", signals["files"],
-                                                    signals.get("content_hits"))
+            skills = fit_engine(ctx, cook_route.skill_list_explicit(
+                flags, "", signals["files"], signals.get("content_hits")), "")
         else:
             routes = cook_route.broad_routes([], signals["domain_hints"])
             skills = cook_route.skill_list_auto(routes, signals["files"],
@@ -412,9 +441,9 @@ def run(ctx: dict, resume_tags=None, resume_fp: str | None = None) -> dict:
     stale_reason = lk.get("stale_reason")
     if flags:
         return finish(ctx, status=status, fp=fp,
-                      skills=cook_route.skill_list_explicit(
+                      skills=fit_engine(ctx, cook_route.skill_list_explicit(
                           flags, "", signals["files"],
-                          signals.get("content_hits")), tags=[],
+                          signals.get("content_hits")), ""), tags=[],
                       confidence=signals["confidence"], fallback=False,
                       stale_reason=stale_reason)
     cl = cook_cache.do_classify(ctx["task"], signals)
