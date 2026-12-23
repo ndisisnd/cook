@@ -199,7 +199,7 @@ defeats the cache's core guarantee that a hit never wakes the model).
 | Script | Role |
 |---|---|
 | `scripts/cook_run.py` | Single-call entry point. Runs lookup, classify, route, compile, cache write and telemetry in one process; owns `--args` parsing, `--resume`, `--show-skills` and `--explain`. |
-| `scripts/cook_route.py` | Skill-list rules (auto routes with `_INDEX.md` pattern and keyword matching; explicit-flag path list) and the `explain` reasons. Shared with `verify/routing_parity.py`. v1.12.0: `STACK_SHELVES` (allow-listed stack shelves read in place) and `project_copies` / `drop_project_copies` (skip a shelf the project already holds). v1.13.0: `touches_kubernetes`, `touches_cloudflare`, `cypress_only`. v1.14.0: `db_engines` and `fit_engine_files` (load the engine file the evidence names; none when unknown), `app_domains` (Vue, Electron and Tauri judged per file) and `skip_tags` (tags the touched files rule out, such as React in a Vue package). v1.15.0: `sdk_concerns` (a touched file that uses a flag or analytics SDK loads that concern). |
+| `scripts/cook_route.py` | Skill-list rules (auto routes with `_INDEX.md` pattern and keyword matching; explicit-flag path list) and the `explain` reasons. Shared with `tests/routing_parity.py`. v1.12.0: `STACK_SHELVES` (allow-listed stack shelves read in place) and `project_copies` / `drop_project_copies` (skip a shelf the project already holds). v1.13.0: `touches_kubernetes`, `touches_cloudflare`, `cypress_only`. v1.14.0: `db_engines` and `fit_engine_files` (load the engine file the evidence names; none when unknown), `app_domains` (Vue, Electron and Tauri judged per file) and `skip_tags` (tags the touched files rule out, such as React in a Vue package). v1.15.0: `sdk_concerns` (a touched file that uses a flag or analytics SDK loads that concern). |
 | `scripts/cook_cache.py` | Implements the resolver (file-derivation cascade, fingerprint, lookup), cache writer (atomic tmp+rename, checksum stamps), and `heal` sub-command (degraded-flag reconciliation). |
 | `scripts/cook_compile.py` | Deterministic compiler: dedup, layer bucketing, frontmatter stripping, concatenation, degraded tracking. No LLM involvement. |
 | `scripts/check_index_routes.py` | CI / pre-commit validator. Fails the build if any `_INDEX.md` route target points at a missing file — upstream prevention for broken routing. |
@@ -212,6 +212,10 @@ defeats the cache's core guarantee that a hit never wakes the model).
 | `scripts/check_stacks.py` | Validates every `stacks/*/stack.json` (or given manifests) against `stacks/stack.schema.json`, plus on-disk checks the schema cannot express (referenced files exist, floor commands point at the floor config). |
 
 ---
+
+## Tests
+
+`python3 tests/run_all.py` runs every test suite and checker, in about a minute. It needs only Python and a full git clone with tags (some tests compare against v1.8.0); tests for a tool that is not installed skip themselves. Set `COOK_NET_TESTS=1` to add the tests that install packages. `tests/` is not installed with `/cook`. The stack proofs are separate: `node stacks/<name>/test.mjs`.
 
 ## Telemetry
 

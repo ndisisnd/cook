@@ -1,0 +1,8 @@
+:root {
+  --bg: #fff;
+  --fg: #111;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #111; --fg: #eee; }
+}
+body { background: var(--bg); color: var(--fg); }

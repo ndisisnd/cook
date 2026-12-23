@@ -1,0 +1,8 @@
+{
+ "paths": [
+  "src/App.tsx",
+  "src/components/ErrorBoundary.tsx"
+ ],
+ "flags": [],
+ "prose": "Add an error boundary around the dashboard with a fallback and a retry button."
+}

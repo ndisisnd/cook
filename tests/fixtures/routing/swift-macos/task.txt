@@ -1,0 +1,1 @@
+Add a settings window to the native macOS SwiftUI app with a Settings scene, and request the user-selected file read entitlement for the sandbox.

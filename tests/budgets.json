@@ -1,0 +1,148 @@
+{
+  "_note": "v1.6.0 shelf budgets. max_* fail; target_tokens is info only. Lower max_* as each shelf lands in Phase 2.",
+  "converted": [
+    "apple",
+    "css",
+    "dart",
+    "database",
+    "flutter",
+    "global",
+    "graphql",
+    "ios",
+    "macos",
+    "nextjs",
+    "nodejs",
+    "react",
+    "supabase",
+    "swift",
+    "typescript",
+    "cloudflare",
+    "kubernetes",
+    "vue",
+    "electron",
+    "tauri"
+  ],
+  "known_unrouted": [],
+  "shelves": {
+    "css": {
+      "max_tokens": 12978,
+      "max_skill_rules": 16,
+      "fw_density": 0.1692,
+      "target_tokens": 5000
+    },
+    "dart": {
+      "max_tokens": 4161,
+      "max_skill_rules": 97,
+      "fw_density": 0.1365,
+      "target_tokens": 1004
+    },
+    "database": {
+      "max_tokens": 6888,
+      "max_skill_rules": 19,
+      "fw_density": 0.2723,
+      "target_tokens": 6888
+    },
+    "flutter": {
+      "max_tokens": 22764,
+      "max_skill_rules": 60,
+      "fw_density": 0.0981,
+      "target_tokens": 5496
+    },
+    "global": {
+      "max_tokens": 12588,
+      "max_skill_rules": 24,
+      "fw_density": 0.1988,
+      "target_tokens": 4800
+    },
+    "graphql": {
+      "max_tokens": 12698,
+      "max_skill_rules": 35,
+      "fw_density": 0.1585,
+      "target_tokens": 4500
+    },
+    "ios": {
+      "max_tokens": 9276,
+      "max_skill_rules": 28,
+      "fw_density": 0.2157,
+      "target_tokens": 2905
+    },
+    "macos": {
+      "max_tokens": 16272,
+      "max_skill_rules": 27,
+      "fw_density": 0.1848,
+      "target_tokens": 5095
+    },
+    "nextjs": {
+      "max_tokens": 14505,
+      "max_skill_rules": 38,
+      "fw_density": 0.1814,
+      "target_tokens": 4105
+    },
+    "nodejs": {
+      "max_tokens": 5093,
+      "max_skill_rules": 14,
+      "fw_density": 0.2029,
+      "target_tokens": 1850
+    },
+    "react": {
+      "max_tokens": 8461,
+      "max_skill_rules": 40,
+      "fw_density": 0.2014,
+      "target_tokens": 2395
+    },
+    "supabase": {
+      "max_tokens": 10652,
+      "max_skill_rules": 45,
+      "fw_density": 0.2346,
+      "target_tokens": 5758
+    },
+    "swift": {
+      "max_tokens": 10734,
+      "max_skill_rules": 33,
+      "fw_density": 0.2018,
+      "target_tokens": 4300
+    },
+    "typescript": {
+      "max_tokens": 4707,
+      "max_skill_rules": 42,
+      "fw_density": 0.1902,
+      "target_tokens": 1650
+    },
+    "apple": {
+      "max_tokens": 3842,
+      "max_skill_rules": 39,
+      "fw_density": 0.2602,
+      "target_tokens": 3000
+    },
+    "cloudflare": {
+      "max_tokens": 1943,
+      "max_skill_rules": 27,
+      "fw_density": 0.2867,
+      "target_tokens": 1943
+    },
+    "kubernetes": {
+      "max_tokens": 2188,
+      "max_skill_rules": 15,
+      "fw_density": 0.3246,
+      "target_tokens": 2188
+    },
+    "vue": {
+      "max_tokens": 3288,
+      "max_skill_rules": 18,
+      "fw_density": 0.2936,
+      "target_tokens": 3288
+    },
+    "electron": {
+      "max_tokens": 1794,
+      "max_skill_rules": 24,
+      "fw_density": 0.2694,
+      "target_tokens": 1794
+    },
+    "tauri": {
+      "max_tokens": 1583,
+      "max_skill_rules": 21,
+      "fw_density": 0.3065,
+      "target_tokens": 1583
+    }
+  }
+}

@@ -1,0 +1,1 @@
+Add an error boundary around the dashboard with a fallback and a retry button.

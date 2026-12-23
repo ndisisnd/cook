@@ -1,0 +1,1 @@
+Add a client-only notification preferences panel to the Next.js App Router dashboard. It is a client component with a custom hook that stores toggles in local state and saves them through a fetch call. No server actions.

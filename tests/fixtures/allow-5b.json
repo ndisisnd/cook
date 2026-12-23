@@ -1,0 +1,403 @@
+{
+ "css-only": {
+  "changes": [
+   {
+    "change": "dropped",
+    "file": "standards/global/refs/performance.md",
+    "why": "alias `index` matched the file name index.html; the task has no performance signal"
+   },
+   {
+    "change": "dropped",
+    "file": "standards/database/SKILL.md",
+    "why": "alias `index` matched index.html; nothing in the task touches a database"
+   },
+   {
+    "change": "dropped",
+    "file": "standards/nextjs/SKILL.md",
+    "why": "alias `Layout` matched 'layout' in the prose and layout.scss; the task is plain CSS"
+   },
+   {
+    "change": "dropped",
+    "file": "standards/nextjs/refs/app-router.md",
+    "why": "came with the nextjs shelf (pattern `app/**/layout.tsx` not matched; keyword `Layout`)"
+   },
+   {
+    "change": "dropped",
+    "file": "standards/nextjs/refs/styling-and-optimization.md",
+    "why": "came with the nextjs shelf (pattern `**/*.css`)"
+   }
+  ],
+  "flags": [],
+  "mode": "auto",
+  "new_fixture": false,
+  "routes": [
+   "domain:css"
+  ],
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/css/SKILL.md",
+   "standards/css/refs/layout.md",
+   "standards/css/refs/theming.md"
+  ]
+ },
+ "error-boundary": {
+  "changes": [
+   {
+    "change": "added",
+    "file": "standards/global/SKILL.md",
+    "why": "P0 floor"
+   },
+   {
+    "change": "added",
+    "file": "standards/global/refs/error-handling.md",
+    "why": "alias `error boundary`"
+   },
+   {
+    "change": "added",
+    "file": "standards/react/SKILL.md",
+    "why": ".tsx files"
+   },
+   {
+    "change": "added",
+    "file": "standards/typescript/SKILL.md",
+    "why": ".tsx files"
+   }
+  ],
+  "flags": [],
+  "mode": "auto",
+  "new_fixture": true,
+  "routes": [
+   "concern:error-handling",
+   "domain:react",
+   "domain:typescript"
+  ],
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/global/refs/error-handling.md",
+   "standards/react/SKILL.md",
+   "standards/typescript/SKILL.md"
+  ]
+ },
+ "flutter-screen": {
+  "changes": [
+   {
+    "change": "dropped",
+    "file": "standards/global/refs/error-handling.md",
+    "why": "alias `error` matched 'error states' in the prose; a UI state name, not error-handling work"
+   },
+   {
+    "change": "dropped",
+    "file": "standards/global/refs/performance.md",
+    "why": "alias `profile` matched 'user profile'; no profiling in the task"
+   }
+  ],
+  "flags": [],
+  "mode": "auto",
+  "new_fixture": false,
+  "routes": [
+   "domain:dart",
+   "domain:flutter"
+  ],
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/dart/SKILL.md",
+   "standards/dart/refs/tooling.md",
+   "standards/flutter/SKILL.md",
+   "standards/flutter/refs/architecture.md",
+   "standards/flutter/refs/navigation.md",
+   "standards/flutter/refs/security.md",
+   "standards/flutter/refs/state-management.md"
+  ]
+ },
+ "index-migration": {
+  "changes": [
+   {
+    "change": "added",
+    "file": "standards/global/SKILL.md",
+    "why": "P0 floor"
+   },
+   {
+    "change": "added",
+    "file": "standards/global/refs/performance.md",
+    "why": "alias `slow query`"
+   },
+   {
+    "change": "added",
+    "file": "standards/database/SKILL.md",
+    "why": "extension `.sql` (alias `sql`) and the migration path"
+   },
+   {
+    "change": "added",
+    "file": "standards/database/refs/postgresql-anti-patterns.md",
+    "why": "pattern `prisma/migrations/*/migration.sql`"
+   },
+   {
+    "change": "added",
+    "file": "standards/database/refs/postgresql-best-practices.md",
+    "why": "pattern `prisma/migrations/*/migration.sql`"
+   },
+   {
+    "change": "added",
+    "file": "standards/database/refs/postgresql-checklist.md",
+    "why": "pattern `prisma/migrations/*/migration.sql`"
+   },
+   {
+    "change": "added",
+    "file": "standards/database/refs/postgresql-implementation.md",
+    "why": "pattern `prisma/migrations/*/migration.sql`"
+   },
+   {
+    "change": "added",
+    "file": "standards/database/refs/sql-gotchas.md",
+    "why": "pattern `**/*.sql` (new sql-gotchas row)"
+   }
+  ],
+  "flags": [],
+  "mode": "auto",
+  "new_fixture": true,
+  "routes": [
+   "concern:performance",
+   "domain:database"
+  ],
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/global/refs/performance.md",
+   "standards/database/SKILL.md",
+   "standards/database/refs/postgresql-anti-patterns.md",
+   "standards/database/refs/postgresql-best-practices.md",
+   "standards/database/refs/postgresql-checklist.md",
+   "standards/database/refs/postgresql-implementation.md",
+   "standards/database/refs/sql-gotchas.md"
+  ]
+ },
+ "inline-test": {
+  "changes": [
+   {
+    "change": "added",
+    "file": "standards/react/SKILL.md",
+    "why": "flag --react (shelf floor)"
+   },
+   {
+    "change": "added",
+    "file": "standards/react/refs/component-patterns.md",
+    "why": "no file patterns: always loads"
+   },
+   {
+    "change": "added",
+    "file": "standards/react/refs/hooks.md",
+    "why": "no file patterns: always loads"
+   },
+   {
+    "change": "added",
+    "file": "standards/react/refs/performance.md",
+    "why": "no file patterns: always loads"
+   },
+   {
+    "change": "added",
+    "file": "standards/react/refs/security.md",
+    "why": "no file patterns: always loads"
+   },
+   {
+    "change": "added",
+    "file": "standards/react/refs/state-management.md",
+    "why": "no file patterns: always loads"
+   },
+   {
+    "change": "added",
+    "file": "standards/react/refs/testing.md",
+    "why": "content signal `@testing-library` in src/OrderSearch.tsx (an inline test in a normal file)"
+   }
+  ],
+  "flags": [
+   "react"
+  ],
+  "mode": "explicit-flags",
+  "new_fixture": true,
+  "routes": [
+   "domain:react",
+   "domain:typescript"
+  ],
+  "skill_list": [
+   "standards/react/SKILL.md",
+   "standards/react/refs/component-patterns.md",
+   "standards/react/refs/hooks.md",
+   "standards/react/refs/performance.md",
+   "standards/react/refs/security.md",
+   "standards/react/refs/state-management.md",
+   "standards/react/refs/testing.md"
+  ]
+ },
+ "layout-tsx": {
+  "changes": [
+   {
+    "change": "added",
+    "file": "standards/global/SKILL.md",
+    "why": "P0 floor"
+   },
+   {
+    "change": "added",
+    "file": "standards/nextjs/SKILL.md",
+    "why": "Next.js project (next dependency, app/ routes)"
+   },
+   {
+    "change": "added",
+    "file": "standards/nextjs/refs/app-router.md",
+    "why": "pattern `app/**/layout.tsx`; keywords `root layout`, `nested layout`"
+   },
+   {
+    "change": "added",
+    "file": "standards/nextjs/refs/tooling.md",
+    "why": "pattern `package.json`"
+   },
+   {
+    "change": "added",
+    "file": "standards/react/SKILL.md",
+    "why": ".tsx files"
+   },
+   {
+    "change": "added",
+    "file": "standards/typescript/SKILL.md",
+    "why": ".tsx files"
+   }
+  ],
+  "flags": [],
+  "mode": "auto",
+  "new_fixture": true,
+  "routes": [
+   "domain:nextjs",
+   "domain:react",
+   "domain:typescript"
+  ],
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/nextjs/SKILL.md",
+   "standards/nextjs/refs/app-router.md",
+   "standards/nextjs/refs/tooling.md",
+   "standards/react/SKILL.md",
+   "standards/typescript/SKILL.md"
+  ]
+ },
+ "node-api": {
+  "changes": [
+   {
+    "change": "dropped",
+    "file": "standards/global/refs/security.md",
+    "why": "alias `validate` matched 'Validate the request body'; replaced by `input validation` forms (the typescript security ref still loads)"
+   },
+   {
+    "change": "dropped",
+    "file": "standards/database/SKILL.md",
+    "why": "the tag name `database` matched 'database URL' in the prose; the task reads an env variable, it does not touch persistence"
+   },
+   {
+    "change": "added",
+    "file": "standards/nodejs/refs/tooling.md",
+    "why": "ADDED: new file pattern `package.json` / `.env.example` on the nodejs tooling ref; the task touches both (env boot validation)"
+   }
+  ],
+  "flags": [],
+  "mode": "auto",
+  "new_fixture": false,
+  "routes": [
+   "concern:api-design",
+   "domain:nodejs",
+   "domain:typescript"
+  ],
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/global/refs/api-design.md",
+   "standards/nodejs/SKILL.md",
+   "standards/nodejs/refs/tooling.md",
+   "standards/typescript/SKILL.md",
+   "standards/typescript/refs/security.md",
+   "standards/typescript/refs/tooling.md"
+  ]
+ },
+ "react-nextjs": {
+  "changes": [
+   {
+    "change": "dropped",
+    "file": "standards/react/refs/tooling.md",
+    "why": "new file patterns (`vite.config.*`, `eslint.config.*`, ...) on the structural ref; no tooling file is touched"
+   }
+  ],
+  "flags": [
+   "react",
+   "nextjs"
+  ],
+  "mode": "explicit-flags",
+  "new_fixture": false,
+  "routes": [
+   "domain:nextjs",
+   "domain:react",
+   "domain:typescript"
+  ],
+  "skill_list": [
+   "standards/nextjs/SKILL.md",
+   "standards/nextjs/refs/app-router.md",
+   "standards/nextjs/refs/architecture.md",
+   "standards/nextjs/refs/rendering-and-caching.md",
+   "standards/nextjs/refs/server-components.md",
+   "standards/nextjs/refs/state-management.md",
+   "standards/nextjs/refs/tooling.md",
+   "standards/react/SKILL.md",
+   "standards/react/refs/component-patterns.md",
+   "standards/react/refs/hooks.md",
+   "standards/react/refs/performance.md",
+   "standards/react/refs/security.md",
+   "standards/react/refs/state-management.md"
+  ],
+  "vs": "allow-p5.json"
+ },
+ "supabase-migration": {
+  "changes": [
+   {
+    "change": "added",
+    "file": "standards/database/refs/sql-gotchas.md",
+    "why": "ADDED: new `database -> sql-gotchas` row, pattern `**/*.sql`; the task writes SQL migrations (this ref was never loaded in auto mode before)"
+   }
+  ],
+  "flags": [],
+  "mode": "auto",
+  "new_fixture": false,
+  "routes": [
+   "concern:security",
+   "domain:database",
+   "domain:supabase",
+   "domain:typescript"
+  ],
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/global/refs/security.md",
+   "standards/database/SKILL.md",
+   "standards/database/refs/postgresql-anti-patterns.md",
+   "standards/database/refs/postgresql-best-practices.md",
+   "standards/database/refs/postgresql-checklist.md",
+   "standards/database/refs/postgresql-implementation.md",
+   "standards/database/refs/sql-gotchas.md",
+   "standards/supabase/SKILL.md",
+   "standards/supabase/refs/database-functions.md",
+   "standards/supabase/refs/keys-and-clients.md",
+   "standards/supabase/refs/migrations.md",
+   "standards/supabase/refs/rls.md",
+   "standards/typescript/SKILL.md"
+  ]
+ },
+ "swift-macos": {
+  "changes": [],
+  "flags": [],
+  "mode": "auto",
+  "new_fixture": false,
+  "routes": [
+   "domain:macos",
+   "domain:swift"
+  ],
+  "skill_list": [
+   "standards/global/SKILL.md",
+   "standards/macos/SKILL.md",
+   "standards/macos/refs/distribution.md",
+   "standards/macos/refs/sandbox-and-tcc.md",
+   "standards/swift/SKILL.md"
+  ]
+ }
+}

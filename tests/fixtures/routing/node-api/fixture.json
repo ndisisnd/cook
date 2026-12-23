@@ -1,0 +1,11 @@
+{
+ "paths": [
+  ".env.example",
+  "package.json",
+  "src/routes/orders.ts",
+  "src/server.ts",
+  "tsconfig.json"
+ ],
+ "flags": [],
+ "prose": "Add a POST /orders route to the Fastify API server. Validate the request body, read the database URL from environment variables, and return structured JSON errors."
+}

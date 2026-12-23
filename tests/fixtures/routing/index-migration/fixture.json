@@ -1,0 +1,8 @@
+{
+ "paths": [
+  "prisma/migrations/20261024090000_add_orders_user_index/migration.sql",
+  "prisma/schema.prisma"
+ ],
+ "flags": [],
+ "prose": "Add a composite index on orders (user_id, created_at) to fix a slow query on the recent orders list, and write the migration."
+}

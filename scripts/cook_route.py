@@ -2,7 +2,7 @@
 """cook routing: derive the skill list from routes (auto) or flags (explicit).
 
 One implementation shared by the product (scripts/cook_run.py) and the gate
-(verify/routing_parity.py). Stdlib only. No I/O besides reading standards/
+(tests/routing_parity.py). Stdlib only. No I/O besides reading standards/
 and the allow-listed stack shelves (STACK_SHELVES).
 
 Stack shelves (v1.12.0): a domain with no `standards/<d>/` folder whose name is

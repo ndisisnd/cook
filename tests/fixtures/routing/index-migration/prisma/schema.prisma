@@ -1,0 +1,8 @@
+model Order {
+  id        String   @id @default(cuid())
+  userId    String
+  createdAt DateTime @default(now())
+  total     Int
+
+  @@index([userId, createdAt])
+}
