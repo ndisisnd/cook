@@ -2,6 +2,14 @@
 
 What's new for you, release by release.
 
+## v1.15.2 — 2026-12-23
+
+> Nothing changes for you: GitHub now checks every change to cook.
+
+### 🔧 Changed
+
+- Every push and pull request runs cook's own tests. Changes to a stack also run the web, Python and Go stack proofs; before, only the web stack was checked.
+
 ## v1.15.1 — 2026-12-23
 
 > Nothing changes for you: cook's own tests now live in the repo.

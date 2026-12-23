@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-23
 
+### [56] — cook v1.15.2: GitHub checks everything (release)
+
+cook v1.15.2 is ready: every change is tested on GitHub, and each check was shown to catch a deliberate mistake.
+
+Spec: v1.15.2-plan (workspace/update/v1.15.2-plan.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.15.2
+- `RELEASES.md`: Added — v1.15.2 notes
+- Tag: `v1.15.2`
+
 ### [55] — GitHub now checks the Python and Go stacks and cook's own tests
 
 A broken change is now flagged when it is pushed, not when someone remembers to run the checks. Before this, GitHub checked only the web stack.
