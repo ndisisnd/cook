@@ -1,0 +1,15 @@
+# cook rust security floor.
+id: tls-accept-invalid
+language: rust
+severity: error
+ignores: ["**/target/**", "**/vendor/**", "**/node_modules/**"]
+message: 'This accepts any certificate, so anyone on the network can read or change the traffic. Remove the call. For a private certificate, add it as a trusted root: add_root_certificate(cert).'
+rule:
+  kind: call_expression
+  any:
+    - all:
+        - has: { field: function, regex: '\.(tls_)?danger_accept_invalid_(certs|hostnames)$' }
+        - has: { field: arguments, regex: '^\(\s*true\s*\)$' }
+    - all:
+        - has: { field: function, regex: '\.set_verify$' }
+        - has: { field: arguments, regex: 'SslVerifyMode::NONE' }

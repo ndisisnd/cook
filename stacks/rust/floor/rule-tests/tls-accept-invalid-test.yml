@@ -1,0 +1,11 @@
+id: tls-accept-invalid
+valid:
+  - "reqwest::Client::builder().add_root_certificate(c).build()"
+  - "b.danger_accept_invalid_certs(false)"
+  - "b.danger_accept_invalid_certs(!strict)"
+  - "b.set_verify(SslVerifyMode::PEER)"
+invalid:
+  - "reqwest::Client::builder().danger_accept_invalid_certs(true).build()"
+  - "b.tls_danger_accept_invalid_hostnames(true)"
+  - "b.danger_accept_invalid_hostnames( true )"
+  - "b.set_verify(SslVerifyMode::NONE)"

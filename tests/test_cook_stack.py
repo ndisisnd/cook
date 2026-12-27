@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import time
 import unittest
 from pathlib import Path
@@ -675,7 +676,7 @@ class StubDetect:
     """Contract-shaped stand-in for cook_detect (Agent A): finds parts by marker
     files, detects Go and package.json-script checks, proves them by running."""
 
-    MARKERS = ("package.json", "go.mod", "pyproject.toml", "Cargo.toml")
+    MARKERS = ("package.json", "go.mod", "pyproject.toml", "pubspec.yaml")
 
     @staticmethod
     def find_parts(repo):
@@ -766,7 +767,7 @@ class PartsBase(Base):
         # These tests cover custom stacks, with Go as the language cook had no stack
         # for. v1.11.0 ships one, so hide it here; TestGoStack covers the real stack.
         self._orig_stacks = cook_stack.load_stacks
-        cook_stack.load_stacks = lambda: {k: v for k, v in self._orig_stacks().items() if k != "go"}
+        cook_stack.load_stacks = lambda: {k: v for k, v in self._orig_stacks().items() if k not in ("go", "rust")}
         self.bin = self.tmp / "bin"
         self.bin.mkdir()
         for tool in ("go", "gofmt"):
@@ -880,7 +881,7 @@ class TestParts(PartsBase):
 
     def test_skipped_part_has_no_tools(self):
         self.react_go()
-        self.write("tools/Cargo.toml", '[package]\nname = "t"\n')
+        self.write("tools/pubspec.yaml", "name: t\n")
         self.commit()
         code, out = run(self.root, "setup", "--no-install")
         self.assertEqual(code, 0, out)
@@ -901,8 +902,8 @@ class TestParts(PartsBase):
         self.assertNotIn("api/", " ".join(plan["paths"]))
 
     def test_nothing_found_anywhere_is_a_decision(self):
-        self.write("tools/Cargo.toml", '[package]\nname = "t"\n')
-        self.write("docs/Cargo.toml", '[package]\nname = "d"\n')
+        self.write("tools/pubspec.yaml", "name: t\n")
+        self.write("docs/pubspec.yaml", "name: d\n")
         self.commit()
         code, out = run(self.root, "setup", "--apply")
         self.assertEqual(code, 2)
@@ -919,7 +920,7 @@ class TestParts(PartsBase):
         self.assertNotIn("go build", out)
         code, plan = run_json(self.root, "setup", "--part", "./frontend/=skip")
         self.assertEqual([p["source"] for p in plan["parts"]], ["custom", "skip"])
-        code, out = run(self.root, "setup", "--part", "backend=rust")
+        code, out = run(self.root, "setup", "--part", "backend=elixir")
         self.assertEqual(code, 2)
         self.assertIn("--part backend=python|web|custom|skip", out)
         code, out = run(self.root, "setup", "--part", "nowhere=web")
@@ -1136,7 +1137,7 @@ class TestFixRound1(PartsBase):
     def test_r1_root_plus_skipped_parts_is_v170_path(self):
         self.web_project()
         self.write(".gitignore", "dist/\n")
-        self.write("docs/Cargo.toml", '[package]\nname = "d"\n')  # a part with no checks
+        self.write("docs/pubspec.yaml", "name: d\n")  # a part with no checks
         self.commit()
         code_a, out_a = run(self.root, "setup", "--no-install")
         cook_stack.load_detect = lambda: None  # v1.7.0: no parts at all
@@ -1286,7 +1287,7 @@ class TestFixRound1(PartsBase):
 
     def test_shared_lines_not_under_skipped_part(self):
         self.react_go()
-        self.write("tools/Cargo.toml", '[package]\nname = "t"\n')
+        self.write("tools/pubspec.yaml", "name: t\n")
         code, out = run(self.root, "setup", "--no-install")
         self.assertIn("Part tools/: skipped - no checks found\nFor the whole repo:\n  Hooks: .claude/settings.json", out)
 
@@ -1299,7 +1300,7 @@ class TestFixRound1(PartsBase):
             return res
         self.detect = type("D", (StubDetect,), {"prove": staticmethod(prove)})
         self.react_go()
-        self.write("tools/Cargo.toml", '[package]\nname = "t"\n')
+        self.write("tools/pubspec.yaml", "name: t\n")
         code, out = run(self.root, "setup", "--no-install")
         self.assertIn("Note: running the checks for backend/ left behind: backend/coverage.out", out)
         self.assertIn("Note: running the checks for tools/ left behind: tools/junk/", out)
@@ -1446,6 +1447,112 @@ class TestGoStack(Base):
             "floor.template-unescaped-variable")
         self.assertEqual((row["choice"], row["option"]), ("ADD", "on"))
         self.assertEqual(row["why"], "built from your code: a.go:9 matches (+1 more)")
+
+
+class TestRustStack(Base):
+    """v1.24.0: the shipped rust stack. Fake rustc / clippy / rustfmt / ast-grep on PATH."""
+
+    PKG = '[package]\nname = "app"\nversion = "0.1.0"\nedition = "2024"\n\n[dependencies]\n'
+
+    def setUp(self):
+        super().setUp()
+        cook_stack.load_layer = self._orig_layer
+        self.bin = self.tmp / "bin"
+        self.bin.mkdir()
+        self._path = os.environ["PATH"]
+        os.environ["PATH"] = f"{self.bin}:/usr/bin:/bin"
+        self.write("Cargo.toml", self.PKG)
+        self.write("src/main.rs", "fn main() {}\n")
+        for name, line in (("rustc", "rustc 1.101.0 (6b5fa4792 2026-12-16)"), ("cargo-clippy", "clippy 0.1.101 (x)"),
+                           ("rustfmt", "rustfmt 1.12.0-stable (x)"), ("ast-grep", "ast-grep 0.51.4")):
+            self.tool(name, f"echo '{line}'")
+
+    def tearDown(self):
+        os.environ["PATH"] = self._path
+        super().tearDown()
+
+    def tool(self, name, body):
+        f = self.bin / name
+        f.write_text(f"#!/bin/sh\n{body}\n")
+        f.chmod(0o755)
+
+    def plan(self, **kw):
+        return cook_stack.plan_setup(self.root, "rust", None, **kw)
+
+    def layered(self, plan):
+        return [op["path"] for op in plan.ops if op["kind"] == "layer"]
+
+    def test_new_project_gets_lints_and_removal_restores_the_file(self):
+        p = self.plan()
+        self.assertEqual((p.pm, p.blockers, p.install, p.packages), ("cargo", [], [], []))
+        self.assertEqual(self.layered(p), ["Cargo.toml"])
+        created = {op["path"] for op in p.ops if op["kind"] == "create"}
+        self.assertLessEqual({"clippy.toml", "deny.toml", ".cargo/config.toml"}, created)
+        layer = cook_stack.load_layer()
+        change = next(c for c in layer.apply(self.root, p.layer_plan) if c["path"] == "Cargo.toml")
+        text = (self.root / "Cargo.toml").read_text()
+        self.assertEqual(tomllib.loads(text)["lints"]["clippy"]["unwrap_used"], "warn")
+        (self.root / "Cargo.toml").write_text(text.replace("[dependencies]\n", '[dependencies]\nanyhow = "1"\n'))
+        self.assertIsNone(layer.revert(self.root, change))
+        self.assertEqual((self.root / "Cargo.toml").read_text(), self.PKG + 'anyhow = "1"\n')
+
+    def test_existing_project_is_left_alone_but_an_update_keeps_cooks_lints(self):
+        self.write("src/big.rs", "// line\n" * 1200)
+        p = self.plan()
+        self.assertEqual(self.layered(p), [])
+        self.assertTrue(any("strict lints were not added" in r for r in p.report), p.report)
+        kept = cook_stack.lock_floor_stems({"pieces": {}, "lintsAdded": True})
+        self.assertEqual(self.layered(self.plan(floor_keep=kept)), ["Cargo.toml"])
+
+    def test_workspace_crates_share_the_lints(self):
+        self.write("Cargo.toml", '[workspace]\nmembers = [".", "crates/*"]\nexclude = ["crates/old"]\n\n' + self.PKG
+                   + 'util = { path = "util" }\n')
+        for d in ("crates/a", "crates/old", "util"):
+            self.write(f"{d}/Cargo.toml", '[package]\nname = "x"')
+        p = self.plan()
+        self.assertEqual(self.layered(p), ["Cargo.toml", "crates/a/Cargo.toml", "util/Cargo.toml"])
+        by_path = {a["path"]: tomllib.loads(a["content"]) for a in p.layer_plan.actions}
+        self.assertIn("clippy", by_path["Cargo.toml"]["workspace"]["lints"])
+        self.assertEqual({str(d["lints"]) for d in by_path.values()}, {"{'workspace': True}"})
+
+    def test_own_lints_are_kept_and_compared(self):
+        self.write("Cargo.toml", self.PKG + '\n[lints.clippy]\nunwrap_used = "allow"\npanic = { level = "warn" }\n')
+        self.write(".clippy.toml", "")
+        p = self.plan()
+        self.assertEqual((self.layered(p), p.mode), ([], "layered"))
+        self.assertNotIn("clippy.toml", {op["path"] for op in p.ops if op["kind"] == "create"})
+        line = next(r for r in p.report if r.startswith("Kept the project's [lints]"))
+        self.assertIn("string_slice", line)
+        self.assertNotIn("panic", line)
+        diffs = cook_stack.load_layer().differences(self.root, p.stack_dir, p.manifest)
+        self.assertEqual([d["setting"] for d in diffs], ["lints.clippy.unwrap_used"])
+
+    def test_nightly_benchmark_is_left_out(self):
+        self.write("benches/b.rs", "#![feature(test)]\nfn main() {}\n")
+        self.assertIn("--lib --bins --tests --examples", self.plan().commands["lint"])
+
+    def test_pinned_version_that_is_missing_blocks_without_a_download(self):
+        self.tool("rustc", 'if [ "$RUSTUP_AUTO_INSTALL" != 0 ]; then echo "rustc 1.98.0 (x)"; exit 0; fi\n'
+                           "echo \"error: toolchain '1.98.0' is not installed\" >&2; exit 1")
+        blockers = self.plan().blockers
+        self.assertEqual(len(blockers), 1, blockers)
+        self.assertIn("toolchain '1.98.0' is not installed", blockers[0])
+
+    def test_old_or_missing_tool_blocks(self):
+        self.tool("rustc", "echo 'rustc 1.80.0 (x)'")
+        (self.bin / "rustfmt").unlink()
+        blockers = self.plan().blockers
+        self.assertTrue(any(b.startswith("rustc 1.80.0 is older") for b in blockers), blockers)
+        self.assertTrue(any(b.startswith("rustfmt is not installed") for b in blockers), blockers)
+
+    def test_table_offers_cooks_commands_not_its_own_guesses(self):
+        cp = cook_stack.load_pieces()
+        plan = {"commands": self.plan().commands, "ops": [], "packages": []}
+        ctx = cp._Ctx({"kind": "rust", "cookStack": "rust", "cookPlan": plan, "custom": {
+            "commands": {"typecheck": "cargo check", "lint": "make lint"},
+            "candidates": {"typecheck": ["cargo check"], "lint": ["make lint", "cargo clippy -- -D warnings"]}}})
+        self.assertEqual(ctx.yours_options("types"), [])
+        self.assertEqual([o["command"] for o in ctx.yours_options("lint")], ["make lint"])
 
 
 @unittest.skipIf(cook_stack.load_detect() is None, "scripts/cook_detect.py not present yet")

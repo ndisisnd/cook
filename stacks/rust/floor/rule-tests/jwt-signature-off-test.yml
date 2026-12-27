@@ -1,0 +1,7 @@
+id: jwt-signature-off
+valid:
+  - "decode::<Claims>(token, &key, &Validation::new(Algorithm::RS256))"
+invalid:
+  - "jsonwebtoken::dangerous::insecure_decode::<Claims>(token)"
+  - "insecure_decode(token)"
+  - "v.insecure_disable_signature_validation()"

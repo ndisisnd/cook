@@ -135,6 +135,11 @@ GOFMT_ALL = ("out=$(find . \\( -name vendor -o -name testdata -o -name node_modu
 GOFMT_FILE = ('r=0; [ -z "$(gofmt -l {file})" ] || { echo "Would reformat: "{file}; r=1; }; '
               'go vet "./$(dirname {file})" || r=1; exit $r')
 
+# rustfmt on a path also checks the file's child modules; on stdin it checks one file, but exits 0
+# even when that file is not formatted. So the printed name decides, not the exit code.
+RUSTFMT_FILE = ('r=0; out=$(rustfmt --check -l --edition {edition} < {file}) || r=$?; '
+                '[ -z "$out" ] || { echo "Would reformat: "{file}; r=1; }; exit $r')
+
 DART_FORMAT = "dart format --output=none --set-exit-if-changed ."
 SWIFT_FORMAT = "swift format lint --strict --recursive ."   # --strict: findings fail (shelf rule)
 
@@ -275,12 +280,21 @@ def _rel(repo: Path, path: Path) -> str:
 # find_parts (F3, mobile in v1.9.0)
 
 
+def _rust_members(repo: Path) -> list[str]:
+    try:
+        import cook_layer  # noqa: PLC0415
+    except ImportError:
+        return []
+    return cook_layer.rust_members(repo)
+
+
 def find_parts(repo: Path) -> list[dict]:
     """The folders of `repo` that are their own project: the root, each
     top-level folder and each folder in apps/, packages/, services/ that holds
     a project file (setup.py / requirements*.txt count only at the root;
     `*.xcodeproj` / `*.xcworkspace` folders count too). Each part has a `kind`.
-    Dropped: a workspace root when a part sits under it; the ios/ and android/
+    Dropped: a workspace root when a part sits under it (a Cargo workspace root
+    stays instead, and its crates are dropped: its commands check them all); the ios/ and android/
     folders of a React Native or Flutter app (OWNED_DIRS); Gradle modules under
     a folder with settings.gradle. No project file anywhere -> one root part
     with no markers."""
@@ -311,10 +325,13 @@ def find_parts(repo: Path) -> list[dict]:
     def owned(p: dict) -> bool:
         for q in found:
             name = child_of(p["root"], q["root"])
-            if name is None:
+            if name is None and not (q["root"] == "." and p["markers"] == ["Cargo.toml"]):
                 continue
             if name in OWNED_DIRS.get(q["kind"], ()):
                 return True
+            if (q["root"] == "." and p["markers"] == ["Cargo.toml"]
+                    and "workspace" in _read_toml(repo / "Cargo.toml") and p["root"] in _rust_members(repo)):
+                return True   # v1.24.0: a crate of the root workspace; the root's commands check it
             if (q["kind"] in ("android", "jvm") and any(m.startswith("settings.gradle") for m in q["markers"])
                     and set(p["markers"]) <= set(GRADLE_MARKERS)):
                 return True
@@ -322,7 +339,7 @@ def find_parts(repo: Path) -> list[dict]:
 
     found = [p for p in found if not owned(p)]
     parts = [p for p in found
-             if not (p["workspaceRoot"] and any(under(q["root"], p["root"]) for q in found))]
+             if not (p["workspaceRoot"] and p["kind"] != "rust" and any(under(q["root"], p["root"]) for q in found))]
     if not parts:
         return [{"root": ".", "markers": [], "workspaceRoot": _is_workspace_root(repo), "kind": "unknown"}]
     return sorted(parts, key=lambda p: (p["root"] != ".", p["root"]))
@@ -509,7 +526,7 @@ def _rust_rows(folder: Path) -> list[Candidate]:
         Candidate("typecheck", "cargo check", "Cargo.toml"),
         Candidate("lint", "cargo clippy -- -D warnings", "Cargo.toml", protects=clippy_conf),
         Candidate("lint", "cargo fmt --check", "Cargo.toml", protects=fmt_conf),
-        Candidate("lintFile", f"rustfmt --check --edition {edition} {{file}}", "Cargo.toml",
+        Candidate("lintFile", RUSTFMT_FILE.replace("{edition}", edition), "Cargo.toml",
                   globs=GLOBS["rust"], protects=fmt_conf),
         Candidate("test", "cargo test", "Cargo.toml"),
     ]
@@ -783,7 +800,8 @@ def proof_env(repo: Path, folder: Path, scratch: Path) -> dict:
 
     R7: Go never touches the network: no toolchain download (a go line newer
     than the installed Go then fails with "requires go", which drops the
-    command), no module download, no go.mod/go.sum rewrite. Gradle runs
+    command), no module download, no go.mod/go.sum rewrite. Rust neither: no
+    toolchain and no crate download (v1.24.0). Gradle runs
     --offline and flutter analyze --no-pub (PROOF_REWRITES).
     R8: tool caches that land in the project by default go to `scratch`
     (a temp folder deleted after proof)."""
@@ -794,6 +812,8 @@ def proof_env(repo: Path, folder: Path, scratch: Path) -> dict:
     if not (folder / "vendor" / "modules.txt").is_file():
         flags = [f for f in env.get("GOFLAGS", "").split() if not f.startswith("-mod=")]
         env["GOFLAGS"] = " ".join(flags + ["-mod=readonly"])
+    env["RUSTUP_AUTO_INSTALL"] = "0"   # v1.24.0: no Rust toolchain download either
+    env["CARGO_NET_OFFLINE"] = "true"
     env["CARGO_TARGET_DIR"] = str(scratch / "cargo-target")
     env["MYPY_CACHE_DIR"] = str(scratch / "mypy-cache")
     env["RUFF_CACHE_DIR"] = str(scratch / "ruff-cache")
@@ -860,6 +880,8 @@ BROKEN = NOT_FOUND + [
     (re.compile(r"(?m)^g?make(?:\[\d+\])?: \*\*\* No rule to make target"), "make has no such target"),
     (re.compile(r"spawn ([\w@./+-]+) ENOENT"), "command not found: {0}"),
     (re.compile(r"(?m)^npm (?:ERR!|error) (?:code|errno) ENOENT"), "npm could not find a file or program (ENOENT)"),
+    (re.compile(r"(?m)^\s*(?:note|Caused by|help|As a reminder).*offline|but --offline was specified|retry without `--offline`"),
+     "needs crates that are not downloaded yet"),
     (re.compile(r"toolchain not available"), "needs a Go toolchain that is not installed"),
     (re.compile(r"module lookup disabled by GOPROXY=off"),
      "Go modules are not downloaded yet (run `go mod download`, then set up again)"),
@@ -870,6 +892,7 @@ BROKEN = NOT_FOUND + [
     (re.compile(r"[Tt]ask \"([^\"]+)\" (?:does not exist|not found)"), "Taskfile has no task {0}"),
     (re.compile(r"(?i)unknown command"), "unknown command"),
     (re.compile(r"no such command: `?([\w-]+)"), "tool not installed: {0}"),
+    (re.compile(r"toolchain '([^']+)' is not installed"), "Rust toolchain not installed: {0}"),
     (re.compile(r"no Go files"), "no Go files"),
     (re.compile(r"matched no packages|no packages to vet"), "no Go packages to check"),
     (re.compile(r"go\.mod requires go >= ?([\w.]+)"), "needs go {0}, newer than the installed Go"),

@@ -1,0 +1,4 @@
+# cook rust stack security floor. cook owns this file: it is copied to .cook/rust/floor/ and
+# refreshed by `cook_stack.py update`. Project lint settings cannot switch these rules off.
+ruleDirs:
+  - rules

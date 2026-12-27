@@ -1,0 +1,148 @@
+{
+  "name": "rust",
+  "version": "0.1.0",
+  "language": "rust",
+  "last_reviewed": "2026-12-27",
+  "targets": {
+    "rustc": ">=1.85",
+    "clippy": ">=0.1",
+    "rustfmt": ">=1.0",
+    "ast-grep": ">=0.51",
+    "written against": "Rust 1.101.0 (Clippy 0.1.101, rustfmt 1.12.0), ast-grep 0.51.4, cargo-deny 0.22.3"
+  },
+  "files": [
+    {
+      "from": "clippy.toml",
+      "to": "clippy.toml"
+    },
+    {
+      "from": "deny.toml",
+      "to": "deny.toml"
+    },
+    {
+      "from": "cargo-config.toml",
+      "to": ".cargo/config.toml"
+    },
+    {
+      "from": "SKILL.md",
+      "to": ".claude/skills/cook-rust/SKILL.md"
+    }
+  ],
+  "testFiles": [
+    "**/tests/**/*.rs"
+  ],
+  "detect": {
+    "files": [
+      "Cargo.toml"
+    ],
+    "weight": 10
+  },
+  "fileGlobs": [
+    "**/*.rs"
+  ],
+  "protectedFiles": [
+    "Cargo.lock",
+    "clippy.toml",
+    ".clippy.toml",
+    "rustfmt.toml",
+    ".rustfmt.toml",
+    "deny.toml",
+    "rust-toolchain",
+    "rust-toolchain.toml",
+    ".cargo/config",
+    ".cargo/config.toml"
+  ],
+  "gitignore": [
+    "target/"
+  ],
+  "layer": [
+    {
+      "file": "Cargo.toml",
+      "kind": "cargo-lints",
+      "base": "lints.toml"
+    },
+    {
+      "file": "*/Cargo.toml",
+      "kind": "cargo-lints",
+      "base": "lints.toml"
+    }
+  ],
+  "floor": {
+    "config": "floor/sgconfig.yml",
+    "rules": "floor/rules/",
+    "candidates": "floor/candidates/"
+  },
+  "pieces": {
+    "types": {
+      "label": "cargo check (part of Clippy)",
+      "commands": [
+        "typecheck"
+      ],
+      "note": "Clippy compiles too, so the end-of-turn check runs cargo check only when lint is off.",
+      "needs": []
+    },
+    "lint": {
+      "label": "Clippy (cook lints)",
+      "files": [
+        "clippy.toml"
+      ],
+      "layer": [
+        "Cargo.toml",
+        "*/Cargo.toml"
+      ],
+      "commands": [
+        "lint",
+        "lintFile"
+      ],
+      "note": "Runs the project's own build scripts and macros: do not turn it on in a repository you do not trust.",
+      "needs": []
+    },
+    "format": {
+      "label": "rustfmt (check only)",
+      "note": "rustfmt runs on the changed file (the lintFile command); cook never adds a second formatter."
+    },
+    "tests": {
+      "label": "cargo test",
+      "commands": [
+        "test"
+      ],
+      "needs": []
+    },
+    "floor": {
+      "label": "ast-grep security floor",
+      "rules": "floor/rules/",
+      "commands": [
+        "floor",
+        "floorFile"
+      ],
+      "needs": []
+    },
+    "packages": {
+      "label": "cargo-deny and a 7-day wait for new releases",
+      "files": [
+        "deny.toml",
+        ".cargo/config.toml"
+      ],
+      "commands": [
+        "audit"
+      ],
+      "needs": []
+    },
+    "skill": {
+      "label": "cook-rust rules",
+      "files": [
+        ".claude/skills/cook-rust/SKILL.md"
+      ],
+      "needs": []
+    }
+  },
+  "commands": {
+    "typecheck": "cargo check --workspace --all-targets",
+    "lint": "cargo clippy --workspace --all-targets --keep-going -- -D warnings",
+    "lintFile": "r=0; out=$(rustfmt --check -l --edition {edition} < {file}) || r=$?; [ -z \"$out\" ] || { echo \"Would reformat: \"{file}; r=1; }; exit $r",
+    "floor": "ast-grep scan -c .cook/rust/floor/sgconfig.yml",
+    "floorFile": "ast-grep scan -c .cook/rust/floor/sgconfig.yml {file}",
+    "test": "cargo test --workspace",
+    "audit": "cargo deny check advisories bans sources"
+  }
+}

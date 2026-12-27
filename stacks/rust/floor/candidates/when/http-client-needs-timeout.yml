@@ -1,0 +1,10 @@
+# cook rust floor candidate trigger: the project's code uses reqwest, so the rule of the same name is proposed.
+id: http-client-needs-timeout-when
+language: rust
+severity: info
+ignores: ["**/target/**", "**/vendor/**", "**/node_modules/**"]
+message: 'Uses reqwest.'
+rule:
+  any:
+    - { kind: use_declaration, regex: '\breqwest\b' }
+    - { kind: scoped_identifier, regex: '^reqwest::' }

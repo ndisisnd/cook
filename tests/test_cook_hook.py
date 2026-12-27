@@ -784,6 +784,70 @@ class HookTest(unittest.TestCase):
                                         "protectedFiles": [], "fileGlobs": ["**/*.go"]}])
         self.assertIsNone(post(old_string="x()", new_string=ign))
 
+    def rust(self, off=(), commands=None):
+        Proj(self.proj_dir, {}, parts=[{
+            "root": ".", "stack": "rust", "packageManager": "cargo", "off": list(off), "protectedFiles": ["Cargo.lock"],
+            "fileGlobs": ["**/*.rs"], "commands": commands or {"lint": "true"}}])
+
+    def test_rust_lint_levels_are_guarded_but_the_rest_of_cargo_toml_is_not(self):
+        toml = '[dependencies]\nserde = "1"\n\n[lints.clippy]\npanic = "warn"  # why\nunwrap_used = "warn"\n'
+        self.rust()
+        f = self.proj_dir / "Cargo.toml"
+        f.write_text(toml)
+
+        def pre(tool="Edit", **inp):
+            e = self.ev("PreToolUse", "Cargo.toml", tool=tool)
+            e["tool_input"].update(inp)
+            out = self.run_hook("pre-edit", e)[1]
+            return out and out["hookSpecificOutput"]["permissionDecisionReason"]
+        loosen = {"old_string": 'panic = "warn"', "new_string": 'panic = "allow"'}
+        for why in (pre(**loosen), pre("MultiEdit", edits=[loosen]), pre("Write", content='[dependencies]\n'),
+                    pre(old_string="[lints.clippy]", new_string="[metadata]"),
+                    pre("Write", content=toml.replace("[lints.clippy]", '[lints.clippy]\ntodo = "allow"'))):
+            self.assertIn("lint levels", why or "allowed")
+        self.assertIsNone(pre(old_string='serde = "1"', new_string='serde = "1"\nrand = "0.10"'))
+        self.assertIsNone(pre("Write", content='[package]\nname = "x"\n[lints.clippy]\nunwrap_used="warn"\npanic = "warn"\n'))
+        f.write_text('[workspace]\n[lints]\nworkspace = true\n')
+        self.assertIn("lint levels", pre(old_string="workspace = true", new_string="workspace = false"))
+        self.rust(off=["guard.configs"])
+        self.assertIsNone(pre(old_string="workspace = true", new_string="workspace = false"))
+
+    def test_rust_silenced_lints_are_reported_once_new(self):
+        self.rust()
+        (self.proj_dir / "a.rs").write_text("fn a() {}\n")
+
+        def post(old, new):
+            e = self.ev("PostToolUse", "a.rs")
+            e["tool_input"].update(old_string=old, new_string=new)
+            out = self.run_hook("post-edit", e)[1]
+            return out["reason"] if out else ""
+        self.assertIn("file-wide", post("x", "#![allow(dead_code)]\nx"))
+        self.assertIn("without a reason", post("x", "#[allow(clippy::panic)]\nx"))
+        self.assertIn("without a reason", post("x", "#[expect(\n    clippy::panic,\n    clippy::todo\n)]\nx"))
+        self.assertEqual(post("x", '#[expect(clippy::panic, reason = "a (checked) [case]")]\nx'), "")
+        self.assertEqual(post("#[allow(dead_code)] x", "#[allow(dead_code)] y"), "")
+
+    def test_rust_file_check_uses_its_crates_edition(self):
+        self.rust(commands={"lintFile": "echo '--> <stdin>:3:4'; echo 'error: edition {edition}' ; echo ' --> <stdin>:3:4'; exit 1"})
+        (self.proj_dir / "Cargo.toml").write_text('[workspace]\nmembers = ["old"]\n')
+        (self.proj_dir / "old" / "src").mkdir(parents=True)
+        (self.proj_dir / "old" / "Cargo.toml").write_text('[package]\nname = "old"\nedition = "2018"\n')
+        (self.proj_dir / "old" / "src" / "a.rs").write_text("")
+        out = self.run_hook("post-edit", self.ev("PostToolUse", "old/src/a.rs"))[1]
+        self.assertIn("old/src/a.rs:3:4 error edition 2018", out["reason"])
+
+    def test_rust_stop_compiles_once_and_names_a_missing_tool(self):
+        (self.proj_dir / "bin").mkdir()
+        cargo = self.proj_dir / "bin" / "cargo"
+        cargo.write_text('#!/bin/sh\necho "$1" >> ran\n'
+                         "echo \"error: 'cargo-clippy' is not installed for the toolchain 'stable'\"; exit 1\n")
+        cargo.chmod(0o755)
+        self.rust(commands={"typecheck": "cargo check", "lint": "cargo clippy"})
+        out = self.run_hook("stop", self.ev("Stop"), env_extra={
+            "COOK_HOOK_STOP_ALWAYS": "1", "PATH": f"{cargo.parent}:/usr/bin:/bin"})[1]
+        self.assertIn("lint skipped (cargo-clippy not installed)", out["systemMessage"])
+        self.assertEqual((self.proj_dir / "ran").read_text(), "clippy\n")
+
     def test_custom_part_runs_in_its_own_repo(self):
         self._mixed()
         out = self.run_hook("post-edit", self.ev("PostToolUse", "backend/main.go"))[1]

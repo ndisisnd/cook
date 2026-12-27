@@ -504,7 +504,7 @@ def tool_env(project: Path, proot: Path) -> dict:
             if (base / sub).is_dir():
                 extra.append(str(base / sub))
     env["PATH"] = os.pathsep.join(extra + [env.get("PATH", "")])
-    env.update({"NO_COLOR": "1", "FORCE_COLOR": "0", "CLICOLOR": "0", "TERM": "dumb"})
+    env.update({"RUSTUP_AUTO_INSTALL": "0", "NO_COLOR": "1", "FORCE_COLOR": "0", "CLICOLOR": "0", "TERM": "dumb"})
     return env
 
 
@@ -540,6 +540,10 @@ def run_command(name: str, cmd: str, cwd: Path, env: dict, timeout: int, custom:
     m = RX_UV_OLD.search(res.output)
     if res.rc and m:
         res.missing, res.uv_needed = "uv", m.group(1)
+        return res
+    m = RX_RUSTUP_MISSING.search(res.output) if res.rc else None
+    if m:
+        res.missing = m.group(1) or (f"cargo {m.group(2)}" if m.group(2) else f"the Rust toolchain {m.group(3)}")
         return res
     res.diags, ignored = parse(res.output)
     if "gofmt" in cmd:
@@ -631,6 +635,9 @@ def uv_note(spec: str) -> str:
     want = f"{m.group(1) or '>='} {m.group(2)}" if m else spec
     return f"cook: this project needs uv {want}; run `uv self update`."
 
+
+RX_RUSTUP_MISSING = re.compile(r"error: '([\w-]+)' is not installed for the toolchain|error: no such command: `(clippy|fmt|deny)`"
+                              r"|error: toolchain '([^']+)' is not installed")
 
 MISSING = [
     re.compile(r"(?:^|\s)(?:sh: )?(?:line \d+: )?([\w@./-]+): (?:command )?not found", re.M),
@@ -872,8 +879,8 @@ def deny_reason(rel: str, part: dict, cook_owned: bool) -> str:
         hint = f"For dependencies use `{add} <pkg>` via Bash."
     elif name == "go.mod":
         hint = "For dependencies use `go get <module>` / `go mod tidy` via Bash."
-    elif name == "Cargo.toml":
-        hint = "For dependencies use `cargo add` / `cargo remove` via Bash."
+    elif name in ("Cargo.toml", "Cargo.lock"):
+        hint = "For dependencies use `cargo add` / `cargo remove` / `cargo update <name>` via Bash."
     else:
         hint = ""
     if is_custom(part):
@@ -883,6 +890,42 @@ def deny_reason(rel: str, part: dict, cook_owned: bool) -> str:
     return (f"`{rel}` is a protected tool config ({owner}). "
             f"Fix the code instead of loosening lint/type/test settings. {hint} "
             "If the config really must change, ask the user.").replace("  ", " ").strip()
+
+
+def _lint_tables(text: str) -> str:
+    """The lint tables of a Cargo.toml, without comments, spacing or order. Read as text:
+    an edit in progress may not be valid TOML."""
+    out, table = [], None
+    for ln in text.splitlines():
+        ln = re.sub(r"\s+", "", re.sub(r"(^|\s)#.*$", "", ln)).replace("'", '"')
+        if ln.startswith("["):
+            table = ln.strip("[]").replace('"', "")
+            if table == "lints" or re.match(r"(?:workspace\.)?lints(?:\.|$)", table):
+                out.append(f"[{table}]")
+            else:
+                table = None
+        elif ln and (table or re.match(r"(?:workspace\.)?lints[.=]", ln)):
+            out.append(f"{table}:{ln}")
+    return "\n".join(sorted(out))
+
+
+def cargo_lints_changed(data: dict, file: Path) -> bool:
+    """v1.24.0: would this edit change lint levels that Cargo.toml already has? Everything
+    else in the file is the agent's to edit."""
+    if file.name != "Cargo.toml" or not file.is_file():
+        return False
+    before = file.read_text(encoding="utf-8", errors="replace")
+    old = _lint_tables(before)
+    if not old:
+        return False
+    inp = data.get("tool_input") if isinstance(data.get("tool_input"), dict) else {}
+    if isinstance(inp.get("content"), str):
+        return _lint_tables(inp["content"]) != old
+    after = before
+    for e in inp["edits"] if isinstance(inp.get("edits"), list) else [inp]:
+        if isinstance(e, dict) and isinstance(e.get("old_string"), str) and isinstance(e.get("new_string"), str):
+            after = after.replace(e["old_string"], e["new_string"], -1 if e.get("replace_all") else 1)
+    return _lint_tables(after) != old
 
 
 def _in_part_cook_dir(root: Path, lock: dict, file: Path) -> bool:
@@ -961,6 +1004,13 @@ def mode_pre(data: dict) -> int:
     if any(glob_match(p, rel) for p in pats) and not own_config_released(part, rel):
         emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                      "permissionDecisionReason": deny_reason(rel, part, False)}})
+    elif part.get("stack") == "rust" and not {"hook.pre", "guard.configs", "lint"} & part_off(part) \
+            and cargo_lints_changed(data, file):
+        emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                     "permissionDecisionReason": (
+                                         f"This edit changes the lint levels in `{rel}`. Fix the code instead of loosening "
+                                         "a lint; the rest of the file is yours to edit. If a level really must change, "
+                                         "ask the user.")}})
     return 0
 
 
@@ -990,6 +1040,7 @@ def relocate(diags: list[tuple[str, str]], rel: str) -> list[tuple[str, str]]:
     """Some per-file checkers name the file relative to its own folder
     (`dart analyze lib/a.dart` prints `a.dart:3:11`). Put the part-relative
     path back so the agent can find it."""
+    diags = [(s, rel + t[len("<stdin>"):] if t.startswith("<stdin>:") else t) for s, t in diags]
     base = rel.rsplit("/", 1)[-1]
     if base == rel:
         return diags
@@ -997,6 +1048,7 @@ def relocate(diags: list[tuple[str, str]], rel: str) -> list[tuple[str, str]]:
 
 
 RX_FLOOR_IGNORE = re.compile(r"ast-grep-ignore")
+RX_RUST_ALLOW = re.compile(r"#(!?)\[\s*(allow|expect)\s*\(((?:[^()\[\]\"]|\"(?:[^\"\\]|\\.)*\")*)\)\s*\]")
 RX_GO_GENERATED = re.compile(r"(?m)^// Code generated .* DO NOT EDIT\.\s*$")
 
 
@@ -1035,7 +1087,32 @@ def hidden_checks(data: dict, file: Path, cmds: dict) -> list[str]:
     if file.suffix == ".go" and cmds.get("lintFile") and added(RX_GO_GENERATED):
         out.append("this edit added a `// Code generated ... DO NOT EDIT.` line, so golangci-lint skips the whole "
                    "file. Remove it unless a generator wrote this file.")
+    if file.suffix == ".rs" and cmds.get("lint"):
+        def attrs(text: str, keep) -> int:
+            return sum(1 for m in RX_RUST_ALLOW.finditer(text) if keep(m))
+
+        def new(keep) -> bool:
+            return attrs(after, keep) > attrs(before, keep)
+
+        if new(lambda m: m.group(1) and m.group(2) == "allow"):
+            out.append("this edit added a file-wide `#![allow(...)]`, which switches a lint off for everything below it. "
+                       "Fix the code, or put `#[expect(<lint>, reason = \"...\")]` on the one item that needs it.")
+        if new(lambda m: not m.group(1) and not re.search(r"\breason\s*=", m.group(3))):
+            out.append("this edit silenced a lint without a reason. Fix the code, or say why it is right: "
+                       "`#[expect(<lint>, reason = \"...\")]`.")
     return out
+
+
+def file_edition(file: Path, proot: Path) -> str:
+    """The Rust edition of the crate a file belongs to: rustfmt formats by edition and,
+    given one file, never reads Cargo.toml."""
+    from cook_detect import _rust_edition  # noqa: PLC0415
+    for d in file.parents:
+        if (d / "Cargo.toml").is_file():
+            return _rust_edition(d)
+        if d == proot:
+            break
+    return _rust_edition(proot)
 
 
 RX_GO_BUILD_LINE = re.compile(r"(?m)^//go:build\s+\S")
@@ -1108,12 +1185,15 @@ def mode_post(data: dict) -> int:
     warn_only_ctx: list[tuple[str, str]] = []
     ran: dict[str, Result] = {}
     for text in hidden_checks(data, file, cmds):
-        problems.append("a check was hidden")
+        if not problems:
+            problems.append("a check was hidden")
         diags.append(("error", f"{rel}: {text}"))
     for name in ("lintFile", "floorFile"):
         tpl = cmds.get(name)
         if not isinstance(tpl, str) or not tpl.strip():
             continue
+        if "{edition}" in tpl:
+            tpl = tpl.replace("{edition}", file_edition(file, proot))
         cmd = tpl.replace("{file}", shlex.quote(rel))
         ran[name] = run_command(name, cmd, proot, env, POST_TIMEOUT, noisy(part, name))
         ran[name].diags = relocate(ran[name].diags, rel)
@@ -1179,8 +1259,12 @@ def mode_stop(data: dict) -> int:
         if not proot.is_dir():
             continue
         env = tool_env(root, proot)
+        cmds = part.get("commands") or {}
         for name in STOP_COMMANDS:
-            cmd = (part.get("commands") or {}).get(name)
+            cmd = cmds.get(name)
+            if (name == "typecheck" and str(cmd).startswith("cargo check")
+                    and str(cmds.get("lint")).startswith("cargo clippy")):
+                continue   # Clippy compiles the same code, and Cargo would run the two one after the other
             if isinstance(cmd, str) and cmd.strip():
                 jobs.append((part, name, cmd, proot, env))
     if not jobs:

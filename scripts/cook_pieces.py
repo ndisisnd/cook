@@ -43,8 +43,8 @@ from pathlib import Path
 STACKS = Path(__file__).resolve().parent.parent / "stacks"
 
 CHOICES = ("ADD", "KEEP", "ASK", "OFF", "SKIP")
-STARTS = ("web", "python", "go", "custom", "hybrid", "blank")
-PREBUILT = ("web", "python", "go")
+STARTS = ("web", "python", "go", "rust", "custom", "hybrid", "blank")
+PREBUILT = ("web", "python", "go", "rust")
 ASK_CAP = 5
 CORE = ("types", "lint", "format", "tests")
 SLOT = {"types": "typecheck", "lint": "lint", "format": "format", "tests": "test"}
@@ -83,6 +83,11 @@ CATALOGUE = {
             "lint": {"id": "cook:golangci", "label": "golangci-lint (cook config)", "tool": "golangci-lint"},
             "tests": {"id": "cook:go-test", "label": "go test", "tool": "go test"},
         },
+        "rust": {
+            "types": {"id": "cook:cargo-check", "label": "cargo check (part of Clippy)", "tool": "cargo check"},
+            "lint": {"id": "cook:clippy", "label": "Clippy (cook lints)", "tool": "Clippy"},
+            "tests": {"id": "cook:cargo-test", "label": "cargo test", "tool": "cargo test"},
+        },
     },
     "pieces": {
         "packages": "dev packages", "packages.swap": "TS 6 alias for ESLint",
@@ -94,7 +99,7 @@ CATALOGUE = {
     "kinds": {
         "web": {"label": "this web framework", "noCook": "the web stack is built for React"}, "node": {"label": "Node.js"}, "python": {"label": "Python"},
         "go": {"label": "Go"},
-        "rust": {"label": "Rust", "noCook": "cook has no Rust stack"},
+        "rust": {"label": "Rust"},
         "flutter": {"label": "Flutter", "noCook": "cook has no Flutter stack; kits are offered"},
         "dart": {"label": "Dart", "noCook": "cook has no Dart stack; kits are offered"},
         "swift": {"label": "Swift", "noCook": "cook has no Swift stack; kits are offered",
@@ -125,6 +130,8 @@ FLOOR_LABELS = {
     "http-server-needs-timeouts": "HTTP server timeouts", "http-serve-no-timeouts": "http.ListenAndServe",
     "jwt-parse-unverified": "unverified JWT", "template-unescaped-variable": "template escaping off",
     "gorm-sql-string-building": "GORM SQL from strings",
+    "command-shell-c": "shell -c commands", "tls-accept-invalid": "TLS checks off",
+    "jwt-signature-off": "unverified JWT", "cors-any-credentials": "CORS any site + cookies",
 }
 
 # Tool names in a command -> (option key, label). Task runners first: `npm run
@@ -325,6 +332,9 @@ class _Ctx:
             return []
         cmds = self.custom.get("commands") or {}
         cands = list((self.custom.get("candidates") or {}).get(slot) or [])
+        if self.stack == "rust":   # cook's own guesses, narrower than the stack's commands; not the user's choice
+            cands = [c for c in cands if c not in RUST_GUESSES]
+            cmds = {k: v for k, v in cmds.items() if v not in RUST_GUESSES and k != "lintFile"}
         if cmds.get(slot) and cmds[slot] not in cands:
             cands.insert(0, cmds[slot])
         out, seen = [], set()
@@ -436,7 +446,9 @@ def _own_tools(ctx: _Ctx) -> list[str]:
 
 # Commands a Go part gets from go.mod alone (cook_detect's toolchain defaults). They
 # are not a setup the user chose, so they do not make a part "hybrid" (v1.11.0).
-TOOLCHAIN_DEFAULTS = {"go": {"go-build", "go-vet", "gofmt"}}
+RUST_GUESSES = ("cargo check", "cargo clippy -- -D warnings", "cargo fmt --check", "cargo test")
+TOOLCHAIN_DEFAULTS = {"go": {"go-build", "go-vet", "gofmt"},
+                      "rust": {"cargo-check", "clippy", "rustfmt", "cargo-fmt", "cargo-test"}}
 
 
 def _chosen_tools(ctx: _Ctx, piece: str) -> list[dict]:
@@ -522,6 +534,8 @@ def _ops_why(ctx: _Ctx, piece: str) -> tuple[str, str | None]:
     ops = ctx.ops_for(piece)
     layered = [op["path"] for op in ops if op.get("kind") == "layer"]
     created = [op["path"] for op in ops if op.get("kind") == "create"]
+    if layered and ctx.stack == "rust":
+        return f"adds cook's lints to {_join(layered) if len(layered) < 4 else _plural(len(layered), 'Cargo.toml file')}", None
     if layered:
         return f"adds cook's settings under yours in {_join(layered)} (yours win)", layered[0]
     if created:
@@ -561,6 +575,8 @@ def _core_row(ctx: _Ctx, piece: str, start: str) -> dict | None:
         if not first and not layer_path:
             desc = {"types": "nothing checks types yet", "lint": "nothing lints this part yet",
                     "tests": "no test runner set up yet"}[piece]
+            if ctx.stack == "rust":
+                desc = "comes with Rust"
             why = f"{desc}; {why}" if why else desc
         return _row(ctx, piece, "ADD", cook["id"], label=cook["label"], yours=yl, why=why or "already set")
     if first:
@@ -641,7 +657,10 @@ def _base_rows(ctx: _Ctx, start: str) -> list[dict]:
             continue
         if piece == "packages":
             specs = ctx.plan.get("packages") or []
-            if ctx.plan and not specs:
+            if ctx.stack == "rust" and _ops_why(ctx, piece)[0]:
+                rows.append(_row(ctx, piece, "ADD", "on", label=(ctx.pieces.get(piece) or {}).get("label") or lab[piece],
+                                 why=_ops_why(ctx, piece)[0]))
+            elif ctx.plan and not specs:
                 rows.append(_row(ctx, piece, "KEEP", "on", label=lab[piece], why="nothing to install"))
             else:
                 n = len(specs)
@@ -1228,7 +1247,7 @@ def build_menu(facts_list: list[dict], repo: str = "") -> dict:
                 dependents.setdefault(n, []).append(p)
         starts = []
         for s in ctx.starts():
-            label = {"web": "pre-built web", "python": "pre-built python", "go": "pre-built go",
+            label = {"web": "pre-built web", "python": "pre-built python", "go": "pre-built go", "rust": "pre-built rust",
                      "custom": "build from my own tools", "hybrid": "mine plus cook's missing pieces",
                      "blank": "blank (pick every piece)"}[s]
             starts.append({"id": s, "label": label, "recommended": s == start})

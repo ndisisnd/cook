@@ -1,0 +1,18 @@
+id: sql-string-building
+valid:
+  - "sqlx::query(\"SELECT * FROM t WHERE id = $1\").bind(id)"
+  - "sqlx::query_as::<_, U>(AssertSqlSafe(format!(\"SELECT {COLUMNS} FROM t WHERE id = $1\")))"
+  - "sqlx::query(AssertSqlSafe(format!(\"SELECT {} FROM t\", COLUMNS)))"
+  - "client.execute(format!(\"hello {name}\"))"
+  - "conn.execute(\"DELETE FROM t WHERE id = ?1\", [id])"
+  - "req.query(&params)"
+  - "fn f() { let q = \"SELECT 1\"; conn.execute(q, []); }"
+invalid:
+  - "sqlx::query(&format!(\"SELECT * FROM t WHERE id = {id}\"))"
+  - "sqlx::query(AssertSqlSafe(format!(\"SELECT * FROM t WHERE id = {}\", id)))"
+  - "sqlx::query_as::<_, User>(AssertSqlSafe(format!(\"select * from {table}\")))"
+  - "conn.execute(&format!(\"DELETE FROM t WHERE n = '{name}'\"), [])"
+  - "conn.prepare(format!(\"SELECT a FROM {t}\").as_str())"
+  - "diesel::sql_query(format!(\"UPDATE t SET a = {a}\"))"
+  - "fn f() { let sql = format!(\"SELECT * FROM t WHERE a = {a}\"); conn.query_row(&sql, [], g); }"
+  - "fn f() { let sql = format!(\"SELECT * FROM t WHERE a = {a}\"); if x { sqlx::query(AssertSqlSafe(sql)); } }"

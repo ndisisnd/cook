@@ -6,6 +6,23 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [82] — Rust setup
+
+cook can now set up a Rust project. It checks formatting and security after each edit, runs Clippy at the end of a turn, and stops an agent from loosening or silencing the checks. New projects get stricter lints. Larger ones keep their own.
+
+Spec: plan-language-tools, step 3 (workspace/update/plan-language-tools.md)
+
+- `stacks/rust/`: Added — version 0.1.0; Clippy lints, cargo-deny settings, a 7-day wait for new releases, six security rules, examples and a proof
+- `stacks/stack.schema.json`, `stacks/SPEC.md`: Changed — the `rust` language and how its setup differs
+- `scripts/cook_stack.py`: Changed — checks Rust tools in the project folder without downloading a toolchain; updates keep cook's lints
+- `scripts/cook_layer.py`: Changed — adds the lint tables to `Cargo.toml`, workspaces included, and can remove them
+- `scripts/cook_hook.py`: Changed — guards lint levels in `Cargo.toml`, reports newly silenced lints, names a missing Rust tool
+- `scripts/cook_detect.py`: Fixed — one-file format check no longer reports child modules; a workspace's crates are no longer separate parts; check runs never download crates or toolchains
+- `scripts/cook_pieces.py`: Changed — Rust rows in the setup table
+- `standards/rust/SKILL.md`: Fixed — serde calls `deny_unknown_fields` with `flatten` unsupported, not broken
+- `tests/`, `.github/workflows/stacks.yml`: Changed — Rust tests and a proof on GitHub
+- `README.md`, `ARCHITECTURE.md`, `FLAG-LIST.md`, `refs/protocol-setup.md`, `install.sh`: Changed — the Rust setup, and a warning that its checks run the project's build code
+
 ### [81] — cook v1.23.0: shell script checks (release)
 
 cook v1.23.0 is ready: shell scripts can be checked after each edit, in any project.

@@ -101,6 +101,22 @@ FILES=(
   stacks/python/refs/typecheckers.md
   stacks/python/sgconfig.yml
   stacks/python/stack.json
+  stacks/rust/SKILL.md
+  stacks/rust/cargo-config.toml
+  stacks/rust/clippy.toml
+  stacks/rust/deny.toml
+  stacks/rust/floor/candidates/rules/cors-any-credentials.yml
+  stacks/rust/floor/candidates/rules/http-client-needs-timeout.yml
+  stacks/rust/floor/candidates/rules/jwt-signature-off.yml
+  stacks/rust/floor/candidates/when/cors-any-credentials.yml
+  stacks/rust/floor/candidates/when/http-client-needs-timeout.yml
+  stacks/rust/floor/candidates/when/jwt-signature-off.yml
+  stacks/rust/floor/rules/command-shell-c.yml
+  stacks/rust/floor/rules/sql-string-building.yml
+  stacks/rust/floor/rules/tls-accept-invalid.yml
+  stacks/rust/floor/sgconfig.yml
+  stacks/rust/layer/lints.toml
+  stacks/rust/stack.json
   stacks/stack.schema.json
   stacks/web/SKILL.md
   stacks/web/eslint.config.js

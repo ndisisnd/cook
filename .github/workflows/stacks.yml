@@ -55,3 +55,22 @@ jobs:
           install-only: true
       - run: npm install --global @ast-grep/cli@0.51.4
       - run: node stacks/go/test.mjs
+
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Versions the stack is written against: stacks/rust/stack.json "targets".
+      - run: |
+          rustup toolchain install 1.101.0 --profile minimal --component clippy,rustfmt
+          rustup default 1.101.0
+      - run: |
+          curl -fsSL -o deny.tgz https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/cargo-deny-0.22.3-x86_64-unknown-linux-musl.tar.gz
+          echo "f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c  deny.tgz" | sha256sum --check
+          tar -xzf deny.tgz --strip-components=1 -C "$HOME/.cargo/bin" cargo-deny-0.22.3-x86_64-unknown-linux-musl/cargo-deny
+      - run: npm install --global @ast-grep/cli@0.51.4
+      - run: node stacks/rust/test.mjs

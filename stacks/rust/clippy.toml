@@ -1,0 +1,5 @@
+# cook rust stack 0.1.0: tests may unwrap and panic.
+allow-dbg-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-unwrap-in-tests = true

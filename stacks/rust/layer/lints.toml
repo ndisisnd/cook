@@ -1,0 +1,29 @@
+# cook rust stack 0.1.0: strict lints for new code. Fix the code instead of lowering a level.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+# Silencing a lint needs a reason. Not "forbid": common macros such as clap's would stop compiling.
+allow_attributes_without_reason = "deny"
+# Crashes on bad input
+unwrap_used = "warn"
+panic = "warn"
+todo = "warn"
+unimplemented = "warn"
+string_slice = "warn"
+# Numbers cut short without a word
+cast_possible_truncation = "warn"
+cast_possible_wrap = "warn"
+cast_sign_loss = "warn"
+# Errors thrown away
+let_underscore_must_use = "warn"
+map_err_ignore = "warn"
+unused_result_ok = "warn"
+# Unsafe code, one documented step at a time
+multiple_unsafe_ops_per_block = "warn"
+undocumented_unsafe_blocks = "warn"
+# Leftovers and costly mistakes
+dbg_macro = "warn"
+large_futures = "warn"
+mem_forget = "warn"
+wildcard_dependencies = "warn"
