@@ -100,10 +100,10 @@ CATALOGUE = {
         "swift": {"label": "Swift", "noCook": "cook has no Swift stack; kits are offered",
                   "unavailable": {"types": "Xcode-only projects have no fast type check "
                                            "(xcodebuild build is offered, off)"}},
-        "android": {"label": "Android", "noCook": "cook has no Android/Kotlin shelf",
+        "android": {"label": "Android", "noCook": "cook has no Android stack",
                     "unavailable": {"types": "Gradle is too slow for edit checks; lint runs at end of turn",
                                     "format": "no formatter unless ktlint is already set up"}},
-        "jvm": {"label": "Kotlin or Java (Gradle)", "noCook": "cook has no Kotlin or Java shelf",
+        "jvm": {"label": "Kotlin or Java (Gradle)", "noCook": "cook has no Kotlin or Java stack",
                 "unavailable": {"lint": "no linter unless ktlint or detekt is already set up",
                                 "format": "no formatter unless ktlint is already set up"}},
         "react-native": {"label": "React Native",

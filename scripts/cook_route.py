@@ -92,7 +92,7 @@ STACK_EXTS = {"python": {".py", ".pyi"}, "go": {".go"}}
 # The bash shelf's signals are matched here only; "" is a file with no extension.
 SHELL_EXTS = {".sh", ".bash", ".bats", ""}
 # Shelves whose `content:` signals are matched in their own files, not in SCAN_EXTS.
-SHELF_EXTS = {"bash": SHELL_EXTS, "rust": {".rs"}}
+SHELF_EXTS = {"bash": SHELL_EXTS, "rust": {".rs"}, "kotlin": {".kt", ".kts"}}
 
 # Explicit mode: platform shelf -> the shared shelf it always needs.
 CO_SHELVES = {"ios": "apple", "macos": "apple"}
@@ -329,7 +329,7 @@ REACT_DEPS = {"react", "next", "preact"}
 ELECTRON_TYPE_IMPORT_RE = re.compile(
     r"""\bimport\s+(?:type\b[^;"']*|\{\s*(?:type\s+[^,{}]+,?\s*)+\})\s*from\s*["']electron(?:/[a-z]+)?["']""")
 # Languages web rules never fit, even in a repository whose package.json has React.
-OTHER_LANG_EXTS = {".rs", ".go", ".py", ".pyi", ".rb", ".php", ".java", ".kt", ".kts", ".swift", ".dart",
+OTHER_LANG_EXTS = {".rs", ".go", ".py", ".pyi", ".rb", ".php", ".java", ".kt", ".kts", ".gradle", ".swift", ".dart",
                    ".cs", ".c", ".h", ".cc", ".cpp", ".hpp", ".m", ".mm",
                    ".sh", ".bash", ".bats", ".zsh", ".fish", ".ps1"}
 
@@ -489,6 +489,23 @@ def is_shell_file(project, f: str) -> bool:
     if m:
         return m.group(1) in ("sh", "bash", "dash", "ash", "bats")
     return bool(ext) or p.parent.name == ".husky"
+
+
+KOTLIN_BUILD_FILES = {"build.gradle", "settings.gradle", "libs.versions.toml"}
+
+
+def is_kotlin_file(project, f: str) -> bool:
+    """A .kt file, or a .kts script, Gradle build file or version catalog that names
+    Kotlin. A Gradle build alone says nothing: many are Java only."""
+    p = Path(f)
+    ext = p.suffix.lower()
+    if ext == ".kt":
+        return True
+    if ext != ".kts" and p.name.lower() not in KOTLIN_BUILD_FILES:
+        return False
+    root = Path(project).resolve()
+    full = (root / f).resolve()
+    return root in full.parents and "kotlin" in _read_small(full).lower()
 
 
 def without_next(project, f: str) -> bool:

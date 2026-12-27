@@ -53,6 +53,7 @@ ALLOW_UNCOVERED = {
 # route a whole shelf on unrelated tasks (see improve/perf-v1.2.0/alias-audit.md).
 # Per shelf, so a loose word is excused only where it selects a ref.
 IN_SHELF_ONLY = {
+    "kotlin": {"coroutine", "coroutines", "suspend", "flow", "dispatcher", "test", "tests", "kotest", "turbine", "spring", "spring boot", "jpa"},
     "rust": {"async", "tokio", "reqwest", "spawn", "deadlock", "unsafe", "ffi", "miri", "bindgen", "raw pointer", "semver", "crates.io", "public api", "publish", "library", "cargo feature"},
     "bash": {"posix", "alpine", "busybox", "dash", "debian", "macos", "portable", "cross-platform", "bash 3.2"},
     "css": {"accessibility", "arbitrary value", "breakpoint", "cascade", "clickjacking", "cn", "contain", "contrast", "custom property", "dark mode", "design token", "exfiltration", "expression", "gap", "grid", "intrinsic", "methodology", "nesting", "target size", "theming", "transition", "utility class"},
