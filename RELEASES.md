@@ -2,6 +2,32 @@
 
 What's new for you, release by release.
 
+## v1.16.0 — 2026-12-27
+
+> Building or calling an API? cook now loads the right rules, and they cover what goes wrong in production.
+
+### ✨ New
+
+- **Safer APIs.** Rules for repeated requests (no double orders), two people editing the same record, rate limits, long-running work and live streams.
+- **Webhooks and calls to other services.** Check who sent it, never lose or repeat an event, and retry only when it is safe. Load it yourself with `--integrations`.
+- **A guide for TypeScript APIs:** Express, Fastify, Hono, NestJS and tRPC, and sharing types with your app. It loads when a file you touch imports one of them, or with `--nodejs:api`.
+
+### 🐛 Fixed
+
+- **Everyday API requests load the API rules.** "Add a webhook handler" or "Add a POST /orders handler" used to match nothing.
+- **Node.js:** cook no longer recommends `hpp()` for duplicate URL parameters. It has no effect on them in Express 5.
+- **NestJS:** cook's TypeScript rules no longer push changes that break NestJS or switch off its input checks.
+- **Customer webhooks:** the "approved hosts only" rule now points to the safe way to call an address your customer chose.
+
+### ⚠️ Known limits
+
+- API tasks read more rule text than before. In a small trial on three easy tasks, code written with the old and the new rules passed the same checks.
+- gRPC is not covered.
+
+### ⬆️ Getting this version
+
+- Run `/cook --update`.
+
 ## v1.15.4 — 2026-12-24
 
 > Update cook with one command: `/cook --update`.

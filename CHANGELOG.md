@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [64] — cook v1.16.0: complete API rules (release)
+
+cook v1.16.0 is ready: API tasks load the right rules, with new rules for webhooks, retries, rate limits and TypeScript API frameworks.
+
+Spec: v1.16.0-plan (workspace/update/v1.16.0-plan.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.16.0
+- `RELEASES.md`: Added — v1.16.0 notes
+- Tag: v1.16.0
+
 ### [63] — Complete API rules: retries, webhooks, rate limits and TypeScript frameworks
 
 Everyday API requests now load the right rules. They cover what goes wrong in production: repeated requests, fake or lost webhooks, unsafe retries and missing rate limits. Express, Fastify, Hono, NestJS and tRPC get their own guide.
