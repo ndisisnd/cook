@@ -2,6 +2,26 @@
 
 What's new for you, release by release.
 
+## v1.21.0 — 2026-12-27
+
+> Building a native Android app? cook now has Android rules, beside the Kotlin ones.
+
+### ✨ New
+
+- **Android rules.** 29 rules on state that survives, stored data, background work, permissions and layout. Load them yourself with `--android`.
+- **Four files that load when needed:** Jetpack Compose (`--android:compose`), security (`--android:security`), release builds (`--android:build`), and Play Store and target versions (`--android:platform-and-play`).
+- **Current Android.** A table shows what replaced older forms.
+
+### ⚠️ Known limits
+
+- The rules were checked against the official documentation, not by compiling examples.
+- Play Store dates change. They were checked on 27 December 2026.
+- The rules have not yet been compared with and without in an agent trial.
+
+### ⬆️ Getting this version
+
+- Run `/cook --update`.
+
 ## v1.20.0 — 2026-12-27
 
 > Writing Kotlin? cook now has Kotlin rules, for apps and for servers.

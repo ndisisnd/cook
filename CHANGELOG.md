@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [77] — cook v1.21.0: Android rules (release)
+
+cook v1.21.0 is ready: native Android apps get their own rules, beside the Kotlin ones.
+
+Spec: mega-plan-languages, Android (workspace/update/mega-plan-languages.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.21.0
+- `RELEASES.md`: Added — v1.21.0 notes
+- Tag: v1.21.0
+
 ### [76] — Android rules
 
 Native Android apps now get their own rules: state that survives, stored data, background work, permissions and layout, with a table of current forms. They load beside the Kotlin rules. "On Android" in a web, Flutter or React Native project does not load them.
