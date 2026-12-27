@@ -1533,6 +1533,7 @@ class TestKotlinStack(Base):
         self.tool("java", "echo 'Unable to locate a Java Runtime.' >&2; exit 1")
         (self.root / "gradlew").unlink()
         (self.bin / "ast-grep").unlink()
+        os.environ["PATH"] = str(self.bin)   # GitHub's machines have their own Gradle in /usr/bin
         text = " ".join(self.plan().blockers)
         for word in ("Java was not found", "no Gradle wrapper", "ast-grep"):
             self.assertIn(word, text)

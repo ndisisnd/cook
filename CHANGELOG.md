@@ -6,6 +6,14 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [86] — Fix a Kotlin test that failed on GitHub
+
+The test for a missing Gradle now also passes on computers that have Gradle installed. cook itself is unchanged.
+
+Spec: plan-language-tools, step 4 (workspace/update/plan-language-tools.md)
+
+- `tests/test_cook_stack.py`: Fixed — `test_blockers` no longer sees the machine's own Gradle
+
 ### [85] — cook v1.25.0: Kotlin and Android setup (release)
 
 cook v1.25.0 is ready: an Android app or a Kotlin server can now be set up with checks and security rules.
