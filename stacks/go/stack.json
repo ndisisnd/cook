@@ -1,6 +1,6 @@
 {
   "name": "go",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "language": "go",
   "last_reviewed": "2026-12-27",
   "targets": {

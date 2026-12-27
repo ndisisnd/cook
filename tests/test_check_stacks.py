@@ -97,7 +97,7 @@ class Pieces(unittest.TestCase):
         self.assertEqual(self.shipped(PY)["version"], "0.4.0")
         self.assertEqual(self.shipped(PY)["pieces"]["packages"]["files"], ["pyproject.toml"])
         go = self.shipped(GO)
-        self.assertEqual((go["version"], go["language"]), ("0.2.0", "go"))
+        self.assertEqual((go["version"], go["language"]), ("0.3.0", "go"))
         self.assertNotIn("devDependencies", go)   # Go stacks install nothing (v1.11.0)
 
     def test_rejected(self):

@@ -414,6 +414,27 @@ class HookTest(unittest.TestCase):
         Proj(self.proj_dir, {"lintFile": "cat out.txt; exit 1"})
         self.assertEqual(self.run_hook("post-edit", self.ev("PostToolUse", "src/a.ts")), (0, None, ""))
 
+    @unittest.skipUnless(shutil.which("go"), "no Go toolchain")
+    def test_post_go_file_left_out_of_the_build(self):
+        other = "windows" if sys.platform != "win32" else "linux"
+        parts = [{"root": ".", "stack": "go", "commands": {"lintFile": "true"}, "protectedFiles": [],
+                  "fileGlobs": ["**/*.go"]}]
+        Proj(self.proj_dir, {}, parts=parts)
+        for name, text in (("go.mod", "module example.com/a\n\ngo 1.21\n"), ("a.go", "package a\n"),
+                           ("tagged.go", "//go:build integration\n\npackage a\n"), (f"b_{other}.go", "package a\n"),
+                           ("on.go", "//go:build !integration\n\npackage a\n")):
+            (self.proj_dir / name).write_text(text)
+        for name in ("a.go", "on.go"):
+            self.assertEqual(self.run_hook("post-edit", self.ev("PostToolUse", name)), (0, None, ""))
+        for name in ("tagged.go", f"b_{other}.go"):
+            rc, out, _ = self.run_hook("post-edit", self.ev("PostToolUse", name))
+            self.assertNotIn("decision", out)
+            self.assertIn(f"{name} was not checked", out["hookSpecificOutput"]["additionalContext"])
+            self.assertEqual(self.run_hook("post-edit", self.ev("PostToolUse", name)), (0, None, ""))
+        (self.proj_dir / ".golangci.yml").write_text("run:\n  build-tags: [integration]\n")
+        ev = self.ev("PostToolUse", "tagged.go", session_id="s2")
+        self.assertEqual(self.run_hook("post-edit", ev), (0, None, ""))
+
     # ---- stop
     def _dirty(self):
         self.run_hook("post-edit", self.ev("PostToolUse", "src/a.ts"))

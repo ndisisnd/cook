@@ -6,6 +6,20 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [78] — Go setup: more checks, fewer false alarms
+
+The Go setup now catches lists that overwrite each other, clean-up that never runs, a wrong nil error and old-style Go. cook's "no timeout" rule finds three forms it missed, and no longer reports test files. An edit to a file that the build leaves out is now reported instead of passing unread.
+
+Spec: plan-language-tools, step 1 (workspace/update/plan-language-tools.md)
+
+- `stacks/go/.golangci.yml`: Added — nilnesserr, fatcontext, containedctx, durationcheck, gocritic (two checks) and modernize
+- `stacks/go/floor/rules/http-client-needs-timeout.yml`: Changed — finds `var c http.Client`, `new(http.Client)` and a renamed import; accepts a `Timeout` set on a later line and a transport with `ResponseHeaderTimeout`; skips tests
+- `scripts/cook_hook.py`: Added — `go_skipped`, a note for files left out by a build tag or file name
+- `stacks/go/SKILL.md`: Changed — rule 7 says how to limit a streaming client
+- `stacks/go/stack.json`: Changed — 0.3.0
+- `stacks/go/fixtures/bad/`, `stacks/go/floor/rule-tests/`, `tests/test_cook_hook.py`, `tests/test_check_stacks.py`: Added — eight bad examples and the new cases
+- `stacks/SPEC.md`: Changed — skipped Go files
+
 ### [77] — cook v1.21.0: Android rules (release)
 
 cook v1.21.0 is ready: native Android apps get their own rules, beside the Kotlin ones.

@@ -135,7 +135,7 @@ A `go` stack differs from the others in three ways.
 - **Its lint config is never layered.** golangci-lint reads exactly one config file per run and cannot extend another. A project with no `.golangci.*` gets the stack's copy. A project with its own keeps it; the harness lists the linters cook turns on that the project leaves off, and the user adds them by hand. `go vet`, the security floor and `go test` run either way.
 - **`audit` needs the network.** It runs govulncheck, which asks vuln.go.dev about the project's modules (module paths only). Offline, point it at a local copy with `-db file://<dir>`.
 
-`lintFile` runs golangci-lint on the edited file's package (`./$(dirname {file})`): golangci-lint checks packages, not single files.
+`lintFile` runs golangci-lint on the edited file's package (`./$(dirname {file})`): golangci-lint checks packages, not single files. A file that a `//go:build` tag or a name such as `x_windows.go` leaves out of the build passes every Go check unread, so the after-edit hook says so, once per file and session. It stays quiet when the project's golangci-lint config sets `build-tags`.
 
 ## Pieces (v1.9.0)
 

@@ -3,6 +3,52 @@ valid:
   - 'var c = &http.Client{Timeout: 10 * time.Second}'
   - 'var c = http.Client{Transport: t, Timeout: d}'
   - 'var s = http.Server{Addr: ":1"}'
+  - 'var c = &http.Client{Transport: &http.Transport{ResponseHeaderTimeout: 5 * time.Second}}'
+  - 'type T struct { c http.Client }'
+  - 'func f(c *http.Client) {}'
+  - 'var c *http.Client'
+  - 'var c redis.Client'
+  - 'var c = new(redis.Client)'
+  - |
+    package a
+    func f() {
+      var c http.Client
+      c.Timeout = d
+    }
+  - |
+    package a
+    func f() {
+      c := &http.Client{}
+      c.Timeout = d
+    }
+  - |
+    package a
+    import h "net/http"
+    var c = h.Client{Timeout: d}
+  - |
+    package a
+    import h "example.com/http2"
+    var c = h.Client{}
 invalid:
   - 'var c = &http.Client{}'
   - 'var c = http.Client{Transport: t}'
+  - 'var c = &http.Client{Transport: &http.Transport{MaxIdleConns: 5}}'
+  - 'var c http.Client'
+  - 'var c = new(http.Client)'
+  - |
+    package a
+    import h "net/http"
+    var c = h.Client{}
+  - |
+    package a
+    import (
+      "fmt"
+      h "net/http"
+    )
+    var c h.Client
+  - |
+    package a
+    func f() {
+      var c http.Client
+      other.Timeout = d
+    }
