@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [71] — cook v1.18.0: shell script rules (release)
+
+cook v1.18.0 is ready: Bash and `sh` scripts get their own rules, and three cases of wrong or missing rules are fixed.
+
+Spec: mega-plan-languages, Bash (workspace/update/mega-plan-languages.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.18.0
+- `RELEASES.md`: Added — v1.18.0 notes
+- Tag: v1.18.0
+
 ### [70] — Shell script rules, and rules found by file again
 
 Shell scripts now get their own rules: safe deletes, outside data, secrets, checks that cannot pass by accident, and what differs between Mac and Linux. A script beside a web app no longer loads the web rules, and a task that touches only `.golangci.yml` now loads the Go rules.

@@ -2,6 +2,31 @@
 
 What's new for you, release by release.
 
+## v1.18.0 — 2026-12-27
+
+> Writing shell scripts? cook now has rules for Bash and `sh`, and finds scripts even when they have no file extension.
+
+### ✨ New
+
+- **Shell script rules.** 26 rules on safe deletes, outside data, secrets, error handling, temporary files and locks. Load them yourself with `--bash`.
+- **Mac and Linux differences.** A second file loads when a script needs it (`--bash:portability`).
+
+### 🐛 Fixed
+
+- A shell script inside a web project no longer loads the React, Next.js and TypeScript rules.
+- A task that touches only `.golangci.yml` now loads the Go rules.
+- "On macOS" in a shell script task no longer loads the Mac app rules, unless the task signs or ships an app.
+
+### ⚠️ Known limits
+
+- zsh scripts are not covered.
+- cook does not run ShellCheck for you yet. The rules tell the agent to run it, and to say so when it is missing.
+- The rules have not yet been compared with and without in an agent trial.
+
+### ⬆️ Getting this version
+
+- Run `/cook --update`.
+
 ## v1.17.0 — 2026-12-27
 
 > Writing Go? cook now loads Go rules for every Go task, with no setup needed.
