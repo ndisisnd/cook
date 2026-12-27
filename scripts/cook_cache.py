@@ -336,6 +336,9 @@ def derive_domains(files, frameworks, project: Path):
             # signal: a pyproject.toml beside a web app must not pull Python
             # into a web task (route by the files touched).
             hints.add("python")
+        elif suf == ".go" or Path(low).name in ("go.mod", "go.work") or Path(low).name.startswith(".golangci."):
+            # Same for Go: the touched file decides, never a go.mod nearby.
+            hints.add("go")
         elif suf in (".css", ".scss", ".sass", ".less", ".pcss", ".postcss"):
             # A stylesheet extension unambiguously means the css shelf regardless
             # of framework — like .swift→swift and .dart→dart. Utility-framework

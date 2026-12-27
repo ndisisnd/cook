@@ -1,6 +1,6 @@
 # Cook Flag Reference
 
-Complete list of every valid `/cook` flag. Generated from `vocab/tag-vocabulary.json`, `standards/*/refs/` and (for `--python`) `stacks/python/refs/` at runtime — this file is a snapshot; the vocab and disk are the source of truth.
+Complete list of every valid `/cook` flag. Generated from `vocab/tag-vocabulary.json`, `standards/*/refs/` and (for `--python` and `--go`) `stacks/<name>/refs/` at runtime — this file is a snapshot; the vocab and disk are the source of truth.
 
 ---
 
@@ -152,6 +152,17 @@ Pairing a bare domain flag with one or more of its **own** sub-ref flags loads t
 | `--flutter:notifications` | `standards/flutter/refs/notifications.md` |
 | `--flutter:state-management` | `standards/flutter/refs/state-management.md` |
 | `--flutter:testing` | `standards/flutter/refs/testing.md` |
+
+### `--go`
+
+The Go rules are the go stack's own, read in place from `stacks/go/`, like Python's. When the project already holds the setup copy (`.claude/skills/cook-go/`), every `stacks/go/` file is left out and the envelope carries `project_copies: ["go"]`. The vocabulary tag is `golang`, so "make it go faster" loads nothing.
+
+| Flag | Loads |
+|---|---|
+| `--go` | `stacks/go/SKILL.md` + refs matched by a `content:` signal in a touched `.go` file (full shelf if there are no file signals) |
+| `--go:all` | `stacks/go/SKILL.md` + all refs |
+| `--go:http` | `stacks/go/refs/http.md` |
+| `--go:sql` | `stacks/go/refs/sql.md` |
 
 ### `--graphql`
 

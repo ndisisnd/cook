@@ -46,6 +46,7 @@ FILES=(
   stacks/SPEC.md
   stacks/go/.golangci.yml
   stacks/go/SKILL.md
+  stacks/go/_INDEX.md
   stacks/go/floor/candidates/rules/cors-wildcard-credentials.yml
   stacks/go/floor/candidates/rules/gorm-sql-string-building.yml
   stacks/go/floor/candidates/rules/jwt-parse-unverified.yml
@@ -61,6 +62,8 @@ FILES=(
   stacks/go/floor/rules/sql-string-building.yml
   stacks/go/floor/rules/tls-insecure-skip-verify.yml
   stacks/go/floor/sgconfig.yml
+  stacks/go/refs/http.md
+  stacks/go/refs/sql.md
   stacks/go/stack.json
   stacks/python/SKILL.md
   stacks/python/_INDEX.md

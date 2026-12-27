@@ -1,6 +1,6 @@
 {
   "name": "go",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "language": "go",
   "last_reviewed": "2026-12-27",
   "targets": {
@@ -17,6 +17,14 @@
     {
       "from": "SKILL.md",
       "to": ".claude/skills/cook-go/SKILL.md"
+    },
+    {
+      "from": "refs/http.md",
+      "to": ".claude/skills/cook-go/refs/http.md"
+    },
+    {
+      "from": "refs/sql.md",
+      "to": ".claude/skills/cook-go/refs/sql.md"
     }
   ],
   "testFiles": [
@@ -93,9 +101,11 @@
       "needs": []
     },
     "skill": {
-      "label": "cook-go SKILL.md",
+      "label": "cook-go rules",
       "files": [
-        ".claude/skills/cook-go/SKILL.md"
+        ".claude/skills/cook-go/SKILL.md",
+        ".claude/skills/cook-go/refs/http.md",
+        ".claude/skills/cook-go/refs/sql.md"
       ],
       "needs": []
     }

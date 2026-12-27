@@ -17,7 +17,7 @@ __Optimising the vibe in vibecoding.__
 
 <p>
 <a href="LICENSE.md"><img src="https://badgen.net/badge/license/MIT/blue" alt="License"></a>
-<img src="https://badgen.net/badge/domains/20/8B5CF6" alt="domains">
+<img src="https://badgen.net/badge/domains/21/8B5CF6" alt="domains">
 <img src="https://badgen.net/badge/concerns/11/orange" alt="concerns">
 <a href="https://github.com/ndisisnd/cook/commits/main"><img src="https://badgen.net/github/last-commit/ndisisnd/cook" alt="last commit"></a>
 </p>
@@ -112,7 +112,7 @@ The `--flag` namespace is derived from `vocab/tag-vocabulary.json` and may grow 
 
 **Concerns (11):** `--security`, `--auth`, `--crypto`, `--api-design`, `--error-handling`, `--cicd`, `--ai`, `--monitoring`, `--feature-flags`, `--event-tracking`, `--integrations` — each loads one ref from `standards/global/refs/`; no P0. Architecture, performance and debugging rules now live in the always-loaded `standards/global/SKILL.md`.
 
-**Domains (20):** `--react`, `--nextjs`, `--vue`, `--css`, `--flutter`, `--dart`, `--swift`, `--apple`, `--ios`, `--macos`, `--typescript`, `--nodejs`, `--database`, `--supabase`, `--graphql`, `--python`, `--electron`, `--tauri`, `--cloudflare`, `--kubernetes` — loads the domain `SKILL.md` plus every ref with no file pattern in its `_INDEX.md` (always loads) and the refs whose file pattern matches the files the task touches (`--path`, else the git diff). With no file signals it loads the full shelf and the envelope says `fallback_reason: "no_file_signals"`. With prose, keyword matches are added. `--ios` and `--macos` also load the shared `--apple` shelf the same way (`--ios:all` adds the full `apple` shelf).
+**Domains (21):** `--react`, `--nextjs`, `--vue`, `--css`, `--flutter`, `--dart`, `--swift`, `--apple`, `--ios`, `--macos`, `--typescript`, `--nodejs`, `--database`, `--supabase`, `--graphql`, `--python`, `--go`, `--electron`, `--tauri`, `--cloudflare`, `--kubernetes` — loads the domain `SKILL.md` plus every ref with no file pattern in its `_INDEX.md` (always loads) and the refs whose file pattern matches the files the task touches (`--path`, else the git diff). With no file signals it loads the full shelf and the envelope says `fallback_reason: "no_file_signals"`. With prose, keyword matches are added. `--ios` and `--macos` also load the shared `--apple` shelf the same way (`--ios:all` adds the full `apple` shelf).
 
 **Full shelf:** `--<domain>:all` (for example `--react:all`) loads the `SKILL.md` and every ref of that domain, whatever the files.
 
@@ -186,6 +186,7 @@ When enabled, each successful fire appends one record — the intent, the raw pr
 | Node.js | Node.js 26 LTS runtime safety: event loop, streams, backpressure, graceful shutdown, async error handling, native TypeScript execution, `--env-file`, permission model, `node:` imports, and logging |
 | React | React 19.3 and React Compiler: component patterns, hooks (`useEffectEvent`), state management (Zustand/Redux/TanStack Query), performance, security (XSS/CSP), testing (RTL/MSW/Vitest), and tooling (Vite 8) |
 | Python | The python stack's own rules, served to every Python task with or without setup: dependencies through the package manager, typed empty containers, timeouts on every network call, settings through one typed class, safe re-runnable scripts and offline tests, plus refs for FastAPI, data work (Polars, pandas, NumPy, DuckDB) and the Anthropic SDK. A project that ran setup keeps its own copy, and cook does not load it twice |
+| Go | The go stack's own rules, served to every Go task with or without setup: errors and nil, contexts and deadlines, goroutines that always stop, shared slices and maps, file access, tests, and a table of current Go forms by version, plus refs for HTTP services with JSON and for databases. A project that ran setup keeps its own copy |
 | Supabase | Table grants and RLS policies, publishable vs secret key boundaries (legacy anon/service_role retire early 2027), Postgres and Edge Functions, Storage, Realtime, the CLI v3 migration workflow, and the checks that enforce them (`supabase db advisors`, `db lint`, database tests) |
 | Swift | Swift 6.2+ language correctness: optionals, error handling, strict concurrency (actors, Sendable, @MainActor), value types, protocols/generics (some/any), ARC, naming, access control, plus testing (Swift Testing), a tooling kit (SwiftLint, swift-format, per-group warnings-as-errors), and C/Obj-C interop |
 | TypeScript | TypeScript 7.x (6.x API kept for tools): type safety, narrowing, modules, parsing untrusted data (Zod 4), tsconfig and ESLint tooling, and Vitest setup |

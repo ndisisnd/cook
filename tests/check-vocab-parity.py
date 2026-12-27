@@ -64,6 +64,7 @@ IN_SHELF_ONLY = {
     "react": {"accessibility", "act()", "composition", "controlled", "dialog component", "lazy", "menu component", "tabs component", "uncontrolled"},
     "supabase": {"apikey", "deno", "edge function", "policy", "publishable key", "realtime", "secret key", "storage bucket", "with check"},
     "python": {"uv", "dataframe", "testclient"},
+    "go": {"sqlx"},  # also a Rust crate
     "swift": {"continuation", "extension", "instruments", "style", "weak"},
     "vue": {"navigation guard"},
     "typescript": {"secret", "token", "union", "validate", "validation"},
