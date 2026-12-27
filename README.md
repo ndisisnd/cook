@@ -18,7 +18,7 @@ __Optimising the vibe in vibecoding.__
 <p>
 <a href="LICENSE.md"><img src="https://badgen.net/badge/license/MIT/blue" alt="License"></a>
 <img src="https://badgen.net/badge/domains/20/8B5CF6" alt="domains">
-<img src="https://badgen.net/badge/concerns/10/orange" alt="concerns">
+<img src="https://badgen.net/badge/concerns/11/orange" alt="concerns">
 <a href="https://github.com/ndisisnd/cook/commits/main"><img src="https://badgen.net/github/last-commit/ndisisnd/cook" alt="last commit"></a>
 </p>
 
@@ -39,12 +39,12 @@ With little to zero software engineering knowledge, expertise, and skills, you c
 
 </div>
 
-<!-- mkpub:release v1.15.4 -->
+<!-- mkpub:release v1.16.0 -->
 > [!NOTE]
-> **🚀 New in v1.15.4 · Update cook with one command**
+> **🚀 New in v1.16.0 · Complete API rules**
 >
-> `/cook --update` downloads the latest cook, shows what's new and installs it. Updating also removes old rule files that cook no longer ships, which used to stay behind and could still load. Versions before v1.15.4 don't have the command, so run the installer once to get it.
-> Update with `curl -fsSL https://raw.githubusercontent.com/ndisisnd/cook/main/install.sh | bash` · [Release notes](RELEASES.md)
+> Everyday API requests now load the right rules: repeated requests, rate limits, webhooks and safe retries. Express, Fastify, Hono, NestJS and tRPC get their own guide.
+> Update with `/cook --update` · before v1.15.4, run `curl -fsSL https://raw.githubusercontent.com/ndisisnd/cook/main/install.sh | bash` · [Release notes](RELEASES.md)
 <!-- /mkpub:release -->
 
 ___

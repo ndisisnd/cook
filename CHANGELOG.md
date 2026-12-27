@@ -6,6 +6,14 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [65] — README announces v1.16.0
+
+The front page announces the complete API rules and how to update.
+
+Spec: v1.16.0-plan (workspace/update/v1.16.0-plan.md)
+
+- `README.md`: Changed — release note v1.15.4 → v1.16.0, concerns badge 10 → 11
+
 ### [64] — cook v1.16.0: complete API rules (release)
 
 cook v1.16.0 is ready: API tasks load the right rules, with new rules for webhooks, retries, rate limits and TypeScript API frameworks.
