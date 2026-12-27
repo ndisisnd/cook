@@ -31,6 +31,7 @@ PREFIXES = ("agents/", "refs/", "vocab/", "scripts/", "standards/")
 STACK_SHARED = {"stacks/SPEC.md", "stacks/stack.schema.json"}
 # v1.9.0: mobile kit files that cook_detect.kit_suggestions() offers during setup.
 KIT_FILES = {"kits/dart/analysis_options.yaml", "kits/apple/verify-release.sh"}
+KIT_DIRS = ("kits/shell/rules/",)      # cook_shell.py reads these at runtime
 
 
 def stack_files(listed: list[str]) -> set[str]:
@@ -64,7 +65,7 @@ def runtime_files() -> list[str]:
     ).stdout.splitlines()
     keep = {f for f in out if f == "SKILL.md" or f.startswith(PREFIXES)}
     keep |= stack_files(out)
-    keep |= {f for f in out if f in KIT_FILES}
+    keep |= {f for f in out if f in KIT_FILES or f.startswith(KIT_DIRS)}
     return sorted(keep, key=lambda f: (f != "SKILL.md", f))
 
 

@@ -287,6 +287,22 @@ Many repos mix things: a React `frontend/` next to a Go `backend/`, or a monorep
 
 After setup, each edit runs the checks of the part it belongs to, and the end-of-turn warning lists results per part.
 
+### Shell scripts
+
+cook can check your shell scripts after each edit, beside any setup or with none. Setup tells you when it finds scripts; nothing is turned on until you say yes.
+
+```bash
+python3 ~/.claude/skills/cook/scripts/cook_shell.py on           # show the plan; add --apply to turn it on
+python3 ~/.claude/skills/cook/scripts/cook_shell.py check        # list every problem, old ones too
+python3 ~/.claude/skills/cook/scripts/cook_shell.py off --apply  # turn it off
+```
+
+- It runs ShellCheck, plus four rules of cook's own: downloads run straight away, certificate checks turned off, `eval` on a variable, and guessable temporary file names.
+- It checks formatting with shfmt only if your `.editorconfig` sets indentation for scripts.
+- Only new problems stop the agent. Old ones are counted, not raised.
+- It needs `shellcheck` and `ast-grep` installed, and `shfmt` if you want formatting. cook installs none of them.
+- zsh and fish scripts are not checked, and cook says so. A script changed by a command, not by an edit, is not seen until you run `check`.
+
 ### The security floor
 
 Every setup installs a small set of security rules under `.cook/<stack>/floor/`. Examples: no `eval`, no unsanitised HTML, no secrets in browser code, no unverified login tokens, no subprocess calls without a timeout. These run in both empty and layered projects. Your own lint config cannot switch them off, and the hooks stop the agent from editing them. You can turn one rule off yourself (see "Turning things off"); `status` keeps showing it.

@@ -1,0 +1,44 @@
+# cook shell floor.
+id: download-piped-to-shell
+language: bash
+severity: error
+message: 'This runs a download unchecked. Save it to a file, verify a pinned checksum or signature, then run the file.'
+utils:
+  download:
+    kind: command
+    has: { field: name, regex: '(^|/)(curl|wget)$' }
+  shell-name:
+    has: { field: name, regex: '(^|/)(sh|bash|dash|zsh|ksh)$' }
+rule:
+  any:
+    # curl ... | sh, also through sudo or env
+    - kind: pipeline
+      all:
+        - has: { stopBy: end, matches: download }
+        - has:
+            kind: command
+            not: { matches: download }
+            any:
+              - matches: shell-name
+              - all:
+                  - has: { field: name, regex: '(^|/)(sudo|doas|env)$' }
+                  - has: { field: argument, regex: '^(\S*/)?(sh|bash|dash|zsh|ksh)$' }
+    # bash <(curl ...), source <(curl ...)
+    - kind: command
+      all:
+        - any:
+            - matches: shell-name
+            - has: { field: name, regex: '^(source|\.|eval)$' }
+        - has:
+            kind: process_substitution
+            has: { stopBy: end, matches: download }
+    # sh -c "$(curl ...)", eval "$(curl ...)"
+    - kind: command
+      all:
+        - any:
+            - all: [ { matches: shell-name }, { has: { field: argument, regex: '^-\w*c$' } } ]
+            - has: { field: name, regex: '^eval$' }
+        - has:
+            stopBy: end
+            kind: command_substitution
+            has: { stopBy: end, matches: download }

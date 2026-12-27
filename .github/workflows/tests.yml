@@ -33,6 +33,8 @@ jobs:
         with:
           version: 0.13.16
       - run: npm install --global @ast-grep/cli@0.51.4
+      # ShellCheck comes with the runner.
+      - run: go install mvdan.cc/sh/v3/cmd/shfmt@v3.15.0
       - run: python3 tests/run_all.py
       - name: rule files carry review dates (old dates only warn)
         run: python3 scripts/check_freshness.py

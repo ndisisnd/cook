@@ -6,6 +6,20 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [80] — Shell script checks
+
+cook can now check shell scripts after each edit, beside any setup or with none. It finds scripts with no extension, stops only for new problems, and says what it could not check. Setup offers it when a project has scripts.
+
+Spec: plan-language-tools, step 2 (workspace/update/plan-language-tools.md)
+
+- `scripts/cook_shell.py`: Added — `on`, `off`, `status` and `check`; ShellCheck, shfmt and cook's own rules per edited script
+- `kits/shell/rules/`, `kits/shell/rule-tests/`: Added — downloads piped to a shell, TLS checks off, `eval` on a variable, predictable temporary files
+- `scripts/cook_hook.py`: Changed — edited scripts go to the add-on; `.shellcheckrc` is protected where it is on
+- `scripts/cook_stack.py`: Changed — setup and status mention scripts; `update` keeps the add-on and `remove` takes it out
+- `refs/protocol-setup.md`, `stacks/SPEC.md`, `README.md`, `ARCHITECTURE.md`: Changed — how the add-on works
+- `scripts/gen_install_files.py`, `install.sh`: Changed — ship the add-on
+- `tests/test_cook_shell.py`, `tests/run_all.py`, `.github/workflows/tests.yml`: Added — 22 tests; GitHub installs shfmt
+
 ### [79] — cook v1.22.0: Go tools (release)
 
 cook v1.22.0 is ready: the Go setup catches eight more mistakes, with far fewer false alarms.

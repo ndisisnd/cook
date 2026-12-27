@@ -108,6 +108,7 @@ COOK_GITIGNORE = ".cook/.gitignore"
 SETTINGS = ".claude/settings.json"
 HOOK_MARKER = "cook_hook.py"
 LOCK_COMMANDS = ("typecheck", "lint", "lintFile", "floor", "floorFile", "test")
+SHELL_RECORD = ".cook/shell.json"   # the shell script add-on (cook_shell.py)
 STACKS_REL = ".cook/stacks"   # v1.8.0: custom stacks, one folder per part slug
 CUSTOM_SLOTS = ("typecheck", "lint", "lintFile", "format", "test")
 CUSTOM_FILE_KEYS = ("name", "version", "source", "repoId", "partRoot", "language", "kind", "detectedFrom",
@@ -561,7 +562,8 @@ def hooks_op(plan: Plan, wanted: list[str] | None = None) -> dict | None:
     existing = settings.get("hooks") or {}
     events = []
     for event in hook_entries():
-        if wanted is not None and event not in wanted:
+        if wanted is not None and event not in wanted and not (
+                event in ("PreToolUse", "PostToolUse") and (plan.root / SHELL_RECORD).is_file()):
             continue
         groups = existing.get(event) or []
         if any(has_marker(g) for g in groups):
@@ -1228,6 +1230,8 @@ def apply_remove(root: Path, steps: list[dict], dirs: list[str] | None = None) -
             warnings.append(s["note"])
     clean_created_dirs(root, list(dirs or []))
     kept = {s["path"] for s in steps if s["kind"] == "leave" and s["path"].startswith(COOK_DIR + "/")}
+    if (root / SHELL_RECORD).is_file():   # the shell add-on outlives `update`; cmd_remove takes it out itself
+        kept.add(SHELL_RECORD)
     if kept:
         remove_cook_dir_except(root, kept)
     else:
@@ -2227,8 +2231,9 @@ def setup_parts(args, root: Path, choices: list[tuple[dict, str]], customs: dict
              {"status": "blocked", **data})
         return 2
     if not args.apply:
-        emit(args, lines + ["", "Dry run: nothing changed. Run again with --apply to do this."],
-             {"status": "plan", **data})
+        shell = shell_lines(root)
+        emit(args, lines + shell + ["", "Dry run: nothing changed. Run again with --apply to do this."],
+             {"status": "plan", **data, "shell": shell})
         return 0
     n_report = len(rp.report)
     res = apply_repo(rp)
@@ -3399,8 +3404,9 @@ def cmd_setup(args, root: Path) -> int:
              {"status": "blocked", **data})
         return 2
     if not args.apply:
-        emit(args, lines + ["", "Dry run: nothing changed. Run again with --apply to do this."],
-             {"status": "plan", **data})
+        shell = shell_lines(root)
+        emit(args, lines + shell + ["", "Dry run: nothing changed. Run again with --apply to do this."],
+             {"status": "plan", **data, "shell": shell})
         return 0
     n_report = len(plan.report)
     res = apply_setup(plan)
@@ -3472,9 +3478,16 @@ def render_differences(diffs: list[dict]) -> list[str]:
     return out
 
 
+def shell_lines(root: Path) -> list[str]:
+    """What to say about the repo's shell scripts (cook_shell.py); [] without any."""
+    import cook_shell  # noqa: PLC0415
+    return cook_shell.offer_lines(root)
+
+
 def cmd_status(args, root: Path) -> int:
     st = status_of(root)
-    lines = render_status(st)
+    st["shell"] = shell_lines(root)
+    lines = render_status(st) + st["shell"]
     if getattr(args, "differences", False) and st.get("installed"):
         st["differences"] = status_differences(root, read_lock(root) or {})
         lines += render_differences(st["differences"])
@@ -3526,13 +3539,17 @@ def cmd_update(args, root: Path) -> int:
 
 def cmd_remove(args, root: Path) -> int:
     lock = read_lock(root)
+    shell_on = (root / SHELL_RECORD).is_file()
     if lock is None:
-        emit(args, ["cook stack: not set up here; nothing to remove."], {"status": "not-set-up"})
+        hint = [" Shell script checks are on: `cook_shell.py off` removes them."] if shell_on else [""]
+        emit(args, ["cook stack: not set up here; nothing to remove." + hint[0]], {"status": "not-set-up"})
         return 0
     steps = plan_remove(root, lock)
     dirs = list(lock.get("createdDirs") or [])
     reinstall = reinstall_commands(steps)
     lines = render_remove(steps)
+    if shell_on:
+        lines.insert(-1, f"  {SHELL_RECORD}: delete (the shell script checks go too)")
     if dirs:
         lines.insert(-1, f"  folders cook created ({', '.join(d + '/' for d in dirs)}): "
                          "delete __pycache__ inside, then the folder if empty")
@@ -3542,6 +3559,9 @@ def cmd_remove(args, root: Path) -> int:
              {"status": "plan", "steps": steps, "createdDirs": dirs, "reinstall": reinstall})
         return 0
     warnings = apply_remove(root, steps, dirs)
+    if shell_on:
+        import cook_shell  # noqa: PLC0415
+        cook_shell.turn_off(root)
     lines += ["Removed."] + [f"Warning: {w}" for w in warnings] + reinstall_lines(reinstall)
     emit(args, lines, {"status": "applied", "steps": steps, "warnings": warnings,
                        "reinstall": reinstall})
@@ -3584,6 +3604,8 @@ def main(argv: list[str] | None = None) -> int:
         return {"setup": cmd_setup, "status": cmd_status, "update": cmd_update,
                 "remove": cmd_remove}[args.cmd](args, root)
     except Decision as exc:
+        if args.cmd == "setup":   # a repo of scripts has no part, but its scripts can be checked
+            exc.lines = list(exc.lines) + shell_lines(root)
         if getattr(args, "json", False):
             print(json.dumps({"status": "decision", "message": exc.lines}, indent=2))
         else:

@@ -56,6 +56,9 @@ Output to the agent is short: at most 10 diagnostics, then "…and N more".
 `hook_entries()` is the single source of the hook command text; cook_stack.py
 imports it. Every cook entry's command contains MARKER ("cook_hook.py").
 
+Shell scripts are not a part: `cook_shell.py on` writes `.cook/shell.json`, and
+post-edit then checks each edited script there, with or without a lock.
+
 State (dirty parts, once-per-session notes) lives in a temp dir, never in the
 project: $COOK_HOOK_STATE_DIR or <tmp>/cook-hook/. Exit code is always 0.
 """
@@ -897,9 +900,48 @@ def _in_part_cook_dir(root: Path, lock: dict, file: Path) -> bool:
     return False
 
 
+def _shell():
+    """The shell add-on (cook_shell.py), or None when it is not installed."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    try:
+        import cook_shell  # noqa: PLC0415
+    except ImportError:
+        return None
+    return cook_shell
+
+
+def mode_shell_post(data: dict, file: Path) -> bool:
+    """After-edit checks for a shell script, where `cook_shell.py on` was run.
+    True when the file was handled here."""
+    shell = _shell()
+    res = shell.post_edit(data, file, tool_env) if shell else None
+    if res is None:
+        return False
+    root, rel = res["root"], res["rel"]
+    session = str(data.get("session_id") or "")
+    diags = [("error", f"{rel}: {t}") for t in hidden_checks(data, file, {"floorFile": "ast-grep"})] + res["problems"]
+    notes = [t for k, t in res["notes"] if note_once(root, session, k)]
+    errs = sum(1 for s, _ in diags if s == "error")
+    if not diags and not notes:
+        return True
+    body = []
+    if diags:
+        body = [f"cook: {rel} — {counts(errs, len(diags) - errs)}"] + format_diags(sorted(diags, key=lambda d: d[0] != "error"))
+    text = "\n".join(body + notes)
+    emit({"decision": "block", "reason": text} if errs else
+         {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": text}})
+    return True
+
+
 def mode_pre(data: dict) -> int:
     proj = project_of(data)
     file = target_path(data)
+    shell = _shell() if file else None
+    why = shell.deny(data, file) if shell else None
+    if why:
+        emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                     "permissionDecisionReason": why}})
+        return 0
     if not proj or not file:
         return 0
     root, lock = proj
@@ -1034,6 +1076,8 @@ def go_skipped(file: Path, rel: str, proot: Path, env: dict) -> str | None:
 def mode_post(data: dict) -> int:
     proj = project_of(data)
     file = target_path(data)
+    if file and file.is_file() and mode_shell_post(data, file):
+        return 0
     if not proj or not file or not file.is_file():
         return 0
     root, lock = proj

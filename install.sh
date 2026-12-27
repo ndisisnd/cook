@@ -22,6 +22,10 @@ FILES=(
   SKILL.md
   kits/apple/verify-release.sh
   kits/dart/analysis_options.yaml
+  kits/shell/rules/download-piped-to-shell.yml
+  kits/shell/rules/eval-variable.yml
+  kits/shell/rules/predictable-tmp-file.yml
+  kits/shell/rules/tls-check-off.yml
   refs/payload-reuse.md
   refs/protocol-cook.md
   refs/protocol-explicit.md
@@ -39,6 +43,7 @@ FILES=(
   scripts/cook_pieces.py
   scripts/cook_route.py
   scripts/cook_run.py
+  scripts/cook_shell.py
   scripts/cook_stack.py
   scripts/cook_telemetry.py
   scripts/cook_update.py

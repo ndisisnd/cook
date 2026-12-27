@@ -1,0 +1,9 @@
+id: predictable-tmp-file
+valid:
+  - "f=\"$(mktemp)\""
+  - "echo a > \"$dir/x\""
+  - "f=/tmp/fixed"
+invalid:
+  - "f=\"/tmp/app.$$\""
+  - "echo a > /tmp/app.$$"
+  - "f=/tmp/x.${RANDOM}"

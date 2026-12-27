@@ -1,0 +1,11 @@
+# cook shell floor.
+id: predictable-tmp-file
+language: bash
+severity: warning
+message: 'Another user can create this name first. Use mktemp, and remove the file in an EXIT trap.'
+rule:
+  any:
+    - kind: file_redirect
+      has: { field: destination, regex: '^"?/tmp/[^"]*\$(\$|\{?(RANDOM|USER|PPID)\b)' }
+    - kind: variable_assignment
+      has: { field: value, regex: '^"?/tmp/[^"]*\$(\$|\{?(RANDOM|USER|PPID)\b)' }
