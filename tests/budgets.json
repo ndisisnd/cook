@@ -20,7 +20,8 @@
     "kubernetes",
     "vue",
     "electron",
-    "tauri"
+    "tauri",
+    "bash"
   ],
   "known_unrouted": [],
   "shelves": {
@@ -143,6 +144,12 @@
       "max_skill_rules": 21,
       "fw_density": 0.3065,
       "target_tokens": 1583
+    },
+    "bash": {
+      "max_tokens": 2347,
+      "max_skill_rules": 26,
+      "fw_density": 0.2967,
+      "target_tokens": 2347
     }
   }
 }

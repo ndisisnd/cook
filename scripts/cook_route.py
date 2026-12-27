@@ -89,6 +89,8 @@ COOK_ROOT = Path(__file__).resolve().parent.parent
 STACK_SHELVES = ("python", "go")
 # Source files whose content a stack shelf's `content:` signals are matched in.
 STACK_EXTS = {"python": {".py", ".pyi"}, "go": {".go"}}
+# The bash shelf's signals are matched here only; "" is a file with no extension.
+SHELL_EXTS = {".sh", ".bash", ".bats", ""}
 
 # Explicit mode: platform shelf -> the shared shelf it always needs.
 CO_SHELVES = {"ios": "apple", "macos": "apple"}
@@ -326,7 +328,8 @@ ELECTRON_TYPE_IMPORT_RE = re.compile(
     r"""\bimport\s+(?:type\b[^;"']*|\{\s*(?:type\s+[^,{}]+,?\s*)+\})\s*from\s*["']electron(?:/[a-z]+)?["']""")
 # Languages web rules never fit, even in a repository whose package.json has React.
 OTHER_LANG_EXTS = {".rs", ".go", ".py", ".pyi", ".rb", ".php", ".java", ".kt", ".kts", ".swift", ".dart",
-                   ".cs", ".c", ".h", ".cc", ".cpp", ".hpp", ".m", ".mm"}
+                   ".cs", ".c", ".h", ".cc", ".cpp", ".hpp", ".m", ".mm",
+                   ".sh", ".bash", ".bats", ".zsh", ".fish", ".ps1"}
 
 
 def _read_package(d: Path) -> dict:
@@ -461,6 +464,31 @@ def other_language(f: str) -> bool:
     return Path(f).suffix.lower() in OTHER_LANG_EXTS or Path(f).name == "Cargo.toml"
 
 
+SHELL_LINE_RE = re.compile(r"\A#!\s*\S*/(?:env\s+(?:-\S+\s+)*)?(\w+)")
+
+
+def is_shell_file(project, f: str) -> bool:
+    """A Bash or sh script: by extension, by its first line when it has none, or a
+    Husky hook. A first line naming another shell (zsh, fish) rules it out."""
+    p = Path(f)
+    ext = p.suffix.lower()
+    if ext not in SHELL_EXTS or p.name.startswith("."):
+        return False
+    root = Path(project).resolve()
+    full = (root / f).resolve()
+    first = ""
+    if root in full.parents:
+        try:
+            with full.open("rb") as fh:
+                first = fh.read(128).decode("utf-8", errors="ignore")
+        except OSError:
+            pass
+    m = SHELL_LINE_RE.match(first)
+    if m:
+        return m.group(1) in ("sh", "bash", "dash", "ash", "bats")
+    return bool(ext) or p.parent.name == ".husky"
+
+
 def without_next(project, f: str) -> bool:
     """True when the file's packages are known and none of them uses Next.js, so an
     `app/` or `pages/` folder is just a folder. False without a package.json."""
@@ -481,7 +509,7 @@ def _solid_only(project, f: str) -> bool:
 
 def not_react_file(project, f: str) -> bool:
     """A file React and Next.js rules do not fit, whatever else the repository holds."""
-    if other_language(f) or _solid_only(project, f):
+    if other_language(f) or is_shell_file(project, f) or _solid_only(project, f):
         return True
     if in_vue_package(project, f) or is_tauri_file(project, f):
         return True
@@ -501,12 +529,15 @@ def skip_tags(project, files: list[str]) -> list[str]:
         out |= {"react", "nextjs"}
     if some and all(is_tauri_file(project, f) for f in some):
         out.add("typescript")
-    if some and all(other_language(f) for f in some):
+    if some and all(other_language(f) or is_shell_file(project, f) for f in some):
         out |= {"typescript", "nodejs"}
     if some and all(Path(f).suffix.lower() in SCRIPT_EXTS | {".vue", ".svelte"} for f in some):
         for tag, test in (("electron", is_electron_file), ("tauri", is_tauri_file)):
             if any(tag in Path(f.lower()).parts for f in some) and not any(test(project, f) for f in some):
                 out.add(tag)
+    if some and any(Path(f).suffix.lower() in SHELL_EXTS - {""} for f in some) and not any(
+            is_shell_file(project, f) for f in some):
+        out.add("shell-script")             # a .sh file whose first line says zsh
     decks = [_ui_deps(root, (root / f).resolve()) for f in some] or [_package_deps(root)]
     if any(map(_is_vue2, decks)) and not any(d.keys() & {"vue", "nuxt"} and not _is_vue2(d) for d in decks):
         out.add("vue")
@@ -898,7 +929,8 @@ def content_tokens_by_ext() -> dict[str, list[str]]:
         toks = {t for row in index_rows(d) for t in row["contents"] if t}
         if not toks:
             continue
-        exts = STACK_EXTS.get(d, set()) if is_stack_shelf(d) else SCAN_EXTS
+        exts = (STACK_EXTS.get(d, set()) if is_stack_shelf(d)
+                else SHELL_EXTS if d == "bash" else SCAN_EXTS)
         for e in exts:
             out.setdefault(e, set()).update(toks)
     return {e: sorted(t) for e, t in out.items()}
@@ -928,7 +960,7 @@ def scan_contents(project: Path, files: list[str]) -> dict[str, list[str]]:
     hits: dict[str, list[str]] = {}
     # SCAN_FILES caps the JS/TS files and, separately, each stack shelf's files,
     # so touched .py files never push a .ts file out of the scan.
-    groups = [SCAN_EXTS] + [STACK_EXTS[d] for d in STACK_SHELVES if d in STACK_EXTS]
+    groups = [SCAN_EXTS] + [STACK_EXTS[d] for d in STACK_SHELVES if d in STACK_EXTS] + [SHELL_EXTS]
     eligible: set[str] = set()
     for g in groups:
         eligible.update([x for x in sorted(files)

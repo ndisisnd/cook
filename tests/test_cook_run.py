@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -1037,7 +1038,7 @@ def test_go_rules() -> None:
     """Go tasks get the go stack's rules, read in place from stacks/go, like Python."""
     reset_cache()
     go, http, sql = "stacks/go/SKILL.md", "stacks/go/refs/http.md", "stacks/go/refs/sql.md"
-    proj = mk_project({"go.mod": "module x\n", "calc/calc.go": "package calc\n",
+    proj = mk_project({"go.mod": "module x\n", ".golangci.yml": "version: '2'\n", "calc/calc.go": "package calc\n",
                        "api/api.go": 'package api\nimport "net/http"\nfunc h(w http.ResponseWriter) {}\n',
                        "gin/gin.go": 'package g\nimport "github.com/gin-gonic/gin"\n',
                        "store/store.go": 'package store\nimport "database/sql"\n',
@@ -1048,7 +1049,7 @@ def test_go_rules() -> None:
         cleanup(e)
         return (e or {}).get("skills") or [], e, err
     for i, (path, want) in enumerate((("calc/calc.go", {go}), ("api/api.go", {go, http}), ("gin/gin.go", {go, http}),
-                                      ("store/store.go", {go, sql}), ("go.mod", {go}), ("web/page.ts", set())), 1):
+                                      ("store/store.go", {go, sql}), ("go.mod", {go}), (".golangci.yml", {go}), ("web/page.ts", set())), 1):
         sk, e, err = skills("--path", path, "--task", "fix the bug")
         check(f"go.1.{i}", f"{path} loads {len(want)} go file(s)",
               {x for x in sk if x.startswith("stacks/")} == want and "standards/global/SKILL.md" in sk, str(sk or err))
@@ -1065,6 +1066,68 @@ def test_go_rules() -> None:
     check("go.5", "a project with setup applied gets no second copy",
           not any(x.startswith("stacks/") for x in sk) and e.get("project_copies") == ["go"], str(e or err))
     shutil.rmtree(proj, ignore_errors=True)
+    reset_cache()
+
+
+def test_bash_rules() -> None:
+    """Shell scripts get the bash shelf by extension or first line; everyday words load nothing."""
+    reset_cache()
+    B, P = "standards/bash/SKILL.md", "standards/bash/refs/portability.md"
+    files = {"package.json": json.dumps({"dependencies": {"next": "16", "react": "19"}}), "tsconfig.json": "{}",
+             "a.sh": "#!/usr/bin/env bash\necho a\n", "posix.sh": "#!/bin/sh\necho a\n", "mac.sh": "sed -i s/a/b/ f\n",
+             "bin/tool": "#!/usr/bin/env -S bash -e\necho a\n", "bin/entry": "#!/bin/sh -e\necho a\n",
+             ".husky/pre-commit": "npm test\n", "t/x.bats": "@test x { true; }\n",
+             "bin/py": "#!/usr/bin/env python3\n", "bin/zed": "#!/bin/zsh\n", "zed.sh": "#!/usr/bin/env zsh\n",
+             "LICENSE": "a bash script #!/bin/sh\n", "Makefile": "all:\n\tsh a.sh\n", ".envrc": "export A=1\n",
+             "app/page.tsx": "// sed -i #!/bin/sh\nexport default () => null\n", "README.md": "```bash\nls\n```\n"}
+    proj = mk_project(files)
+
+    def skills(*args):
+        rc, e, err = cook_run("--project", str(proj), *args, "--show-skills")
+        cleanup(e)
+        return (e or {}).get("skills") or [], e, err
+    for path, want in (("a.sh", {B}), ("posix.sh", {B, P}), ("mac.sh", {B, P}), ("bin/tool", {B}), ("bin/entry", {B, P}),
+                       (".husky/pre-commit", {B}), ("t/x.bats", {B}), ("new/later.sh", {B})):
+        sk, e, err = skills("--path", path, "--task", "fix the exit code")
+        check("sh.1", f"{path} loads only shell rules", {x for x in sk if not x.startswith("standards/global/")} == want,
+              str(sk or err))
+    for path in ("bin/py", "bin/zed", "zed.sh", "LICENSE", "Makefile", ".envrc", "app/page.tsx", "README.md"):
+        sk, e, err = skills("--path", path, "--task", "tidy this")
+        check("sh.2", f"{path} loads no shell rules", not {B, P} & set(sk), str(sk))
+    sk, e, err = skills("--path", "a.sh", "--path", "app/page.tsx", "--task", "tidy this")
+    check("sh.3", "a script beside a page keeps the web rules", {B, "standards/nextjs/SKILL.md"} <= set(sk), str(sk))
+    macos = "standards/macos/SKILL.md"
+    for task, want in (("fix the install shell script on macOS", False), ("redesign the macOS install script", False), ("notarize the macOS app in this script", True)):
+        reset_cache()
+        sk, e, err = skills("--path", "a.sh", "--task", task)
+        check("sh.8", f"Mac app rules {'load' if want else 'stay out'}: {task}", B in sk and (macos in sk) == want, str(sk))
+    sk, e, err = skills("--flag", "bash:portability")
+    check("sh.4", "--bash:portability loads that ref only", sk == [P], str(e or err))
+    for prose in ("write a shell script that backs up the folder", "fix the shellcheck warnings", "add a deploy bash script"):
+        check("sh.5", f"routes to bash: {prose}",
+              classify_tags(prose).get("shell-script", {}).get("routes_to") == ["domain:bash"], str(classify_tags(prose)))
+    for prose in ("run this in bash", "add an app shell", "fix the shell route", "a PowerShell script", "in a nutshell",
+                  "add a useTheme hook", "bash the bug", "a baseball bats page", "add a script tag", "use the tauri shell plugin"):
+        check("sh.6", f"no shell route from: {prose}", "shell-script" not in classify_tags(prose), str(classify_tags(prose)))
+    shutil.rmtree(proj, ignore_errors=True)
+    # the shelf's own delete guard, run for real in every shell on this machine
+    text = (COOK_ROOT / B).read_text()
+    guard = re.search(r"```bash\n(.*?)```", text, re.S)[1]
+    box = Path(tempfile.mkdtemp()).resolve()
+    script = box / "guard.sh"
+    script.write_text("root=$1; dir=$2\n" + guard)
+    for shell in [s for s in ("bash", "dash", "sh") if shutil.which(s)]:
+        for target, gone in (("own/a", True), ("", False), ("own", False), ("own/..", False), ("own/link", False),
+                             ("other", False), ("own/missing", False)):
+            for d in ("own/a", "other/keep"):
+                (box / d).mkdir(parents=True, exist_ok=True)
+            if not (box / "own/link").is_symlink():
+                (box / "own/link").symlink_to("../other")
+            r = subprocess.run([shell, str(script), "own", target], cwd=box, capture_output=True, text=True)
+            kept = (box / "other/keep").is_dir() and (box / "own").is_dir()
+            check("sh.7", f"{shell}: delete guard on [{target}]",
+                  kept and (box / "own/a").is_dir() != gone and (r.returncode == 0) == gone, r.stderr)
+    shutil.rmtree(box, ignore_errors=True)
     reset_cache()
 
 
@@ -1695,7 +1758,7 @@ def main() -> int:
                    test_p5b_aliases, test_p5b_structural, test_p5b_inline_test,
                    test_p5b_explain_reasons, test_p5b_fixtures,
                    lambda: test_slice(tmp), lambda: test_consumer(tmp), test_core,
-                   test_v160_loading, test_v1120_python, test_go_rules, test_v1122_engine,
+                   test_v160_loading, test_v1120_python, test_go_rules, test_bash_rules, test_v1122_engine,
                    test_v1130_tooling, test_v1140_apps, test_v1150_flags_tracking, test_v1160_api_rules,
                    test_v1153_real_layouts):
             fn()
