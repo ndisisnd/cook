@@ -34,7 +34,13 @@ Read this only when running `/cook --setup`, a setup request, or `update` / `sta
    `rest: "blank"` leaves unanswered pieces off. `rest: "recommended"` takes the recommendation for them.
 6. To change one thing in a repo that is already set up, run `--custom --menu --json` again: `current` holds today's choices. Apply the new choices with `S update --project <dir> --choices <file>`.
 
-## 5. Rules that always hold
+## 5. Shell scripts
+
+- When the dry run or `status` says "Shell scripts: N found, not checked", tell the user once and offer to turn the checks on. They work beside any stack, or with none.
+- `python3 <cook>/scripts/cook_shell.py on --project <dir>` is a dry run: show it, then rerun with `--apply` on a yes. `off` removes it, `check` lists every problem, old ones too.
+- If a tool is missing, show the install command. Never install it unasked.
+
+## 6. Rules that always hold
 
 - Never set anything up unasked. Never `--apply` without the user's yes to the table shown.
 - Security floor rules (`floor.*`) are turned off only when the user names the rule themselves. Never suggest it, and never put it in a pref. `status` always lists floor rules that are off.

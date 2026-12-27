@@ -1,0 +1,13 @@
+id: eval-variable
+valid:
+  - "eval \"$(ssh-agent -s)\""
+  - "eval \"$(brew shellenv)\""
+  - "eval \"$(tool init \"$SHELL\")\""
+  - "\"${cmd[@]}\""
+  - "eval 'echo fixed'"
+invalid:
+  - "eval \"$cmd\""
+  - "eval $cmd"
+  - "eval \"${cmd}\""
+  - "eval \"x_$name=1\""
+  - "eval \"$cmd $(date)\""

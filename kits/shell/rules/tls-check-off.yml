@@ -1,0 +1,16 @@
+# cook shell floor.
+id: tls-check-off
+language: bash
+severity: error
+message: 'This accepts any certificate, so the download can be replaced. Remove the flag; for a private certificate use --cacert or --ca-certificate.'
+rule:
+  kind: command
+  # A test server on this machine.
+  not: { has: { field: argument, regex: '^["'']?https?://(localhost|127\.0\.0\.1)([:/"'']|$)' } }
+  any:
+    - all:
+        - has: { field: name, regex: '(^|/)curl$' }
+        - has: { field: argument, regex: '^(--insecure|-[a-zA-Z#]*k[a-zA-Z#]*)$' }
+    - all:
+        - has: { field: name, regex: '(^|/)wget$' }
+        - has: { field: argument, regex: '^--no-check-certificate$' }

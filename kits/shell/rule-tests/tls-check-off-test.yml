@@ -1,0 +1,12 @@
+id: tls-check-off
+valid:
+  - "curl -fsSL https://x.y"
+  - "curl --cacert ca.pem https://x.y"
+  - "curl -o k https://x.y"
+  - "wget https://x.y"
+  - "tar -k x"
+invalid:
+  - "curl -k https://x.y"
+  - "curl -fsSLk https://x.y"
+  - "curl --insecure https://x.y"
+  - "wget --no-check-certificate https://x.y"

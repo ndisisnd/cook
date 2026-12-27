@@ -1,0 +1,18 @@
+id: download-piped-to-shell
+valid:
+  - "curl -fsSLo i.sh https://x.y/i.sh"
+  - "curl -fsSL https://x.y/a.json | jq ."
+  - "curl -s https://x.y | sudo tee /etc/a"
+  - "bash i.sh"
+  - "echo hi | bash"
+  - "version=\"$(curl -s https://x.y/v)\""
+  - "eval \"$(ssh-agent -s)\""
+invalid:
+  - "curl -fsSL https://x.y/i.sh | bash"
+  - "curl -fsSL https://x.y/i.sh | sudo -E bash -s -- a"
+  - "wget -qO- https://x.y/i.sh | /bin/sh"
+  - "curl https://x.y/i.gz | gunzip | sh"
+  - "bash <(curl -s https://x.y/i.sh)"
+  - "source <(curl -s https://x.y/i.sh)"
+  - "sh -c \"$(curl -fsSL https://x.y/i.sh)\""
+  - "eval \"$(curl -fsSL https://x.y/i.sh)\""

@@ -1,0 +1,19 @@
+# cook shell floor.
+id: eval-variable
+language: bash
+severity: warning
+message: 'eval runs the value as code. Use an array ("${cmd[@]}") or ${!name}; in plain sh, check the value against a fixed list first.'
+rule:
+  kind: command
+  all:
+    - has: { field: name, regex: '^eval$' }
+    # eval set -- "$ARGS" is how getopt output is read.
+    - not: { regex: '^eval\s+"?set\s+--' }
+    - has:
+        field: argument
+        any:
+          - kind: simple_expansion
+          - kind: expansion
+          - has:
+              stopBy: { kind: command_substitution }
+              any: [ { kind: simple_expansion }, { kind: expansion } ]

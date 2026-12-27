@@ -301,6 +301,17 @@ A custom stack has no `files`, `devDependencies`, `installTools`, `layer`, `floo
 
 A harness may mention that a shipped stack now matches a custom part and show how to switch. It never switches by itself (F2).
 
+## Shell scripts (an add-on, not a stack)
+
+Scripts have no project file and usually live inside another project, so they are not a part and have no `stack.json`. `scripts/cook_shell.py on` writes `.cook/shell.json` (`version`, `cookVersion`, `off`, `createdSettings`) and adds cook's `PreToolUse` and `PostToolUse` hooks. It works beside any stack, or with none.
+
+- After each edit of a script, found by extension or first line, it runs ShellCheck, cook's own rules (`kits/shell/rules/`, read from the installed cook, never copied) and `shfmt -d`. shfmt runs only where `.editorconfig` sets indentation for scripts.
+- Only problems that are not in the last commit stop the agent. Older ones are counted.
+- `.shellcheckrc` is protected. The project's own settings always apply.
+- A missing tool, a time-out, a zsh or fish script, or a script over 4,000 lines (checked without data-flow analysis) is reported, never passed over.
+- `update` keeps the add-on. `remove` takes it out with everything else; `cook_shell.py off` removes it alone.
+- It installs nothing. It needs `shellcheck` and `ast-grep` on `PATH`; `shfmt` is optional.
+
 ## Versioning
 
 - Adding an optional field is not a breaking change. A harness ignores fields it does not know.
