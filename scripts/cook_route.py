@@ -85,10 +85,10 @@ SCAN_EXTS = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".vue
 COOK_ROOT = Path(__file__).resolve().parent.parent
 
 # v1.12.0: domains read from stacks/<d>/ when standards/<d>/ is missing. An
-# explicit allow-list: a stack folder alone (stacks/go/) never routes.
-STACK_SHELVES = ("python",)
+# explicit allow-list: a stack folder alone (stacks/web/) never routes.
+STACK_SHELVES = ("python", "go")
 # Source files whose content a stack shelf's `content:` signals are matched in.
-STACK_EXTS = {"python": {".py", ".pyi"}}
+STACK_EXTS = {"python": {".py", ".pyi"}, "go": {".go"}}
 
 # Explicit mode: platform shelf -> the shared shelf it always needs.
 CO_SHELVES = {"ios": "apple", "macos": "apple"}

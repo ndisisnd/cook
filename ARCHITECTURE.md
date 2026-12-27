@@ -31,7 +31,7 @@ SKILL.md (cook)               thin entry point: the one command + the needs_llm 
 │   ├── SPEC.md                  stack.json fields, command meanings, exit codes
 │   ├── stack.schema.json        JSON Schema for stack.json (and v1.8.0 parts[])
 │   ├── web/                     TypeScript + React + Vite + Vitest + Playwright + ESLint
-│   ├── go/                      go vet + golangci-lint v2 + go test + govulncheck + ast-grep (installs nothing)
+│   ├── go/                      go vet + golangci-lint v2 + go test + govulncheck + ast-grep (installs nothing); rules also routed in place, like python/
 │   └── python/                  uv + Ruff + ty + pytest + ast-grep
 │       ├── stack.json           manifest: files, packages, commands, protectedFiles, layer, floor
 │       ├── SKILL.md, refs/      rules a tool cannot check (copied into the project; since v1.12.0 also routed in place)

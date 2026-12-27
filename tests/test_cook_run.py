@@ -1033,6 +1033,41 @@ def test_v160_loading() -> None:
     reset_cache()
 
 
+def test_go_rules() -> None:
+    """Go tasks get the go stack's rules, read in place from stacks/go, like Python."""
+    reset_cache()
+    go, http, sql = "stacks/go/SKILL.md", "stacks/go/refs/http.md", "stacks/go/refs/sql.md"
+    proj = mk_project({"go.mod": "module x\n", "calc/calc.go": "package calc\n",
+                       "api/api.go": 'package api\nimport "net/http"\nfunc h(w http.ResponseWriter) {}\n',
+                       "gin/gin.go": 'package g\nimport "github.com/gin-gonic/gin"\n',
+                       "store/store.go": 'package store\nimport "database/sql"\n',
+                       "web/page.ts": "// http.Handler database/sql\n"})
+
+    def skills(*args):
+        rc, e, err = cook_run("--project", str(proj), *args, "--show-skills")
+        cleanup(e)
+        return (e or {}).get("skills") or [], e, err
+    for i, (path, want) in enumerate((("calc/calc.go", {go}), ("api/api.go", {go, http}), ("gin/gin.go", {go, http}),
+                                      ("store/store.go", {go, sql}), ("go.mod", {go}), ("web/page.ts", set())), 1):
+        sk, e, err = skills("--path", path, "--task", "fix the bug")
+        check(f"go.1.{i}", f"{path} loads {len(want)} go file(s)",
+              {x for x in sk if x.startswith("stacks/")} == want and "standards/global/SKILL.md" in sk, str(sk or err))
+    sk, e, err = skills("--flag", "go:sql")
+    check("go.2", "--go:<ref> loads that ref only", sk == [sql], str(e or err))
+    for prose in ("review the .go files", "write a golang cli", "fix the goroutine leak", "add gorm to the store"):
+        check("go.3", f"routes to go: {prose}", classify_tags(prose).get("golang", {}).get("routes_to") == ["domain:go"],
+              str(classify_tags(prose)))
+    for prose in ("make it go faster", "go fix the login button", "is this good to go", "gin rummy score",
+                  "chi square test", "show the echo effect", "add a go.svg icon", "a godot scene", "let's go. then stop"):
+        check("go.4", f"no go route from: {prose}", "golang" not in classify_tags(prose), str(classify_tags(prose)))
+    (proj / ".claude" / "skills" / "cook-go").mkdir(parents=True)
+    sk, e, err = skills("--path", "api/api.go", "--task", "fix the bug")
+    check("go.5", "a project with setup applied gets no second copy",
+          not any(x.startswith("stacks/") for x in sk) and e.get("project_copies") == ["go"], str(e or err))
+    shutil.rmtree(proj, ignore_errors=True)
+    reset_cache()
+
+
 def test_v1120_python() -> None:
     """v1.12.0: Python tasks get the python stack's rules, read in place from stacks/python."""
     reset_cache()
@@ -1074,10 +1109,10 @@ def test_v1120_python() -> None:
     cleanup(e)
     rc, e, err = cook_run("--project", str(proj), "--flag", "python:nope")
     check("py.8", "an unknown python ref is rejected", rc == 1 and "api" in err, err)
-    rc, e, err = cook_run("--project", str(proj), "--flag", "go")
-    check("py.9", "the go stack is not routable (not on the allow-list)", rc == 1, err)
-    check("py.10", "stacks/go is not a stack shelf", not cook_route.is_stack_shelf("go")
-          and cook_route.rel("go") == "standards/go/SKILL.md")
+    rc, e, err = cook_run("--project", str(proj), "--flag", "web")
+    check("py.9", "the web stack is not routable (not on the allow-list)", rc == 1, err)
+    check("py.10", "stacks/web is not a stack shelf", not cook_route.is_stack_shelf("web")
+          and cook_route.rel("web") == "standards/web/SKILL.md")
     # D4: the project's own setup copy wins, whatever its version
     (proj / ".claude" / "skills" / "cook-python").mkdir(parents=True)
     (proj / ".claude" / "skills" / "cook-python" / "SKILL.md").write_text("old copy\n")
@@ -1482,7 +1517,7 @@ def test_v1153_real_layouts() -> None:
     for n, (project, task, paths, want) in enumerate((
             ("rs", "tidy this", ["crates/core/src/lib.rs"], set()),
             ("rs", "tidy this", ["crates/core/Cargo.toml"], set()),
-            ("rs", "tidy this", ["api/main.go"], set()),
+            ("rs", "tidy this", ["api/main.go"], {"go"}),
             ("rs", "tidy this", ["crates/core/src/lib.rs", "src/pages/home.tsx"], {"react", "typescript"}),
             ("rs", "match the TypeScript types", ["crates/core/src/lib.rs"], {"typescript"}),
             ("rs", "tidy this", ["src/pages/home.tsx"], {"react", "typescript"}),
@@ -1660,7 +1695,7 @@ def main() -> int:
                    test_p5b_aliases, test_p5b_structural, test_p5b_inline_test,
                    test_p5b_explain_reasons, test_p5b_fixtures,
                    lambda: test_slice(tmp), lambda: test_consumer(tmp), test_core,
-                   test_v160_loading, test_v1120_python, test_v1122_engine,
+                   test_v160_loading, test_v1120_python, test_go_rules, test_v1122_engine,
                    test_v1130_tooling, test_v1140_apps, test_v1150_flags_tracking, test_v1160_api_rules,
                    test_v1153_real_layouts):
             fn()

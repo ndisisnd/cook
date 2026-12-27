@@ -1,4 +1,4 @@
-# cook go stack 0.1.1. Installed by copy only when the project has no golangci-lint config; this project owns its copy.
+# cook go stack 0.2.0. Installed by copy only when the project has no golangci-lint config; this project owns its copy.
 # golangci-lint reads one config file per run, so cook never layers over a project's own config.
 version: "2"
 run:

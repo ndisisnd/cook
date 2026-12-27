@@ -6,6 +6,21 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [68] — Go rules for every Go task
+
+Any Go task now gets Go rules, without running setup first. The rules grew from 11 to 20, with separate files for web services and databases, and a table of outdated Go to replace.
+
+Spec: mega-plan-languages, Go (workspace/update/mega-plan-languages.md)
+
+- `stacks/go/SKILL.md`: Changed — true with or without setup; nil errors, shared slices, goroutine exits, file access, clean-up, current Go by version
+- `stacks/go/refs/http.md`, `stacks/go/refs/sql.md`: Added — handlers, JSON, shutdown; transactions, pools, rows
+- `stacks/go/_INDEX.md`: Added — routing by file, import and phrase
+- `scripts/cook_route.py`, `scripts/cook_cache.py`: Changed — `go` is a stack shelf, chosen by the touched `.go`, `go.mod`, `go.work` or `.golangci.*` file
+- `vocab/tag-vocabulary.json`: Added — `golang` tag, so "make it go faster" loads nothing
+- `stacks/go/stack.json`, `stacks/go/.golangci.yml`: Changed — go stack 0.2.0, setup copies the two refs
+- `README.md`, `ARCHITECTURE.md`, `FLAG-LIST.md`, `SKILL.md`, `install.sh`: Changed — `--go`, `--go:http`, `--go:sql`, 21 domains
+- `tests/test_cook_run.py`, `tests/check-vocab-parity.py`, `tests/test_check_stacks.py`: Added — `test_go_rules`
+
 ### [67] — cook v1.16.1: hidden checks and language fixes (release)
 
 cook v1.16.1 is ready: it reports edits that hide code from the checks, and fixes Gradle servers, the Go database check, Rust editions and the Apple release check.

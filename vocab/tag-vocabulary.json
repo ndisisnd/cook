@@ -150,6 +150,10 @@
       "routes_to": ["domain:python"],
       "aliases": [".py", ".pyi", "uv.lock", "pyproject.toml", "pytest", "ruff", "pydantic", "pydantic-settings", "PEP 723", "fastapi", "APIRouter", "dependency_overrides", "polars", "pandas", "numpy", "duckdb", "marimo", "AsyncAnthropic", "mypy", "pyright", "basedpyright", "mypy.ini", ".mypy.ini", "pyrightconfig.json"]
     },
+    "golang": {
+      "routes_to": ["domain:go"],
+      "aliases": ["golang", ".go", "goroutine", "goroutines", "go.mod", "go.sum", "go.work", "golangci-lint", "gofmt", "goimports", "govulncheck", "net/http", "http.ServeMux", "http.HandlerFunc", "database/sql", "pgx", "gorm"]
+    },
     "global": {
       "routes_to": ["shelf:global"],
       "aliases": []
