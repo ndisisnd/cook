@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [73] — cook v1.19.0: Rust rules (release)
+
+cook v1.19.0 is ready: Rust files get their own rules, beside the Tauri rules in a Tauri app.
+
+Spec: mega-plan-languages, Rust (workspace/update/mega-plan-languages.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.19.0
+- `RELEASES.md`: Added — v1.19.0 notes
+- Tag: v1.19.0
+
 ### [72] — Rust rules
 
 Rust files now get their own rules: failures and panics, untrusted input, secrets, silenced checks, ownership, dependencies and tests, with a table of current forms by version. In a Tauri app they load beside the Tauri rules.

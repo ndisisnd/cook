@@ -2,6 +2,30 @@
 
 What's new for you, release by release.
 
+## v1.19.0 — 2026-12-27
+
+> Writing Rust? cook now has Rust rules, and loads them beside the Tauri rules in a Tauri app.
+
+### ✨ New
+
+- **Rust rules.** 32 rules on failures, untrusted input, secrets, silenced checks, ownership, dependencies and tests. Load them yourself with `--rust`.
+- **Three files that load when needed:** async and tokio (`--rust:async`), `unsafe` code and C interfaces (`--rust:unsafe-ffi`), and public library APIs (`--rust:library-api`).
+- **Current Rust, by version.** A table shows what replaced older forms in Rust, rand, axum, reqwest and sqlx.
+
+### 🐛 Fixed
+
+- The Bash portability file now has its review date. Its absence failed the automated checks for v1.18.0, but not cook itself.
+
+### ⚠️ Known limits
+
+- The rules were checked against the official documentation, not by compiling examples.
+- cook does not run Clippy or rustfmt for you as a ready-made stack yet.
+- The rules have not yet been compared with and without in an agent trial.
+
+### ⬆️ Getting this version
+
+- Run `/cook --update`.
+
 ## v1.18.0 — 2026-12-27
 
 > Writing shell scripts? cook now has rules for Bash and `sh`, and finds scripts even when they have no file extension.
