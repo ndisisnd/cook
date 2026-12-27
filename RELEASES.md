@@ -2,6 +2,25 @@
 
 What's new for you, release by release.
 
+## v1.25.1 — 2026-12-27
+
+> Does cook really make code better? There is now a tool to measure it. No results yet.
+
+### ✨ New
+
+- **An eval suite** for TypeScript, JavaScript and Python: 90 coding tasks that score code written without cook and with it.
+- **Nine measures in four groups:** correct, safe, careful and clean. No AI takes part in the scoring, so the same code always gets the same score.
+- **One answer:** PASS, WARNING or FAIL. "No clear difference" is a WARNING, not a PASS.
+
+### ⚠️ Known limits
+
+- The step that runs an agent comes in v1.25.2, so there are no results yet.
+- It lives in the repository (`evals/`) and is not installed with `/cook`.
+
+### ⬆️ Getting this version
+
+- Nothing changes in your projects. `/cook --update` brings the new version number.
+
 ## v1.25.0 — 2026-12-27
 
 > Building an Android app or a Kotlin server? `/cook --setup` can now set up the checks for you.

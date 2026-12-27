@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [88] — cook v1.25.1: the eval suite (release)
+
+cook v1.25.1 is ready: it can now be measured whether code written with cook is better than code written without it. Nothing changes in how cook works in a project.
+
+Spec: plan-quality-proof, v1.25.1 (workspace/update/plan-quality-proof.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.25.1
+- `RELEASES.md`: Added — v1.25.1 notes
+- Tag: v1.25.1
+
 ### [87] — An eval suite for TypeScript, JavaScript and Python
 
 90 coding tasks now score finished code before and after cook, without a model, and answer PASS, WARNING or FAIL. This is the measuring tool only: no agent has been run with it yet.
