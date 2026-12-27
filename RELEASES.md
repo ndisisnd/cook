@@ -2,6 +2,27 @@
 
 What's new for you, release by release.
 
+## v1.22.0 — 2026-12-27
+
+> Using cook's Go setup? It catches more mistakes, with far fewer false alarms.
+
+### ✨ New
+
+- **Eight more mistakes caught.** Examples: overwriting a list by accident, returning the wrong error, and skipping clean-up when a program exits early.
+- **Skipped files are named.** When Go leaves a file out of a check because of its name or build tag, cook says so.
+
+### 🔧 Better
+
+- **The time limit rule for web requests is quieter.** It skips test files and accepts more correct forms. On two large open-source projects it went from 604 reports to 7.
+
+### ⚠️ Known limits
+
+- On a very large project, the first end-of-turn check can hit its two-minute limit. cook reports it as timed out, never as passed.
+
+### ⬆️ Getting this version
+
+- Run `/cook --update`. In a Go project that is already set up, then run `cook_stack.py update` to get the new checks.
+
 ## v1.21.0 — 2026-12-27
 
 > Building a native Android app? cook now has Android rules, beside the Kotlin ones.

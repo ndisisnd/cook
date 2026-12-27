@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [79] — cook v1.22.0: Go tools (release)
+
+cook v1.22.0 is ready: the Go setup catches eight more mistakes, with far fewer false alarms.
+
+Spec: plan-language-tools, step 1 (workspace/update/plan-language-tools.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.22.0
+- `RELEASES.md`: Added — v1.22.0 notes
+- Tag: v1.22.0
+
 ### [78] — Go setup: more checks, fewer false alarms
 
 The Go setup now catches lists that overwrite each other, clean-up that never runs, a wrong nil error and old-style Go. cook's "no timeout" rule finds three forms it missed, and no longer reports test files. An edit to a file that the build leaves out is now reported instead of passing unread.
