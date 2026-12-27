@@ -108,9 +108,9 @@ _Refer to [FLAG_LIST.md](FLAG-LIST.md) for the full list of flags_
 
 The `--flag` namespace is derived from `vocab/tag-vocabulary.json` and may grow as the vocabulary grows. Treat this list as a snapshot; the vocab file is the source of truth.
 
-**Shelf (1):** `--global` — loads `standards/global/SKILL.md` + all 10 concern refs (P0 + full concern set). Use when you want the global floor without auto-detection.
+**Shelf (1):** `--global` — loads `standards/global/SKILL.md` + all 11 concern refs (P0 + full concern set). Use when you want the global floor without auto-detection.
 
-**Concerns (10):** `--security`, `--auth`, `--crypto`, `--api-design`, `--error-handling`, `--cicd`, `--ai`, `--monitoring`, `--feature-flags`, `--event-tracking` — each loads one ref from `standards/global/refs/`; no P0. Architecture, performance and debugging rules now live in the always-loaded `standards/global/SKILL.md`.
+**Concerns (11):** `--security`, `--auth`, `--crypto`, `--api-design`, `--error-handling`, `--cicd`, `--ai`, `--monitoring`, `--feature-flags`, `--event-tracking`, `--integrations` — each loads one ref from `standards/global/refs/`; no P0. Architecture, performance and debugging rules now live in the always-loaded `standards/global/SKILL.md`.
 
 **Domains (20):** `--react`, `--nextjs`, `--vue`, `--css`, `--flutter`, `--dart`, `--swift`, `--apple`, `--ios`, `--macos`, `--typescript`, `--nodejs`, `--database`, `--supabase`, `--graphql`, `--python`, `--electron`, `--tauri`, `--cloudflare`, `--kubernetes` — loads the domain `SKILL.md` plus every ref with no file pattern in its `_INDEX.md` (always loads) and the refs whose file pattern matches the files the task touches (`--path`, else the git diff). With no file signals it loads the full shelf and the envelope says `fallback_reason: "no_file_signals"`. With prose, keyword matches are added. `--ios` and `--macos` also load the shared `--apple` shelf the same way (`--ios:all` adds the full `apple` shelf).
 
@@ -137,7 +137,7 @@ python3 scripts/cook_run.py --project . --task "add a POST /orders route" --expl
 | Invocation | What loads |
 |---|---|
 | `/cook` | Auto-detect from git + manifests; loads global P0 + matched concerns + matched domains |
-| `/cook --global` | `standards/global/SKILL.md` + all 10 concern refs; no auto-detection |
+| `/cook --global` | `standards/global/SKILL.md` + all 11 concern refs; no auto-detection |
 | `/cook --security` | `standards/global/refs/security.md` only; no P0 |
 | `/cook --react --nextjs` | Both shelves in full; no P0 |
 | `/cook --ios` | `standards/ios/SKILL.md` + `standards/apple/SKILL.md` + the refs the files match; no P0 |
@@ -168,7 +168,7 @@ When enabled, each successful fire appends one record — the intent, the raw pr
 
 | Standards | What's covered | 
 | --- | --- |
-| Global | Universal rules loaded on every task, and the one home for cross-language security: untrusted input, injection, output encoding, secrets, logging, access control, error handling and change quality. Concern refs add depth for API design, error handling, security (XSS, CSP, SSRF, uploads, supply chain), auth, cryptography (AEAD, key rotation, TLS), CI/CD, AI features (prompts, tool calls, agents, RAG, MCP servers), error monitoring, feature flags and experiments (safe defaults, access, exposure), and event tracking (consent, personal data, correct counts). Reviewed against OWASP, NIST and IETF guidance; targets OWASP Top 10 2025 and NIST SP 800-63B-4 |
+| Global | Universal rules loaded on every task, and the one home for cross-language security: untrusted input, injection, output encoding, secrets, logging, access control, error handling and change quality. Concern refs add depth for API design (repeated writes, rate limits, streams), webhooks and calls to other services, error handling, security (XSS, CSP, SSRF, uploads, supply chain), auth, cryptography (AEAD, key rotation, TLS), CI/CD, AI features (prompts, tool calls, agents, RAG, MCP servers), error monitoring, feature flags and experiments (safe defaults, access, exposure), and event tracking (consent, personal data, correct counts). Reviewed against OWASP, NIST and IETF guidance; targets OWASP Top 10 2025 and NIST SP 800-63B-4 |
 | CSS | Deliberately lightweight, principle-driven presentation-layer standards — CSS is styles, not correctness-critical, so the SKILL favours judgment and consistency over rigid rules: six battle-tested principles (keep specificity low, scope by default, tokenize, lay out with Flexbox/Grid, use the platform, compose over override) plus a minimal accessibility/security floor. Depth lives in on-demand refs: architecture (`@layer`, methodology, `@scope`), layout (Grid/subgrid/container queries/logical properties), theming (custom properties, `oklch()`/`light-dark()`), performance (compositor animation, `content-visibility`, fonts), accessibility, tooling (Stylelint/PostCSS/Sass), security, and Baseline Widely Available features, and a **TailwindCSS** sub-standard (v4 `@theme`, `cn()`/`tailwind-merge`, `cva`). Co-loads with the framework shelves |
 | Dart | Dart 3.14 language correctness: null safety, sealed classes, records and patterns, class modifiers, async and naming, plus an `analysis_options.yaml` lint kit (`lints` 6.1, `flutter_lints` 6.0) and testing (mocktail, fake_async) |
 | Database | Rules that hold for every SQL engine (migrations, constraints, pagination, transactions) plus Redis/Valkey caching. Each engine then has its own file: PostgreSQL 15+ (poolers, RLS outside Supabase, `NOT VALID`, `CONCURRENTLY`), MySQL 8.4/9.7 (online schema changes, deadlock retries, MariaDB and PlanetScale exceptions) and server-side SQLite (table rebuilds, write locks, backups, D1). cook works out the engine from the task and the project. When it cannot, it loads only the shared rules and says so |
@@ -361,7 +361,7 @@ cook's standards are a compression of prior art, not original research. The libr
 - **[Airbnb JavaScript Style Guide](https://github.com/airbnb/javascript)** — a reference point for the JavaScript, TypeScript, and React conventions.
 - **Clean Code and Clean Architecture** (Robert C. Martin), and the **SOLID** and **DRY** principles they popularized — the backbone of the global engineering floor.
 - **[WCAG](https://www.w3.org/WAI/standards-guidelines/wcag/)** — the accessibility rules across the CSS and framework shelves.
-- **IETF specifications** — HTTP and REST semantics, and [RFC 7807](https://datatracker.ietf.org/doc/html/rfc7807) (Problem Details) for the API error-shape guidance.
+- **IETF specifications** — HTTP and REST semantics ([RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html)). cook uses its own error shape, not Problem Details ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html), which replaced RFC 7807).
 - **Established patterns** the shelves codify — Dependency Injection / Inversion of Control, expand-contract database migrations, the DataLoader / N+1 pattern for GraphQL, and [Semantic Versioning](https://semver.org) for release discipline.
 - The **community linters and formatters** whose defaults the shelves encode — ESLint, Prettier, Biome, Stylelint, SwiftLint, swift-format, `dart format`, Black, and Ruff.
 - The **official language, framework, and platform docs** each domain shelf draws from — among them React, Next.js, Vue, Node.js, Flutter/Dart, Swift, Apple's Human Interface Guidelines, PostgreSQL, MySQL, SQLite, Electron, Tauri, Supabase, and GraphQL, plus the state and testing libraries they cover (Redux, Zustand, TanStack Query, Bloc, Riverpod; Jest, Vitest, Testing Library, MSW, Playwright, XCTest, and Swift Testing).

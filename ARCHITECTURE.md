@@ -255,7 +255,7 @@ Each shelf's `SKILL.md` holds its Critical and Major rules; refs hold depth that
 
 ### global
 
-- `refs/api-design.md`: HTTP API contracts: verbs, status codes, pagination and versioning.
+- `refs/api-design.md`: HTTP API contracts: verbs, status codes, pagination, versioning, repeated writes, rate limits and streams.
 - `refs/error-handling.md`: Where errors are mapped, the error body, and which failures are logged as security events.
 - `refs/security.md`: Web and API security depth beyond the injection, encoding, SSRF and secrets rules in `SKILL.md`.
 - `refs/auth.md`: Authentication, sessions, CSRF, authorization and credential handling.
@@ -265,6 +265,7 @@ Each shelf's `SKILL.md` holds its Critical and Major rules; refs hold depth that
 - `refs/monitoring.md`: Error monitoring: what is collected, scrubbing, one owner per error, sampling and releases, with a Sentry section.
 - `refs/feature-flags.md`: Feature flags and experiments: access, client data, defaults, stable IDs, exposure, tests and cleanup, for any vendor.
 - `refs/event-tracking.md`: Product analytics: consent before start (web and mobile), personal data, identity, correct counts and delivery, for any vendor.
+- `refs/integrations.md`: Receiving and sending webhooks, and calling other services: signatures, duplicates, retries and deadlines.
 
 ### apple
 
@@ -352,6 +353,7 @@ Each shelf's `SKILL.md` holds its Critical and Major rules; refs hold depth that
 
 ### nodejs
 
+- `refs/api.md`: Express, Fastify, Hono, NestJS and tRPC, and sharing API types with clients. Also loads without the shelf when a touched file imports one.
 - `refs/runtime-safety.md`: Shutdown, HTTP server hardening and Docker for long-lived Node services.
 - `refs/tooling.md`: Modules, Node 26 changes, the permission model and the lint rules to enable.
 

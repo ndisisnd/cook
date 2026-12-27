@@ -158,6 +158,7 @@ FILES=(
   standards/global/refs/error-handling.md
   standards/global/refs/event-tracking.md
   standards/global/refs/feature-flags.md
+  standards/global/refs/integrations.md
   standards/global/refs/monitoring.md
   standards/global/refs/security.md
   standards/graphql/SKILL.md
@@ -191,6 +192,7 @@ FILES=(
   standards/nextjs/refs/tooling.md
   standards/nodejs/SKILL.md
   standards/nodejs/_INDEX.md
+  standards/nodejs/refs/api.md
   standards/nodejs/refs/runtime-safety.md
   standards/nodejs/refs/tooling.md
   standards/react/SKILL.md

@@ -46,7 +46,7 @@ Step 0); `cook_run.py` rejects them. Telemetry: [`refs/telemetry.md`](refs/telem
 
 | Flag | Loads |
 |---|---|
-| `--global` | `standards/global/SKILL.md` + all 10 concern refs (P0 + full concern set) |
+| `--global` | `standards/global/SKILL.md` + all 11 concern refs (P0 + full concern set) |
 
 ---
 
@@ -64,6 +64,7 @@ Each concern flag loads a single ref from `standards/global/refs/`. No P0 SKILL.
 | `--error-handling` | `standards/global/refs/error-handling.md` |
 | `--event-tracking` | `standards/global/refs/event-tracking.md` |
 | `--feature-flags` | `standards/global/refs/feature-flags.md` |
+| `--integrations` | `standards/global/refs/integrations.md` |
 | `--monitoring` | `standards/global/refs/monitoring.md` |
 | `--security` | `standards/global/refs/security.md` |
 
@@ -212,6 +213,7 @@ Pairing a bare domain flag with one or more of its **own** sub-ref flags loads t
 |---|---|
 | `--nodejs` | `standards/nodejs/SKILL.md` + refs without file patterns + refs matched by the touched files (full shelf if there are no file signals) |
 | `--nodejs:all` | `standards/nodejs/SKILL.md` + all refs |
+| `--nodejs:api` | `standards/nodejs/refs/api.md` |
 | `--nodejs:runtime-safety` | `standards/nodejs/refs/runtime-safety.md` |
 | `--nodejs:tooling` | `standards/nodejs/refs/tooling.md` |
 

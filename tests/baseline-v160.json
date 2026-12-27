@@ -68,6 +68,7 @@
    "standards/global/refs/api-design.md",
    "standards/global/refs/error-handling.md",
    "standards/nodejs/SKILL.md",
+   "standards/nodejs/refs/api.md",
    "standards/nodejs/refs/runtime-safety.md",
    "standards/nodejs/refs/tooling.md",
    "standards/typescript/SKILL.md",

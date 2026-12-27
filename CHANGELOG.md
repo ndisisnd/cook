@@ -4,6 +4,26 @@ All notable changes to this project are documented here, newest first.
 
 ---
 
+## 2026-12-27
+
+### [63] — Complete API rules: retries, webhooks, rate limits and TypeScript frameworks
+
+Everyday API requests now load the right rules. They cover what goes wrong in production: repeated requests, fake or lost webhooks, unsafe retries and missing rate limits. Express, Fastify, Hono, NestJS and tRPC get their own guide.
+
+Spec: v1.16.0-plan (workspace/update/v1.16.0-plan.md)
+
+- `standards/global/refs/integrations.md`: Added — receiving and sending webhooks, calling other services
+- `standards/nodejs/refs/api.md`: Added — Express, Fastify, Hono, NestJS, tRPC, sharing types with clients
+- `standards/global/refs/api-design.md`: Added — idempotency keys, lost updates, rate limits, 202, server-sent events; Changed — 400/422 and 409 rows
+- `standards/nodejs/refs/runtime-safety.md`: Fixed — `hpp()` has no effect on the query string in Express 5; Added — Hono has no body limit
+- `standards/global/SKILL.md`: Fixed — the exact-host rule points to `refs/security.md` for hosts customers choose
+- `standards/typescript/SKILL.md`, `standards/nodejs/SKILL.md`: Changed — NestJS is exempt from the erasable-syntax rule and must not run through `tsx`
+- `scripts/cook_route.py`: Added — `api_prose`, `api_concerns`, `imports_node_server`, `LONE_REFS`, and `integrations` in `SDK_CONCERNS`
+- `scripts/cook_cache.py`: Changed — uses the new signals in `derive_domains`, `derive_concerns` and `do_classify`
+- `vocab/tag-vocabulary.json`, `standards/global/_INDEX.md`, `standards/nodejs/_INDEX.md`: Added — `integrations` tag, API and Express phrases, the api ref row
+- `SKILL.md`, `README.md`, `ARCHITECTURE.md`, `FLAG-LIST.md`, `llms.txt`, `refs/protocol-manual.md`, `install.sh`: Changed — `--integrations`, `--nodejs:api`, 11 concern refs; README no longer credits RFC 7807
+- `tests/test_cook_run.py`, `tests/baseline-v160.json`: Added — `test_v1160_api_rules`; the Fastify fixture gains the api ref
+
 ## 2026-12-24
 
 ### [62] — Public docs match v1.15.4
