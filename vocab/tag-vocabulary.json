@@ -158,6 +158,10 @@
       "routes_to": ["domain:bash"],
       "aliases": ["shell script", "shell scripts", "bash script", "bash scripts", "shellcheck", "shfmt", "bats-core", "shebang", "pipefail", "posix shell", "posix sh", ".sh", ".bash", ".bats", "install.sh", "entrypoint.sh", "deploy.sh", "setup.sh", ".husky"]
     },
+    "rust": {
+      "routes_to": ["domain:rust"],
+      "aliases": ["rust", ".rs", "rustc", "rustfmt", "clippy", "borrow checker", "cargo.toml", "cargo build", "cargo test", "cargo run", "cargo clippy", "cargo add", "cargo fmt", "axum", "serde", "serde_json", "thiserror", "anyhow", "rust-toolchain.toml"]
+    },
     "global": {
       "routes_to": ["shelf:global"],
       "aliases": []

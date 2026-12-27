@@ -21,7 +21,8 @@
     "vue",
     "electron",
     "tauri",
-    "bash"
+    "bash",
+    "rust"
   ],
   "known_unrouted": [],
   "shelves": {
@@ -150,6 +151,12 @@
       "max_skill_rules": 26,
       "fw_density": 0.2967,
       "target_tokens": 2347
+    },
+    "rust": {
+      "max_tokens": 3450,
+      "max_skill_rules": 32,
+      "fw_density": 0.3026,
+      "target_tokens": 3450
     }
   }
 }

@@ -1,3 +1,6 @@
+---
+last_reviewed: 2026-12-27
+---
 # Portability: Mac, Linux and sh
 
 Read this for an `sh` script, for Alpine or Debian images, and for any script that must run on both Mac and Linux.

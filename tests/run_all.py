@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SHARED = [
     ["tests/check-cook-args.py"], ["tests/test_payload_cache.py"], ["tests/test_cook_run.py"],
     ["tests/check_shelves.py"], ["tests/check_protocol_bytes.py"], ["tests/check-vocab-parity.py"],
-    ["scripts/check_index_routes.py"], ["scripts/check_stacks.py"],
+    ["scripts/check_index_routes.py"], ["scripts/check_freshness.py"], ["scripts/check_stacks.py"],
 ]
 FREE = [
     ["tests/test_check_stacks.py"], ["tests/test_cook_detect.py"], ["tests/test_cook_hook.py"],

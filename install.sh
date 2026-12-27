@@ -210,6 +210,11 @@ FILES=(
   standards/react/refs/state-management.md
   standards/react/refs/testing.md
   standards/react/refs/tooling.md
+  standards/rust/SKILL.md
+  standards/rust/_INDEX.md
+  standards/rust/refs/async.md
+  standards/rust/refs/library-api.md
+  standards/rust/refs/unsafe-ffi.md
   standards/supabase/SKILL.md
   standards/supabase/_INDEX.md
   standards/supabase/refs/edge-functions.md

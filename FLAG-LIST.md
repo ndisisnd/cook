@@ -265,6 +265,16 @@ Since v1.12.0. The Python rules are the python stack's own, read in place from `
 | `--python:data` | `stacks/python/refs/data.md` |
 | `--python:typecheckers` | `stacks/python/refs/typecheckers.md` |
 
+### `--rust`
+
+| Flag | Loads |
+|---|---|
+| `--rust` | `standards/rust/SKILL.md` + refs matched by a `content:` signal in a touched `.rs` file (full shelf if there are no file signals) |
+| `--rust:all` | `standards/rust/SKILL.md` + all refs |
+| `--rust:async` | `standards/rust/refs/async.md` |
+| `--rust:library-api` | `standards/rust/refs/library-api.md` |
+| `--rust:unsafe-ffi` | `standards/rust/refs/unsafe-ffi.md` |
+
 ### `--supabase`
 
 | Flag | Loads |
