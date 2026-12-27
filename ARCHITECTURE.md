@@ -58,6 +58,7 @@ SKILL.md (cook)               thin entry point: the one command + the needs_llm 
     ├── bash/            Bash and sh scripts; ref for Mac, Linux and sh differences
     ├── rust/            Rust language; refs for async, unsafe and library APIs — co-loads with tauri
     ├── kotlin/          Kotlin language; refs for coroutines, tests, Spring and Ktor
+    ├── android/         Native Android platform (Compose, security, builds, Play) — pairs with kotlin
     ├── vue/             Vue 3 components, Pinia, Vue Router
     ├── electron/        Electron main process, preload, packaging
     ├── tauri/           Tauri 2 commands, capabilities, updates
@@ -187,6 +188,7 @@ defeats the cache's core guarantee that a hit never wakes the model).
 | cloudflare | Cloudflare Workers platform standards: tool choice (Wrangler or cf), secrets, request isolation, background work, data store guarantees (KV, D1, Queues, Durable Objects), compatibility dates and tests. |
 | rust | Rust standards: failures, input checks, secrets, ownership, dependencies and tests, with refs for async, unsafe code and public library APIs. |
 | kotlin | Kotlin standards: null safety, errors, data, secrets, types and build files, with refs for coroutines, tests and servers. |
+| android | Native Android standards: saved state, storage, background work, permissions and layout, with refs for Compose, security, builds and Play Store rules. |
 | bash | Shell script standards for Bash and POSIX sh: deletes, untrusted input, secrets, error handling, temporary files, locks and portability. |
 | kubernetes | Kubernetes standards for manifests, Kustomize and Helm charts: container hardening, secrets, RBAC, probes, selectors, resources, images and API versions. |
 

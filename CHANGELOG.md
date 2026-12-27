@@ -6,6 +6,19 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [76] — Android rules
+
+Native Android apps now get their own rules: state that survives, stored data, background work, permissions and layout, with a table of current forms. They load beside the Kotlin rules. "On Android" in a web, Flutter or React Native project does not load them.
+
+Spec: mega-plan-languages, Android (workspace/update/mega-plan-languages.md)
+
+- `standards/android/SKILL.md`: Added — 29 rules, checked against the official documentation, not compiled
+- `standards/android/refs/compose.md`, `security.md`, `build.md`, `platform-and-play.md`: Added — Jetpack Compose; manifest, WebView and secrets; Gradle, R8 and signing; Play Store dates and target versions
+- `standards/android/_INDEX.md`, `vocab/tag-vocabulary.json`: Added — routing by file, import and phrase
+- `scripts/cook_route.py`, `scripts/cook_cache.py`: Added — `is_android_file`; a new app with no files yet loads `android` and `kotlin`
+- `README.md`, `ARCHITECTURE.md`, `FLAG-LIST.md`, `SKILL.md`, `install.sh`: Changed — `--android` and its refs, 25 domains
+- `tests/test_cook_run.py`, `tests/budgets.json`, `tests/check-vocab-parity.py`: Added — `test_android_rules`
+
 ### [75] — cook v1.20.0: Kotlin rules (release)
 
 cook v1.20.0 is ready: Kotlin files get their own rules, for apps and for servers.

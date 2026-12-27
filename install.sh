@@ -113,6 +113,12 @@ FILES=(
   stacks/web/stack.json
   stacks/web/tsconfig.json
   stacks/web/vitest.config.ts
+  standards/android/SKILL.md
+  standards/android/_INDEX.md
+  standards/android/refs/build.md
+  standards/android/refs/compose.md
+  standards/android/refs/platform-and-play.md
+  standards/android/refs/security.md
   standards/apple/SKILL.md
   standards/apple/_INDEX.md
   standards/apple/refs/tooling.md

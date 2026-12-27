@@ -166,6 +166,10 @@
       "routes_to": ["domain:kotlin"],
       "aliases": ["kotlin", ".kt", "kotlinx", "ktor", "ktlint", "ktfmt", "detekt", "StateFlow", "SharedFlow", "runBlocking", "runTest", "mockk"]
     },
+    "android": {
+      "routes_to": ["domain:android"],
+      "aliases": ["android", "android app", "androidx", "jetpack compose", "AndroidManifest", "AndroidManifest.xml", "viewModelScope", "collectAsStateWithLifecycle", "WorkManager", "LaunchedEffect", "LazyColumn", "rememberSaveable", "SavedStateHandle", "PendingIntent", "targetSdk", "play store"]
+    },
     "global": {
       "routes_to": ["shelf:global"],
       "aliases": []

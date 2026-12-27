@@ -92,7 +92,8 @@ STACK_EXTS = {"python": {".py", ".pyi"}, "go": {".go"}}
 # The bash shelf's signals are matched here only; "" is a file with no extension.
 SHELL_EXTS = {".sh", ".bash", ".bats", ""}
 # Shelves whose `content:` signals are matched in their own files, not in SCAN_EXTS.
-SHELF_EXTS = {"bash": SHELL_EXTS, "rust": {".rs"}, "kotlin": {".kt", ".kts"}}
+SHELF_EXTS = {"bash": SHELL_EXTS, "rust": {".rs"}, "kotlin": {".kt", ".kts"},
+              "android": {".kt", ".kts", ".java", ".gradle", ".xml"}}
 
 # Explicit mode: platform shelf -> the shared shelf it always needs.
 CO_SHELVES = {"ios": "apple", "macos": "apple"}
@@ -506,6 +507,46 @@ def is_kotlin_file(project, f: str) -> bool:
     root = Path(project).resolve()
     full = (root / f).resolve()
     return root in full.parents and "kotlin" in _read_small(full).lower()
+
+
+ANDROID_PLUGIN_RE = re.compile(r"\bcom\.android\.(?:application|library|dynamic-feature|test|kotlin|tools\.build:gradle)\b"
+                               r"|\blibs\.plugins\.android\b|(?m:^\s*android\s*\{)")
+ANDROID_IMPORT_RE = re.compile(r"(?m)^\s*import\s+androidx?\.")
+ANDROID_RES_RE = re.compile(r"(?:^|/)res/(?:values|layout|xml|drawable|navigation|menu|mipmap)[^/]*/[^/]+\.xml$")
+SHARED_SOURCE_RE = re.compile(r"(?:^|/)src/(?!android)\w+(?:Main|Test)/")
+
+
+def is_android_file(project, f: str) -> bool:
+    """A native Android file: the manifest, a resource, R8 rules, code that imports
+    Android, or Kotlin or Java in a module that uses the Android Gradle plugin."""
+    p = Path(f)
+    name, ext = p.name.lower(), p.suffix.lower()
+    if name in ("androidmanifest.xml", "proguard-rules.pro", "consumer-rules.pro") or ext == ".keep" and p.parent.name == "keepRules" \
+            or ANDROID_RES_RE.search(f):
+        return True
+    build = ext in (".gradle", ".kts") or name == "libs.versions.toml"
+    if not build and ext not in (".kt", ".java"):
+        return False
+    root = Path(project).resolve()
+    full = (root / f).resolve()
+    if root not in full.parents:
+        return False
+    folders = list(_up_to_root(root, full))
+    if build:
+        # android/ inside a Flutter or React Native app belongs to that framework.
+        if any(d.name == "android" and any((d.parent / m).is_file() for m in ("pubspec.yaml", "package.json"))
+               for d in folders if d != root):
+            return False
+        return ANDROID_PLUGIN_RE.search(_read_small(full)) is not None
+    if ANDROID_IMPORT_RE.search(_read_small(full)):
+        return True
+    if SHARED_SOURCE_RE.search(f):
+        return False
+    for d in folders:
+        for m in ("build.gradle.kts", "build.gradle"):
+            if (d / m).is_file():
+                return ANDROID_PLUGIN_RE.search(_read_small(d / m)) is not None
+    return False
 
 
 def without_next(project, f: str) -> bool:
