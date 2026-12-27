@@ -545,7 +545,10 @@ def run_command(name: str, cmd: str, cwd: Path, env: dict, timeout: int, custom:
     if m:
         res.missing = m.group(1) or (f"cargo {m.group(2)}" if m.group(2) else f"the Rust toolchain {m.group(3)}")
         return res
-    res.diags, ignored = parse(res.output)
+    res.missing = gradle_missing(res.output, cmd) if res.rc else None
+    if res.missing:
+        return res
+    res.diags, ignored = parse(res.output + lint_reports(res.output, cwd))
     if "gofmt" in cmd:
         res.diags += gofmt_diags(res.output, "error" if res.rc else "warning")
     kept = [d for d in res.diags if not _vendored(d[1])]
@@ -636,6 +639,47 @@ def uv_note(spec: str) -> str:
     return f"cook: this project needs uv {want}; run `uv self update`."
 
 
+RX_NO_JAVA = re.compile(r"Unable to locate a Java Runtime|(?m:^ERROR: JAVA_HOME is )")
+RX_NO_LIBS = re.compile(r"Could not resolve all (?:files|artifacts|dependencies)|No cached version of |Could not GET '"
+                        r"|was not found in any of the following sources")
+
+
+def gradle_missing(out: str, cmd: str) -> str | None:
+    """What a Gradle or ktlint run lacked to check anything (v1.25.0). Not when the output
+    holds a finding: then some of the code was checked."""
+    if not re.search(r"\bgradlew?\b|\bktlint\b", cmd):
+        return None
+    if RX_NO_JAVA.search(out):
+        return "Java"
+    m = re.search(r"(?:Cannot find a Java installation|No matching toolchains?)[^\n]*languageVersion=(\d+)", out)
+    if m:
+        return f"Java {m.group(1)}"
+    if 'Exception in thread "main"' in out and cmd.startswith("ktlint"):
+        return "a ktlint that works"
+    if "SDK location not found" in out:
+        return "the Android SDK"
+    if RX_NO_LIBS.search(out) and not parse(out)[0]:
+        return "a library this build needs"
+    return None
+
+
+RX_LINT_REPORT = re.compile(r"full lint text report is located at:\s*\n\s*(\S.*\.txt)\s*$", re.M)
+
+
+def lint_reports(out: str, cwd: Path) -> str:
+    """Android Lint prints only its first problem; the rest is in a text file per module."""
+    text = ""
+    for rel in RX_LINT_REPORT.findall(out)[:20]:
+        try:
+            body = (cwd / rel).read_text(encoding="utf-8", errors="replace")[:400_000]
+        except OSError:
+            continue
+        for prefix in {str(cwd), os.path.realpath(cwd)}:
+            body = body.replace(prefix.rstrip("/") + "/", "")
+        text += "\n" + body
+    return text
+
+
 RX_RUSTUP_MISSING = re.compile(r"error: '([\w-]+)' is not installed for the toolchain|error: no such command: `(clippy|fmt|deny)`"
                               r"|error: toolchain '([^']+)' is not installed")
 
@@ -673,8 +717,8 @@ RX_CARGO_SUMMARY = re.compile(r"^(?:could not compile |aborting due to |build fa
 RX_GO_FILE = re.compile(r"^(?:\./)?[^\s:]+\.go$")
 RX_GOFMT_DIFF = re.compile(r"^diff (?:-u )?(?:\S+\.orig) (\S+\.go)$")
 # v1.9.0 mobile tools. Formats checked against real output on macOS (dart 3.14,
-# swift 6.3, swift-format, SwiftLint 0.65); flutter / Gradle / Kotlin from their
-# documented formats (not installed here).
+# swift 6.3, swift-format, SwiftLint 0.65); Kotlin 2.5, Android Lint 9.5, detekt 1.23
+# and 2.0 alpha, ktlint 2.0 from real output (v1.25.0); flutter from its documented format.
 RX_DART = re.compile(r"^\s*(error|warning|info) - (\S+?):(\d+):(\d+) - (.+?)(?: - ([a-z][a-z0-9_]*))?\s*$")
 RX_FLUTTER = re.compile(r"^\s*(error|warning|info) [•-] (.+?) [•-] (\S+?):(\d+):(\d+) [•-] ([a-z][a-z0-9_]*)\s*$")
 RX_DART_FMT = re.compile(r"^Changed (\S.*\.dart)$")
@@ -881,6 +925,12 @@ def deny_reason(rel: str, part: dict, cook_owned: bool) -> str:
         hint = "For dependencies use `go get <module>` / `go mod tidy` via Bash."
     elif name in ("Cargo.toml", "Cargo.lock"):
         hint = "For dependencies use `cargo add` / `cargo remove` / `cargo update <name>` via Bash."
+    elif name == "gradle.lockfile":
+        hint = "After a dependency change run `./gradlew dependencies --write-locks` via Bash."
+    elif rel.startswith("gradle/wrapper/") or name in ("gradlew", "gradlew.bat"):
+        hint = "To change the Gradle version run `./gradlew wrapper --gradle-version <version>` via Bash."
+    elif "baseline" in name and pm == "gradle":
+        hint = "A baseline hides every problem that exists now."
     else:
         hint = ""
     if is_custom(part):
@@ -1100,6 +1150,57 @@ def hidden_checks(data: dict, file: Path, cmds: dict) -> list[str]:
         if new(lambda m: not m.group(1) and not re.search(r"\breason\s*=", m.group(3))):
             out.append("this edit silenced a lint without a reason. Fix the code, or say why it is right: "
                        "`#[expect(<lint>, reason = \"...\")]`.")
+    if file.suffix in (".kt", ".kts") and cmds.get("floorFile"):
+        out += kotlin_hidden(before, after, file)
+    return out
+
+
+RX_KT_FILE_SUPPRESS = re.compile(r"@file:\s*(?:\[[^\]]*)?Suppress(?:Lint)?\b")
+RX_KT_SUPPRESS = re.compile(r"@(?:field:|get:|set:|param:)?Suppress(?:Lint)?\s*\(")
+RX_GRADLE_LOOSE = re.compile(r"\babortOnError\s*=\s*false|\bcheckReleaseBuilds\s*=\s*false|\b(?:isI|i)gnoreFailures\s*=\s*true"
+                             r"|\ballWarningsAsErrors\s*=\s*false|\bignoreWarnings\s*=\s*true|\bdisable\s*(?:\+=|\.add)"
+                             r"|-Xwarning-level=\S+:disabled")
+
+
+def _bare_suppress(text: str) -> int:
+    """@Suppress annotations with no comment beside or just above them."""
+    lines = text.splitlines()
+    return sum(1 for i, ln in enumerate(lines) if RX_KT_SUPPRESS.search(ln) and "//" not in ln and "*/" not in ln
+               and not (i and lines[i - 1].strip().startswith(("//", "*", "/*"))))
+
+
+def kotlin_hidden(before: str, after: str, file: Path) -> list[str]:
+    out = []
+    count = lambda rx: len(rx.findall(after)) - len(rx.findall(before))  # noqa: E731
+    if count(RX_KT_FILE_SUPPRESS) > 0:
+        out.append("this edit added `@file:Suppress`, which switches a check off for the whole file. Fix the code, or put "
+                   "`@Suppress` on the one item that needs it, with a comment that says why.")
+    elif _bare_suppress(after) > _bare_suppress(before):
+        out.append("this edit silenced a check without a reason. Fix the code, or add a comment that says why it is right.")
+    if file.name.endswith(".gradle.kts") and count(RX_GRADLE_LOOSE) > 0:
+        out.append("this edit makes the build ignore problems (such as `abortOnError = false` or a disabled check). Undo it "
+                   "and fix the code. If it really must change, ask the user.")
+    return out
+
+
+RX_GRADLE_RUN = re.compile(r"(\./gradlew|gradle)((?: [\w:-]+)+)")
+
+
+def join_gradle(jobs: list[tuple]) -> list[tuple]:
+    """Two Gradle runs in one project wait for each other, so a part's checks become one run."""
+    out: list[tuple] = []
+    for job in jobs:
+        part, name, cmd, proot, env = job
+        m = RX_GRADLE_RUN.fullmatch(cmd.strip())
+        i = next((i for i, o in enumerate(out) if m and o[0] is part and RX_GRADLE_RUN.fullmatch(o[2].strip())
+                  and o[2].split()[0] == m.group(1)), None)
+        if i is None:
+            out.append(job)
+            continue
+        words = list(dict.fromkeys(out[i][2].split() + m.group(2).split()))
+        tasks = [w for w in words[1:] if not w.startswith("--")]
+        flags = [w for w in dict.fromkeys([*words, "--continue"]) if w.startswith("--")]
+        out[i] = (part, f"{out[i][1]} + {name}", " ".join([words[0], *tasks, *flags]), proot, env)
     return out
 
 
@@ -1267,6 +1368,7 @@ def mode_stop(data: dict) -> int:
                 continue   # Clippy compiles the same code, and Cargo would run the two one after the other
             if isinstance(cmd, str) and cmd.strip():
                 jobs.append((part, name, cmd, proot, env))
+    jobs = join_gradle(jobs)
     if not jobs:
         if pre_note:
             emit({"systemMessage": pre_note[0]})

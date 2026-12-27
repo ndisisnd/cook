@@ -1181,6 +1181,82 @@ class HookTest(unittest.TestCase):
         self.assertEqual(cook_hook.failure_summary(GRADLE_NOISE, "./gradlew lint", 1),
                          "Execution failed for task ':app:lint'.")
 
+    # ---- v1.25.0: Kotlin
+    def kotlin(self, commands, off=()):
+        Proj(self.proj_dir, {}, parts=[{"root": ".", "stack": "kotlin", "packageManager": "gradle", "off": list(off),
+                                        "protectedFiles": ["gradle/wrapper/**", "**/*baseline*.xml"],
+                                        "fileGlobs": ["**/*.kt", "**/*.kts"], "commands": commands}])
+
+    def gradlew(self, body):
+        f = self.proj_dir / "gradlew"
+        f.write_text(f"#!/bin/sh\necho \"$*\" >> ran\n{body}\n")
+        f.chmod(0o755)
+
+    def kotlin_stop(self):
+        out = self.run_hook("stop", self.ev("Stop"), env_extra={"COOK_HOOK_STOP_ALWAYS": "1"})[1]
+        return out["systemMessage"] if out else ""
+
+    def test_kotlin_checks_share_one_gradle_run(self):
+        self.kotlin({"typecheck": "./gradlew testClasses --continue", "lint": "./gradlew ktlintCheck detektMain --continue"})
+        self.gradlew("exit 0")
+        self.assertEqual(self.kotlin_stop(), "")
+        self.assertEqual((self.proj_dir / "ran").read_text(), "testClasses ktlintCheck detektMain --continue\n")
+
+    def test_android_lint_shows_every_problem_in_the_report(self):
+        self.kotlin({"lint": "./gradlew lint --continue"})
+        rep = self.proj_dir / "app/build/lint-results-debug.txt"
+        rep.parent.mkdir(parents=True)
+        one = f"{self.proj_dir}/app/A.kt:3: Error: Missing super call [MissingSuperCall]"
+        rep.write_text(f"{one}\n{self.proj_dir}/app/B.kt:9: Error: Needs API 28 [NewApi]\n2 errors\n")
+        self.gradlew(f"echo 'Lint found 2 errors. First failure:'; echo '{one}'; echo 'The full lint text report is located at:'; "
+                     f"echo '  {rep}'; exit 1")
+        msg = self.kotlin_stop()
+        self.assertIn("app/A.kt:3 error Missing super call (MissingSuperCall)", msg)
+        self.assertIn("app/B.kt:9 error Needs API 28 (NewApi)", msg)
+        self.assertIn("2 errors", msg)
+
+    def test_a_gradle_run_that_checked_nothing_is_not_a_finding(self):
+        self.kotlin({"typecheck": "./gradlew testClasses --continue"})
+        for says, want in (("Unable to locate a Java Runtime.", "Java"),
+                           ("ERROR: JAVA_HOME is set to an invalid directory: /nope", "Java"),
+                           ("> SDK location not found. Define one", "the Android SDK"),
+                           ("> Cannot find a Java installation on your machine matching: {languageVersion=17, x}", "Java 17"),
+                           ("> Could not resolve all files for configuration x", "a library this build needs")):
+            with self.subTest(want):
+                self.gradlew(f"echo '{says}'; exit 1")
+                self.assertIn(f"typecheck skipped ({want} not installed)", self.kotlin_stop())
+        self.gradlew("echo 'e: file:///p/A.kt:1:2 Bad type'; echo '> Could not resolve all files for x'; exit 1")
+        self.assertIn("Bad type", self.kotlin_stop())
+
+    def test_a_ktlint_crash_is_not_a_finding(self):
+        self.kotlin({"lintFile": "ktlint {file}"})
+        (self.proj_dir / "bin").mkdir()
+        k = self.proj_dir / "bin" / "ktlint"
+        k.write_text("#!/bin/sh\necho 'Exception in thread \"main\" java.lang.ExceptionInInitializerError'; exit 1\n")
+        k.chmod(0o755)
+        (self.proj_dir / "a.kt").write_text("")
+        out = self.run_hook("post-edit", self.ev("PostToolUse", "a.kt"), env_extra={"PATH": f"{k.parent}:/usr/bin:/bin"})[1]
+        self.assertNotIn("decision", out or {})
+
+    def test_kotlin_silenced_checks_are_reported(self):
+        self.kotlin({"floorFile": "true {file}"})
+        for f in ("a.kt", "build.gradle.kts"):
+            (self.proj_dir / f).write_text("")
+
+        def post(old, new, file="a.kt"):
+            e = self.ev("PostToolUse", file)
+            e["tool_input"].update(old_string=old, new_string=new)
+            out = self.run_hook("post-edit", e)[1]
+            return out["reason"] if out else ""
+        self.assertIn("whole file", post("x", '@file:Suppress("a")\nx'))
+        self.assertIn("without a reason", post("x", '@SuppressLint("NewApi")\nx'))
+        self.assertEqual(post("x", '@Suppress("a") // checked above\nx'), "")
+        self.assertEqual(post("x", '// checked above\n@Suppress("a")\nx'), "")
+        self.assertEqual(post('@Suppress("a") x', '@Suppress("a") y'), "")
+        for loose in ("abortOnError = false", "ignoreFailures = true", 'disable += "NewApi"'):
+            self.assertIn("ignore problems", post("x", loose, "build.gradle.kts"))
+        self.assertEqual(post("x", 'implementation("a:b:1")', "build.gradle.kts"), "")
+
     # ---- v1.9.0: lock v2 per-part opt-outs (hook contract)
     def _v2(self, parts: list, **top) -> None:
         (self.proj_dir / ".cook").mkdir(exist_ok=True)

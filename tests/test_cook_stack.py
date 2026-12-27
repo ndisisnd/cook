@@ -767,7 +767,7 @@ class PartsBase(Base):
         # These tests cover custom stacks, with Go as the language cook had no stack
         # for. v1.11.0 ships one, so hide it here; TestGoStack covers the real stack.
         self._orig_stacks = cook_stack.load_stacks
-        cook_stack.load_stacks = lambda: {k: v for k, v in self._orig_stacks().items() if k not in ("go", "rust")}
+        cook_stack.load_stacks = lambda: {k: v for k, v in self._orig_stacks().items() if k not in ("go", "rust", "kotlin")}
         self.bin = self.tmp / "bin"
         self.bin.mkdir()
         for tool in ("go", "gofmt"):
@@ -1447,6 +1447,118 @@ class TestGoStack(Base):
             "floor.template-unescaped-variable")
         self.assertEqual((row["choice"], row["option"]), ("ADD", "on"))
         self.assertEqual(row["why"], "built from your code: a.go:9 matches (+1 more)")
+
+
+class TestKotlinStack(Base):
+    """v1.25.0: the shipped kotlin stack. Fake java / ktlint / ast-grep on PATH and a fake ./gradlew."""
+
+    SERVER = 'plugins { kotlin("jvm") version "2.5.0" }\n'
+
+    def setUp(self):
+        super().setUp()
+        cook_stack.load_layer = self._orig_layer
+        self.bin = self.tmp / "bin"
+        self.bin.mkdir()
+        self._env = {k: os.environ.get(k) for k in ("PATH", "JAVA_HOME")}
+        os.environ["PATH"] = f"{self.bin}:/usr/bin:/bin"
+        os.environ.pop("JAVA_HOME", None)
+        self.write("build.gradle.kts", self.SERVER)
+        self.write("src/main/kotlin/A.kt", "val a = 1\n")
+        self.tool("java", "echo 'openjdk version \"21.0.13.1\"' >&2")
+        self.tool("ast-grep", "echo 'ast-grep 0.51.4'")
+        self.tool("ktlint", "exit 0")
+        self.gradlew("exit 0")
+
+    def tearDown(self):
+        for k, v in self._env.items():
+            os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        super().tearDown()
+
+    def tool(self, name, body, folder=None):
+        f = (folder or self.bin) / name
+        f.write_text(f"#!/bin/sh\n{body}\n")
+        f.chmod(0o755)
+
+    def gradlew(self, body):
+        self.tool("gradlew", body, self.root)
+
+    def plan(self, **kw):
+        return cook_stack.plan_setup(self.root, "kotlin", None, **kw)
+
+    def lock_part(self):
+        return json.loads((self.root / ".cook/stack.lock.json").read_text())["parts"][0]
+
+    def test_new_server(self):
+        p = self.plan()
+        self.assertEqual((p.pm, p.blockers, p.install, p.packages), ("gradle", [], [], []))
+        self.assertEqual({k: p.commands[k] for k in ("typecheck", "lintFile", "test")},
+                         {"typecheck": "./gradlew testClasses --continue", "test": "./gradlew test",
+                          "lintFile": "ktlint --relative --log-level=none {file}"})
+        self.assertNotIn("lint", p.commands)
+        self.assertIn(".editorconfig", {op["path"] for op in p.ops if op["kind"] == "create"})
+
+    def test_android_lint_replaces_the_compile_check(self):
+        self.write("build.gradle.kts", 'plugins { id("com.android.application") }\n')
+        cmds = self.plan().commands
+        self.assertEqual((cmds.get("typecheck"), cmds["lint"]), (None, "./gradlew lint --continue"))
+
+    def test_ktlint_per_edit_only_where_it_fits(self):
+        def got():
+            p = self.plan()
+            return "lintFile" in p.commands, ".editorconfig" in {op["path"] for op in p.ops}, " ".join(p.report)
+        self.write(".editorconfig", "[*]\nindent_size = 2\n")
+        self.assertEqual(got()[:2], (False, False))
+        self.write(".editorconfig", "[*.kt]\nktlint_code_style = android_studio\n")
+        self.assertEqual(got()[:2], (True, False))
+        (self.root / ".editorconfig").unlink()
+        self.write("src/main/kotlin/Big.kt", "// line\n" * 1200)
+        self.assertEqual(got()[:2], (False, False))
+        (self.root / "src/main/kotlin/Big.kt").unlink()
+        self.tool("ktlint", "[ \"$1\" = --version ] && echo 2.0.0 && exit 0; exit 1")   # the broken 2.0.0 Mac program
+        self.assertEqual((got()[0], "fails on a correct file" in got()[2]), (False, True))
+        (self.bin / "ktlint").unlink()
+        self.assertIn("ktlint is not installed", got()[2])
+        self.write("build.gradle.kts", self.SERVER + 'plugins { id("org.jlleitschuh.gradle.ktlint") }\n')
+        self.assertIn("ktlintCheck", self.plan().commands["lint"])
+
+    def test_java_only_projects_stay_custom(self):
+        self.write("build.gradle.kts", "plugins { java }\n")
+        self.assertIn("kotlin", cook_stack.detect_stacks(self.root, cook_stack.load_stacks()))
+        (self.root / "src/main/kotlin/A.kt").unlink()
+        self.assertNotIn("kotlin", cook_stack.detect_stacks(self.root, cook_stack.load_stacks()))
+
+    def test_blockers(self):
+        self.tool("java", "echo 'openjdk version \"11.0.2\"' >&2")
+        self.assertIn("Java 11.0.2 is older", self.plan().blockers[0])
+        self.tool("java", "echo 'Unable to locate a Java Runtime.' >&2; exit 1")
+        (self.root / "gradlew").unlink()
+        (self.bin / "ast-grep").unlink()
+        text = " ".join(self.plan().blockers)
+        for word in ("Java was not found", "no Gradle wrapper", "ast-grep"):
+            self.assertIn(word, text)
+
+    def test_a_missing_task_is_left_out_and_an_untried_command_is_kept(self):
+        self.write("build.gradle.kts", 'plugins { id("com.android.application"); id("io.gitlab.arturbosch.detekt") }\n')
+        self.gradlew("case \"$*\" in *detektMain*) echo \"Task 'detektMain' not found in root project 'x'.\"; exit 1;; esac; exit 0")
+        self.commit()
+        code, out = run(self.root, "setup", "--apply")
+        self.assertEqual(code, 0, out)
+        self.assertIn("no Gradle task detektMain", out)
+        self.assertEqual(self.lock_part()["commands"]["lint"], "./gradlew lint --continue")
+        self.gradlew("echo '> SDK location not found. Define one'; exit 1")
+        code, out = run(self.root, "update", "--apply", "--force")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.lock_part()["commands"]["lint"], "./gradlew lint detektMain --continue")
+
+    def test_apply_and_remove(self):
+        self.commit()
+        code, out = run(self.root, "setup", "--apply")
+        self.assertEqual(code, 0, out)
+        self.assertEqual((self.lock_part()["stack"], self.lock_part()["packageManager"]), ("kotlin", "gradle"))
+        self.assertTrue((self.root / ".claude/skills/cook-kotlin/SKILL.md").is_file())
+        code, out = run(self.root, "remove", "--apply")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(porcelain(self.root), [])
 
 
 class TestRustStack(Base):

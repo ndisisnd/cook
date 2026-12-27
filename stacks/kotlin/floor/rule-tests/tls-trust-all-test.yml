@@ -1,0 +1,14 @@
+id: tls-trust-all
+valid:
+  - "class T : X509TrustManager { override fun checkServerTrusted(c: Array<X509Certificate>, a: String) { d.checkServerTrusted(c, a) } }"
+  - "val v = HostnameVerifier { h, _ -> h == \"a\" }"
+  - "fun verify(a: String): Boolean = true"
+invalid:
+  - "class T : X509TrustManager { override fun checkServerTrusted(c: Array<X509Certificate>, a: String) {} }"
+  - "class T : X509TrustManager { override fun checkServerTrusted(c: Array<X509Certificate>, a: String) = Unit }"
+  - "val t = object : X509TrustManager { override fun checkServerTrusted(c: Array<X509Certificate>, a: String) { /* ok */ } }"
+  - "val v = HostnameVerifier { _, _ -> true }"
+  - "b.hostnameVerifier { _, _ -> true }"
+  - "val v = object : HostnameVerifier { override fun verify(h: String, s: SSLSession): Boolean = true }"
+  - "b.setSSLHostnameVerifier(NoopHostnameVerifier.INSTANCE)"
+  - "b.trustManager(InsecureTrustManagerFactory.INSTANCE)"

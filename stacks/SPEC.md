@@ -23,7 +23,7 @@ All paths use `/`. No path may be absolute or contain `..`.
 |---|---|---|---|
 | `name` | yes | string, `^[a-z][a-z0-9-]*$` | Stack name. Must match the folder name. |
 | `version` | yes | string, `X.Y.Z` | Stack version. Config file headers name it as `cook <name> stack <version>`. |
-| `language` | no | `"typescript"`, `"python"`, `"go"` or `"rust"` | The ecosystem. It decides the package manager family. Missing means `"typescript"` (web 0.2.0 and earlier had no `language`). `go` and `rust` stacks install nothing (see "Go stacks" and "Rust stacks"). |
+| `language` | no | `"typescript"`, `"python"`, `"go"`, `"rust"` or `"kotlin"` | The ecosystem. It decides the package manager family. Missing means `"typescript"` (web 0.2.0 and earlier had no `language`). `go`, `rust` and `kotlin` stacks install nothing (see "Go stacks", "Rust stacks" and "Kotlin stacks"). |
 | `last_reviewed` | no | `YYYY-MM-DD` | When the versions were last checked. |
 | `targets` | no | object of strings | Tool versions the stack was built for. Information only. Keys are free. |
 
@@ -32,7 +32,7 @@ All paths use `/`. No path may be absolute or contain `..`.
 | Field | Required | Type | Meaning |
 |---|---|---|---|
 | `files` | yes | array of `{ "from", "to" }` | Files copied into a fresh project. `from` is in the stack folder. `to` is in the part root and may be nested (`.ast-grep/rules/x.yml`). Each `to` is used once. In layered mode a harness does not overwrite a file that already exists; it uses `layer` for it instead, or reports it. |
-| `devDependencies` | yes when `language` is `typescript` (not allowed to be required for `python`, `go` or `rust`) | object `name → version range` | npm dev dependencies, installed with the project's package manager (npm, pnpm, yarn or bun, picked from the lockfile). Python stacks keep their dev tools in the copied `pyproject.toml` instead. |
+| `devDependencies` | yes when `language` is `typescript` (not allowed to be required for `python`, `go`, `rust` or `kotlin`) | object `name → version range` | npm dev dependencies, installed with the project's package manager (npm, pnpm, yarn or bun, picked from the lockfile). Python stacks keep their dev tools in the copied `pyproject.toml` instead. |
 | `installTools` | no | array of package specs | Packages the security floor needs. Installed in both fresh and layered mode, as dev dependencies, skipped when already present. npm specs (`@ast-grep/cli@~0.51.4`) for `typescript`, PEP 508 specs (`ast-grep-cli>=0.51.2,<0.52`, added with `uv add --dev`) for `python`. |
 | `gitignore` | no | array of lines | Lines appended to the project's `.gitignore`. Append only lines that are missing. Never remove or reorder lines. |
 
@@ -127,7 +127,7 @@ Rules for every command:
 - **`{file}`** is replaced with the path of one file, relative to the part root, shell-quoted.
 - **`{tag}`** is replaced with a criterion id, shell-quoted where it stands alone.
 - **Exit code 0** means clean. **Any other exit code** means findings or failure. One exception: `testByTag` exit 5 means "no test has this tag" (pytest's no-tests code).
-- **Tool lookup**: for `typescript` stacks, `node_modules/.bin` of the part root is put first on `PATH`, so bare names (`eslint`, `tsc`, `ast-grep`) resolve to the project's own copies. `python` stacks run tools through `uv run`. `go` stacks run `go`, `golangci-lint` and `ast-grep` from `PATH`, and `rust` stacks run `cargo`, `rustfmt` and `ast-grep` from `PATH`.
+- **Tool lookup**: for `typescript` stacks, `node_modules/.bin` of the part root is put first on `PATH`, so bare names (`eslint`, `tsc`, `ast-grep`) resolve to the project's own copies. `python` stacks run tools through `uv run`. `go` stacks run `go`, `golangci-lint` and `ast-grep` from `PATH`, `rust` stacks run `cargo`, `rustfmt` and `ast-grep` from `PATH`, and `kotlin` stacks run the project's `./gradlew` (or `gradle`), `ktlint` and `ast-grep`.
 - **Warnings**: web `lint` uses `--max-warnings 0`, so warnings also give a non-zero exit. A hook that only warns should still tell warnings and errors apart when it reports.
 - A harness may resolve commands differently per project (for example extra `--config` flags in layered mode). It records the resolved commands in its lock file and runs those.
 
@@ -153,6 +153,21 @@ A `rust` stack also installs nothing. `rustc`, Clippy, rustfmt and `ast-grep` mu
 - **A benchmark that needs nightly Rust** stops a whole Clippy run, so benchmarks are left out of `lint` in a project that has one.
 - **`lint` and `test` run the project's build scripts and macros.** Do not set the stack up in a repository you do not trust.
 - **A file that no `mod` line includes, or that `#[cfg(...)]` leaves out, is not checked by Clippy.** Formatting and the floor still read it.
+
+## Kotlin stacks (v1.25.0)
+
+A `kotlin` stack covers Android apps and other Gradle projects (servers, libraries, tools) that have Kotlin code. It installs nothing and changes no build file. A Gradle project with only Java code gets a custom stack.
+
+- **Tools.** Java (from `JAVA_HOME`, then `PATH`), `./gradlew` or `gradle`, and `ast-grep` are needed; `ktlint` is optional. A harness tests `ktlint` on a correct snippet: the Mac program of ktlint 2.0.0 that needs no Java prints its version and then crashes on every file.
+- **Commands depend on the project.** An Android project runs `lint` and no `typecheck`, because Android Lint compiles the code. Others run `testClasses`, or `jvmTestClasses` and `allTests` in a multiplatform project. `ktlintCheck`, `ktfmtCheck`, `spotlessCheck` and `detektMain` join `lint` when the build has the plugin. A harness tries them once and leaves out a task the build does not have.
+- **`detektMain`, not `detekt`.** Plain `detekt` skips every rule that needs type information, and passes without a message. A multiplatform project uses `detektJvmMain` (detekt 1) or `detektMainJvm` (detekt 2). detekt 1 has no such task on Android Gradle Plugin 9, so detekt is left out there.
+- **`lintFile` runs ktlint only in a new project (at most 1,000 lines of Kotlin), or where `.editorconfig` has `ktlint_` settings**, and never beside a Gradle formatter plugin, which pins its own version.
+- **One Gradle run at a time.** Two runs in one project wait for each other, so the end-of-turn hook joins `typecheck` and `lint` into one run with `--continue`.
+- **Android Lint prints only its first problem.** The hook reads the rest from the text report that the output names.
+- **A run that checked nothing is reported as skipped, not as a finding**: no Java, the wrong Java version, no Android SDK, a library that could not be downloaded, or a ktlint crash.
+- **A command that setup could not try is kept**, with a note. Setup works offline, so a fresh clone has no libraries yet.
+- **`build.gradle.kts` and `libs.versions.toml` are not in `protectedFiles`**, because an agent needs them for normal work. The after-edit hook reports an edit that makes the build ignore problems, and new `@Suppress` or `@SuppressLint` without a reason.
+- **Every Gradle command runs the project's build scripts.** Do not set the stack up in a repository you do not trust.
 
 ## Pieces (v1.9.0)
 
@@ -266,7 +281,7 @@ A custom stack is a stack cook builds for one part of one repo, from the checks 
 2. **Prove.** Run each detected command once, in the part root, with the same tool lookup the hooks use. Per slot, the first command that works is kept:
    - exit 0 → kept, proof `passed`;
    - a non-zero exit with output that is not a "broken" sign → kept, proof `findings` (the tool works and found problems in the code);
-   - **dropped**, with a one-line reason: exit 126/127, a time-out, "command not found", a missing make target / npm script / task, a program make or npm could not start (`make: X: No such file or directory`, `Command not found`, `spawn X ENOENT`), a Go or Rust toolchain, Go modules or crates that would have to be downloaded, no files to check ("no Go files", "matched no packages"), a tool that cannot load its own config, or a non-zero exit with no output at all. `lintFile` is tried on one existing file of the part; with no such file it is dropped.
+   - **dropped**, with a one-line reason: exit 126/127, a time-out, "command not found", a missing make target / npm script / task, a program make or npm could not start (`make: X: No such file or directory`, `Command not found`, `spawn X ENOENT`), a Go, Rust or Java toolchain, Go modules, crates or Gradle libraries and plugins that would have to be downloaded, a Gradle build file that does not load, no files to check ("no Go files", "matched no packages"), a tool that cannot load its own config, or a non-zero exit with no output at all. `lintFile` is tried on one existing file of the part; with no such file it is dropped.
    - `test` is never run (hooks never run tests). It is kept if detected, with proof `not-run`.
    - Proof never uses the network and keeps tool caches out of the project: Go runs with `GOTOOLCHAIN=local`, `GOPROXY=off` and `GOFLAGS=-mod=readonly` (a `go` line newer than the installed Go is then dropped as "needs go X"), Cargo runs with `CARGO_NET_OFFLINE=true` and `RUSTUP_AUTO_INSTALL=0`, and `CARGO_TARGET_DIR`, `MYPY_CACHE_DIR`, `RUFF_CACHE_DIR` point at a temporary folder deleted afterwards. These settings apply to the proof runs only: the saved commands, and the hooks that run them, use the project's normal environment.
    - Anything new the proof runs leave in the part (its top-level entries and the files git lists as untracked or ignored, compared before and after) is reported as `leftovers` so setup can show it. cook never deletes project files. `leftovers` is a report, not a field of the stack file.

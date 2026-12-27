@@ -654,6 +654,39 @@ def _is_android(folder: Path) -> bool:
                for m in ("AndroidManifest.xml", "src/main/AndroidManifest.xml"))
 
 
+def uses_kotlin(folder: Path) -> bool:
+    """A Gradle project that has Kotlin code, or whose build applies Kotlin (a new,
+    empty project). A Java project with .kts build files is not one."""
+    if RX_KOTLIN_BUILD.search(_gradle_text(folder) + "\n" + _read_text(folder / "gradle" / "libs.versions.toml")):
+        return True
+    return next(kotlin_sources(folder), None) is not None
+
+
+RX_KOTLIN_BUILD = re.compile(r"org\.jetbrains\.kotlin|\bkotlin\(\s*[\"'](?:jvm|android|multiplatform)|plugins\.kotlin\b|kotlin-gradle-plugin")
+
+
+def kotlin_sources(folder: Path):
+    for d, dirs, files in os.walk(folder):
+        dirs[:] = [x for x in dirs if x not in ("build", "node_modules", "buildSrc") and not x.startswith(".")]
+        yield from (Path(d) / f for f in files if f.endswith(".kt"))
+
+
+def gradle_tasks(folder: Path) -> tuple[str, list[str], list[str]]:
+    """(compile task or "", check tasks, test tasks) a Gradle project's build files point to. A
+    task can still be missing (a plugin applied to one module only): the proof run decides."""
+    text = _gradle_text(folder)
+    android = _is_android(folder)
+    kmp = "multiplatform" in text
+    checks = ["lint"] if android else []
+    for word, task in (("ktlint", "ktlintCheck"), ("ktfmt.gradle", "ktfmtCheck"), ("spotless", "spotlessCheck"),
+                       ("detekt", "detektMain")):   # plain `detekt` skips every rule that needs types
+        if word in text and not (word == "ktlint" and "spotless" in text):   # Spotless runs ktlint itself
+            if word == "detekt" and kmp:   # the task name changed in detekt 2
+                task = "detektMainJvm" if "dev.detekt" in text else "detektJvmMain"
+            checks.append(task)
+    return ("" if android else "jvmTestClasses" if kmp else "testClasses"), checks, ["allTests" if kmp else "test"]
+
+
 def _gradle_rows(folder: Path) -> list[Candidate]:
     """Android: `lint`. Other Gradle projects: compile main and test code
     (`lint` is an Android task they don't have). Then ktlint / detekt only when
@@ -673,8 +706,9 @@ def _gradle_rows(folder: Path) -> list[Candidate]:
         rows.append(Candidate("lint", f"{g} ktlintCheck", builds[0]))
     detekt_conf = [p for p in ("detekt.yml", "config/detekt/detekt.yml") if (folder / p).is_file()]
     if "detekt" in text or detekt_conf:
-        rows.append(Candidate("lint", f"{g} detekt", detekt_conf[0] if detekt_conf else builds[0],
-                              protects=detekt_conf))
+        for task in ("detektMain", "detekt"):   # detektMain also runs the rules that need types
+            rows.append(Candidate("lint", f"{g} {task}", detekt_conf[0] if detekt_conf else builds[0],
+                                  protects=detekt_conf))
     rows.append(Candidate("test", f"{g} test", builds[0]))
     return rows
 
@@ -918,6 +952,15 @@ BROKEN = NOT_FOUND + [
     (re.compile(r"No lintable files found"), "SwiftLint found no Swift files"),
     (re.compile(r"Could not read configuration|Invalid configuration"), "SwiftLint config could not be loaded"),
     (re.compile(r"Task '([\w:-]+)' not found in (?:root )?project"), "Gradle has no task {0}"),
+    (re.compile(r"No cached version of .* available for offline mode"),
+     "Gradle dependencies are not downloaded yet (build once, then set up again)"),
+    (re.compile(r"Plugin \[id: '([^']+)'[^\n]* was not found in any of the following sources"),
+     "Gradle plugin {0} is not downloaded yet (build once, then set up again)"),
+    # The build script itself failed, so no code was checked.
+    (re.compile(r"\* Where:\s*\n(?:Build|Settings|Initialization) file '(?:[^'\n]*/)?([^'/\n]+)'"), "{0} does not load in Gradle"),
+    (re.compile(r"(?:Cannot find a Java installation|No matching toolchains?)[^\n]*languageVersion=(\d+)"),
+     "the build asks for Java {0}, which is not installed"),
+    (re.compile(r"SDK location not found"), "the Android SDK was not found (set ANDROID_HOME, or sdk.dir in local.properties)"),
     (re.compile(r"No connection to gradle server|Could not (?:resolve|download) .*(?:offline|No cached version)"),
      "Gradle dependencies are not downloaded yet (build once, then set up again)"),
     (re.compile(r"(?m)^ERROR: JAVA_HOME|Unable to locate a Java Runtime"), "no Java runtime for Gradle"),

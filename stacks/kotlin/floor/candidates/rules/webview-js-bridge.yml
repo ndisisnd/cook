@@ -1,0 +1,9 @@
+# cook kotlin security floor, candidate rule: added only when the project's code uses an Android WebView.
+id: webview-js-bridge
+language: kotlin
+severity: error
+ignores: ["**/src/test/**", "**/src/*Test/**", "**/test/**", "**/tests/**", "**/build/**", "**/node_modules/**"]
+message: 'Every page the WebView loads, in every frame, can call this object. Use WebViewCompat.addWebMessageListener with a fixed list of allowed origins.'
+rule:
+  kind: call_expression
+  has: { kind: navigation_expression, has: { kind: navigation_suffix, regex: '^\??\.\s*addJavascriptInterface$' } }

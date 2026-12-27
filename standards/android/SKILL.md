@@ -2,7 +2,7 @@
 name: android
 description: Native Android app standards. Use when writing or reviewing an Android app or library — activities, ViewModels, saved state, Jetpack Compose, the manifest, intents, WebView, permissions, storage, background work, release builds and Play Store requirements. Kotlin language rules load from the kotlin shelf.
 metadata:
-  targets: "compile API 37 · target API 36–37 · Android Gradle Plugin 9.5 · Compose BOM 2026.12"
+  targets: "compile API 37.1 · target API 36–37 · Android Gradle Plugin 9.5 · Compose BOM 2026.12"
   last_reviewed: 2026-12-27
   triggers:
     files:
@@ -15,15 +15,15 @@ metadata:
 
 # Android
 
-This shelf covers native Android apps and libraries. Kotlin and coroutine rules are in the `kotlin` shelf. Compose, security, build files, and platform and Play Store rules each have a ref.
+This shelf covers native Android apps and libraries. Kotlin rules are in the `kotlin` shelf. Compose, security, builds and Play Store rules each have a ref.
 
 ## Tools first
 
-Run `./gradlew :<module>:lintDebug` and `./gradlew :<module>:testDebugUnitTest`, with the module and build variant that you changed, and fix what they report. Android Lint already checks missing permissions, API levels, exported components and unsafe TLS code. Never add `tools:ignore`, `@SuppressLint` or a lint baseline entry to pass a check without a reason beside it.
+Run `./gradlew :<module>:lintDebug :<module>:testDebugUnitTest`, with the module and variant that you changed, and fix what they report. Android Lint already checks permissions, API levels, exported services and most unsafe TLS code, but not exported activities or a hostname check in a lambda. Never add `tools:ignore`, `@SuppressLint` or a baseline entry without a reason beside it.
 
 ## Critical — State that survives
 
-- **Expect the system to end the app's process whenever it is in the background, and restore what the user would miss.** Use `rememberSaveable` for small interface state, and `SavedStateHandle` in a ViewModel. A ViewModel survives rotation, but not the end of the process. Save IDs and typed text there, not large objects or lists.
+- **Expect the system to end the app's process whenever it is in the background, and restore what the user would miss.** Use `rememberSaveable` for small interface state, and `SavedStateHandle` in a ViewModel. A ViewModel survives rotation, but not the end of the process. Save IDs and typed text, not large objects.
 - **Never keep an `Activity`, `Fragment`, `View` or activity `Context` in a ViewModel, singleton or static field.** It leaks the whole screen. Use the application context where one is needed.
 - **Collect flows with `collectAsStateWithLifecycle()` in Compose, or inside `repeatOnLifecycle(Lifecycle.State.STARTED)` in Views.** Otherwise the app keeps working while nobody sees it.
 - **Give each screen one read-only `StateFlow` of its state.** When the state comes from flows in the data layer, build it with `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)`. Otherwise change a private `MutableStateFlow` with `update { }`. The interface sends events up and never changes state itself.
@@ -60,10 +60,10 @@ Run `./gradlew :<module>:lintDebug` and `./gradlew :<module>:testDebugUnitTest`,
 
 | Older code | Current code for new work |
 |---|---|
-| plugin `org.jetbrains.kotlin.android` | remove it: Android Gradle Plugin 9 has Kotlin built in (keep it if the project sets `android.builtInKotlin=false`) |
+| plugin `org.jetbrains.kotlin.android` | remove it: Android Gradle Plugin 9 has Kotlin built in (keep it if the project sets `android.builtInKotlin=false` and `android.newDsl=false`) |
 | `SharedPreferences` | DataStore |
 | `EncryptedSharedPreferences` (deprecated) | DataStore with `androidx.datastore:datastore-tink`, and its master key in the Android Keystore |
-| `androidx.room` | `androidx.room3`, which needs KSP, coroutines and a `SQLiteDriver` |
+| `androidx.room` | `androidx.room3`, which needs KSP and coroutines |
 | Navigation 2 in a new Compose app | Navigation 3 |
 | `hiltViewModel` from `androidx.hilt.navigation.compose` | `androidx.hilt.lifecycle.viewmodel.compose` |
 | `onBackPressed()` | `OnBackPressedDispatcher` or a Compose back handler; not called on Android 16 and later when targeting API 36 |

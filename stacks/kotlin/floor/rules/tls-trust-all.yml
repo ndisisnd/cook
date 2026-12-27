@@ -1,0 +1,27 @@
+# cook kotlin security floor.
+id: tls-trust-all
+language: kotlin
+severity: error
+ignores: ["**/src/test/**", "**/src/*Test/**", "**/test/**", "**/tests/**", "**/build/**", "**/node_modules/**"]
+message: 'This accepts any certificate or any host name, so anyone on the network can read and change the traffic. Remove it and use the default checks. For a private certificate, add it to a KeyStore and build the TrustManager from that.'
+rule:
+  any:
+    # override fun checkServerTrusted(...) {}
+    - kind: function_declaration
+      all:
+        - has: { kind: simple_identifier, regex: '^checkServerTrusted$' }
+        - has: { kind: function_body, regex: '^(=\s*Unit|\{(\s|//[^\n]*|/\*[\s\S]*?\*/|return\b)*\})$' }
+    # override fun verify(host: String, session: SSLSession) = true
+    - kind: function_declaration
+      all:
+        - has: { kind: simple_identifier, regex: '^verify$' }
+        - has: { kind: function_value_parameters, regex: 'SSLSession' }
+        - has: { kind: function_body, regex: '^(=\s*true|\{(\s|//[^\n]*)*return\s+true\s*\})$' }
+    # HostnameVerifier { _, _ -> true }, builder.hostnameVerifier { _, _ -> true }
+    - kind: call_expression
+      all:
+        - regex: '^([\s\S]*\.)?([hH]ostnameVerifier|setDefaultHostnameVerifier|setHostnameVerifier)\b'
+        - regex: '([hH]ostnameVerifier)\s*\(?\s*\{([^{}]*->)?\s*true\s*\}\s*\)?$'
+        - not: { has: { kind: call_suffix, has: { stopBy: end, kind: call_expression, regex: '^HostnameVerifier\b' } } }
+    - { kind: navigation_expression, regex: '^([\w.]+\.)?(NoopHostnameVerifier\.INSTANCE|InsecureTrustManagerFactory\.INSTANCE)$' }
+    - { kind: call_expression, regex: '^([\w.]+\.)?(TrustAllStrategy|NoopHostnameVerifier)\(\)$' }

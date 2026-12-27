@@ -74,3 +74,32 @@ jobs:
           tar -xzf deny.tgz --strip-components=1 -C "$HOME/.cargo/bin" cargo-deny-0.22.3-x86_64-unknown-linux-musl/cargo-deny
       - run: npm install --global @ast-grep/cli@0.51.4
       - run: node stacks/rust/test.mjs
+
+  kotlin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Versions the stack is written against: stacks/kotlin/stack.json "targets".
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: |
+          mkdir -p "$HOME/tools"
+          curl -fsSL -o gradle.zip https://services.gradle.org/distributions/gradle-9.9.4-bin.zip
+          curl -fsSL -o "$HOME/tools/ktlint" https://github.com/ktlint/ktlint/releases/download/2.0.0/ktlint
+          echo "b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b  gradle.zip" | sha256sum --check
+          echo "863fb449dff3d682a28eef9d00efec86e7da80228a413a11d235eda7472478e5  $HOME/tools/ktlint" | sha256sum --check
+          unzip -q gradle.zip -d "$HOME/tools"
+          chmod +x "$HOME/tools/ktlint"
+          echo "$HOME/tools" >> "$GITHUB_PATH"
+          echo "$HOME/tools/gradle-9.9.4/bin" >> "$GITHUB_PATH"
+      - run: npm install --global @ast-grep/cli@0.51.4
+      # The runner has the Android SDK, with its licence accepted; Gradle adds the platform it needs.
+      - run: node stacks/kotlin/test.mjs
+        env:
+          COOK_REQUIRE_ANDROID: 1

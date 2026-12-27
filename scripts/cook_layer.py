@@ -557,8 +557,10 @@ def lint_config_files(root: Path, python: "bool | str") -> list[str]:
 
     cook protects these in every mode, so the agent cannot loosen a linter that
     cook kept (oxlint, Biome, flake8, ...) any more than cook's own config.
-    `python` is True, False (web), "go" (v1.11.0) or "rust" (v1.24.0)."""
+    `python` is True, False (web), "go" (v1.11.0), "rust" (v1.24.0) or "kotlin" (v1.25.0)."""
     root = Path(root)
+    if python == "kotlin":
+        return []   # the stack protects them by name, in every module
     if python == "rust":
         return []   # the stack protects every Rust config by name; Cargo.toml only its lint tables (cook_hook)
     if python == "go":
@@ -641,6 +643,8 @@ def plan(project_root: Path, stack_dir: Path, manifest: dict) -> LayerPlan:
         return _plan_go(root, stack, stack_dir, manifest)
     if manifest.get("language") == "rust" or stack == "rust":
         return _plan_rust(root, stack, stack_dir, manifest)
+    if manifest.get("language") == "kotlin" or stack == "kotlin":
+        return _plan_kotlin(root, stack, stack_dir, manifest)
     return _plan_web(root, stack, stack_dir, manifest)
 
 
@@ -840,6 +844,61 @@ def _plan_rust(root: Path, stack: str, stack_dir: Path, manifest: dict,
         else:
             lp.actions.append(a)
     return _rust_mode(lp)
+
+
+KOTLIN_NEW_LINES = 1000   # above this, a first ktlint run reports old formatting in every file an agent opens
+
+
+def _plan_kotlin(root: Path, stack: str, stack_dir: Path, manifest: dict) -> LayerPlan:
+    """v1.25.0. The commands come from the project's own build: Android Lint, and ktlint, ktfmt,
+    Spotless or detekt when a plugin is there. cook adds no Gradle plugin. ktlint per edit only in
+    a new project, or where .editorconfig already holds ktlint settings: a plugin pins its own
+    ktlint version, and the one on PATH would disagree with it."""
+    import cook_detect  # noqa: PLC0415
+    lp = LayerPlan(stack=stack, mode="fresh")
+    g = "./gradlew" if (root / "gradlew").is_file() else "gradle"
+    compile_task, checks, tests = cook_detect.gradle_tasks(root)
+    lp.commands = dict(_floor_commands(stack, manifest, ""))
+    if compile_task:
+        lp.commands["typecheck"] = f"{g} {compile_task} --continue"
+    if checks:
+        lp.commands["lint"] = f"{g} {' '.join(checks)} --continue"
+    lp.commands["test"] = f"{g} {' '.join(tests)}"
+
+    own = read_text(root / ".editorconfig") if (root / ".editorconfig").is_file() else None
+    formatter = [t for t in checks if t in ("ktlintCheck", "ktfmtCheck", "spotlessCheck")]
+    lines = 0
+    for p in cook_detect.kotlin_sources(root):
+        lines += (read_text(p) or "").count("\n")
+        if lines > KOTLIN_NEW_LINES:
+            break
+    new = lines <= KOTLIN_NEW_LINES
+    want = not formatter and ("ktlint_" in own if own is not None else new)
+    state = manifest.get("ktlint") or "ok"
+    if want and state == "ok":
+        lp.commands["lintFile"] = manifest["commands"]["lintFile"]
+    elif want and state == "broken":
+        lp.report.append("ktlint is installed but fails on a correct file, so formatting is not checked after edits. ktlint "
+                         "2.0.0's Mac program without Java has this fault; `brew install ktlint` installs one that works.")
+    elif want:
+        lp.report.append("ktlint is not installed, so formatting is not checked after edits. Optional: `brew install "
+                         "ktlint`, then run setup again.")
+    elif formatter:
+        lp.report.append(f"Formatting is checked at the end of a turn by the project's own {formatter[0]}, not after each edit.")
+    elif own is not None:
+        lp.report.append("ktlint does not run after edits, because the project's .editorconfig has no ktlint settings. To "
+                         "turn it on, add `ktlint_code_style = ktlint_official` under `[*.{kt,kts}]`.")
+    else:
+        lp.report.append(f"ktlint does not run after edits: this project already has over {KOTLIN_NEW_LINES:,} lines of "
+                         "Kotlin, and it would report old formatting in every file. To turn it on, add an .editorconfig "
+                         "with `ktlint_code_style = ktlint_official` under `[*.{kt,kts}]`.")
+    if own is not None or "lintFile" not in lp.commands:
+        lp.skip_files.append(".editorconfig")
+        lp.mode = "layered"
+    lp.report.append("Gradle runs this project's build scripts, also when setup tries the commands. Do not set cook up in a "
+                     "repository you do not trust.")
+    lp.report.append("The first Gradle run downloads and compiles everything and can take minutes; later runs take seconds.")
+    return lp
 
 
 def _rust_mode(lp: LayerPlan) -> LayerPlan:
@@ -1501,6 +1560,8 @@ def differences(project_root: Path, stack_dir: Path, manifest: dict) -> list[dic
         _plan_go(root, stack, stack_dir, manifest, diffs)
     elif manifest.get("language") == "rust" or stack == "rust":
         _plan_rust(root, stack, stack_dir, manifest, diffs)
+    elif manifest.get("language") == "kotlin" or stack == "kotlin":
+        pass   # cook adds no Gradle settings of its own, so nothing can be looser than them
     else:
         _plan_web(root, stack, stack_dir, manifest, diffs)
         diffs += _format_clash(root)
@@ -1821,7 +1882,8 @@ def main(argv=None) -> int:
     root = Path(args.project).resolve()
     name = args.stack or ("python" if (root / "pyproject.toml").is_file() else
                           "go" if (root / "go.mod").is_file() else
-                          "rust" if (root / "Cargo.toml").is_file() else "web")
+                          "rust" if (root / "Cargo.toml").is_file() else
+                          "kotlin" if any(root.glob("*.gradle*")) else "web")
     sdir = STACKS / name
     try:
         manifest = json.loads((sdir / "stack.json").read_text("utf-8"))

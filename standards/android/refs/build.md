@@ -18,6 +18,6 @@ Read this for Gradle files, R8 rules and signing.
 - **Check that the Gradle, Android Gradle Plugin, Kotlin and KSP versions work together before you change one.** Read the version table in the official release notes, and do not guess.
 - **Keep versions in `gradle/libs.versions.toml`, and Compose versions in the Compose BOM.** With the BOM, write no version on each Compose library. A new BOM can need a higher `compileSdk`, which does not change `targetSdk`.
 - **Apply the Compose compiler plugin `org.jetbrains.kotlin.plugin.compose`, at the same version as Kotlin.** Remove `composeOptions { kotlinCompilerExtensionVersion }`.
-- **With Android Gradle Plugin 9, use its built-in Kotlin, and apply the separate plugin `com.google.devtools.ksp` for code generators.** `org.jetbrains.kotlin.kapt` does not work there. For a library without KSP support, use `com.android.legacy-kapt`. For a large upgrade, point the user to Google's official upgrade guide.
+- **With Android Gradle Plugin 9, use its built-in Kotlin, and apply the separate plugin `com.google.devtools.ksp` for code generators.** Version 9.5 brings Kotlin 2.2.10 unless another plugin raises it (see `./gradlew buildEnvironment`). `org.jetbrains.kotlin.kapt` does not work there. Without KSP support, use `com.android.legacy-kapt`.
 - **Use `implementation`, not `api`, unless the type is part of the module's public interface.**
 - **Do not raise `minSdk` or `targetSdk` as a side effect.** Both change how the app behaves, so ask the user.

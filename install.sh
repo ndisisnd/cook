@@ -70,6 +70,18 @@ FILES=(
   stacks/go/refs/http.md
   stacks/go/refs/sql.md
   stacks/go/stack.json
+  stacks/kotlin/.editorconfig
+  stacks/kotlin/SKILL.md
+  stacks/kotlin/floor/candidates/rules/cors-any-credentials.yml
+  stacks/kotlin/floor/candidates/rules/webview-js-bridge.yml
+  stacks/kotlin/floor/candidates/when/cors-any-credentials.yml
+  stacks/kotlin/floor/candidates/when/webview-js-bridge.yml
+  stacks/kotlin/floor/rules/command-shell-c.yml
+  stacks/kotlin/floor/rules/sql-string-building.yml
+  stacks/kotlin/floor/rules/tls-trust-all.yml
+  stacks/kotlin/floor/rules/weak-cipher.yml
+  stacks/kotlin/floor/sgconfig.yml
+  stacks/kotlin/stack.json
   stacks/python/SKILL.md
   stacks/python/_INDEX.md
   stacks/python/ast-grep/rules/anthropic-forced-tool-choice.yml

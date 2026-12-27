@@ -38,7 +38,7 @@ Usage
                 cook stack.
   --pm          package manager for web stacks when no lockfile names one
                 (several parts: fills only the parts with no lockfile).
-                Python stacks always use uv; go and rust stacks the go and cargo commands.
+                Python stacks always use uv; go, rust and kotlin stacks the go, cargo and gradle commands.
   --no-install  plan and apply everything except the package install (tests).
   --force       `update` even when the stack version has not changed.
 
@@ -229,10 +229,15 @@ def is_go(name: str, manifest: dict) -> bool:
 
 
 def path_tools_pm(name: str, manifest: dict) -> str | None:
-    """Stacks that install nothing and use tools from PATH: go, and rust (v1.24.0)."""
+    """Stacks that install nothing and use tools from PATH: go, rust (v1.24.0), kotlin (v1.25.0)."""
     if is_go(name, manifest):
         return "go"
+    if manifest.get("language") == "kotlin" or name == "kotlin":
+        return "gradle"
     return "cargo" if manifest.get("language") == "rust" or name == "rust" else None
+
+
+PATH_PMS = ("go", "cargo", "gradle")
 
 
 def hook_entries() -> dict:
@@ -298,6 +303,8 @@ def detect_stacks(root: Path, stacks: dict) -> list[str]:
         if want and not deps & set(want):
             continue
         if name == "web" and other_ui(deps):
+            continue
+        if name == "kotlin" and not det_call("uses_kotlin", root, default=False):
             continue
         hits.append((-int(det.get("weight", 0)), name))
     return [n for _w, n in sorted(hits)]
@@ -462,7 +469,7 @@ def python_packages(plan: Plan, owned: set[str]) -> list[str]:
 
 def plan_install(plan: Plan, pyproject_existed: bool, owned: set[str]) -> None:
     root = plan.root
-    if plan.pm in ("go", "cargo"):
+    if plan.pm in PATH_PMS:
         return   # v1.11.0: nothing to install; tool_blockers checks the tools on PATH
     if plan.pm == "uv":
         if not pyproject_existed:
@@ -697,12 +704,52 @@ def path_tool_blockers(manifest: dict, tools: dict, cwd: Path | None = None) -> 
     return out
 
 
+def java_version() -> str | None:
+    """The Java that Gradle would start: JAVA_HOME first, then PATH (macOS has a stand-in there)."""
+    home = os.environ.get("JAVA_HOME")
+    try:
+        r = subprocess.run([str(Path(home) / "bin" / "java") if home else "java", "-version"], capture_output=True,
+                           text=True, timeout=30, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    m = re.search(r'version "(\d+(?:\.\d+)*)', r.stderr + r.stdout)
+    return m.group(1) if m and not r.returncode else None
+
+
+def kotlin_blockers(manifest: dict, root: Path) -> list[str]:
+    need = (manifest.get("targets") or {}).get("java") or ">=17"
+    have, out = java_version(), []
+    if have is None or not version_ok(have, need):
+        what = "Java was not found" if have is None else f"Java {have} is older than Gradle needs"
+        out.append(f"{what} ({need}). Install it (brew install openjdk@21) or point JAVA_HOME at one you have; Android Studio "
+                   "brings its own in Android Studio.app/Contents/jbr/Contents/Home. Then run setup again.")
+    if not (root / "gradlew").is_file() and not shutil.which("gradle"):
+        out.append("This project has no Gradle wrapper (gradlew), and gradle is not installed. Add the wrapper from Android "
+                   "Studio or IntelliJ, or install gradle, then run setup again.")
+    return out + path_tool_blockers(manifest, {"ast-grep": GO_TOOLS["ast-grep"]})
+
+
+def ktlint_state() -> str:
+    """ok | missing | broken. ktlint 2.0.0's Mac program without Java prints its version and
+    then crashes on every file, so a version is no proof: check a correct file."""
+    if not shutil.which("ktlint"):
+        return "missing"
+    try:
+        r = subprocess.run(["ktlint", "--stdin", "--log-level=none"], input="val a = 1\n", capture_output=True, text=True,
+                           timeout=30, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return "broken"
+    return "ok" if r.returncode == 0 else "broken"
+
+
 def tool_blockers(manifest: dict, root: Path | None = None) -> list[str]:
     """F5: a uv too old for the stack fails the install and every hook; stop first."""
     if manifest.get("language") == "go":
         return path_tool_blockers(manifest, GO_TOOLS)
     if manifest.get("language") == "rust":
         return path_tool_blockers(manifest, RUST_TOOLS, root or Path.cwd())
+    if manifest.get("language") == "kotlin":
+        return kotlin_blockers(manifest, root or Path.cwd())
     need = (manifest.get("targets") or {}).get("uv")
     if not need:
         return []
@@ -774,6 +821,8 @@ def plan_setup(root: Path, stack: str | None = None, pm: str | None = None, *,
     conflicts = [t for t in targets if (root / t).exists() and t not in plan.keep]
     if layer is not None:
         kept = {"lintsAdded": True} if LINTS_KEPT in plan.floor_keep else {}
+        if plan.pm == "gradle":
+            kept["ktlint"] = ktlint_state()
         lp = layer.plan(root, stack_dir, {**manifest, **kept})
         lp_actions = [a for a in (get(lp, "actions") or []) if a.get("path") not in plan.keep]
         if isinstance(lp, dict):
@@ -828,7 +877,7 @@ def plan_setup(root: Path, stack: str | None = None, pm: str | None = None, *,
     if is_python(name, manifest) and not pyproject_existed and any((root / r).is_file() for r in ("requirements.txt",)):
         plan.report.append("requirements.txt found: move its dependencies with `uv add -r requirements.txt`")
     plan.commands = resolve_commands(plan)
-    plan.lint_configs = project_lint_configs(root, manifest["language"] if plan.pm in ("go", "cargo") else python)
+    plan.lint_configs = project_lint_configs(root, manifest["language"] if plan.pm in PATH_PMS else python)
     tag_plan(plan)
     plan.created_dirs = created_dirs(root, [op["path"] for op in plan.ops])
     # Pre-existing files apply modifies get a backup.
@@ -1418,7 +1467,7 @@ def run_update(root: Path, lock: dict, *, no_install: bool,
         if s["path"] in keep:
             s["kind"] = "keep"
     warnings = apply_remove(root, [s for s in steps if s["kind"] != "keep"], lock.get("createdDirs"))
-    plan = plan_setup(root, stack, None if pm in ("uv", "go", "cargo") else pm, no_install=no_install,
+    plan = plan_setup(root, stack, None if pm in ("uv", *PATH_PMS) else pm, no_install=no_install,
                       keep=keep, owned=owned, floor_keep=lock_floor_stems(lock["parts"][0]))
     part = lock["parts"][0]
     ps = select_single(root, plan, with_kept_overrides(pc, lock), part.get("kind") or
@@ -1600,7 +1649,10 @@ def match_stacks(repo: Path, part: dict, stacks: dict) -> list[str]:
     React Native is never web; mobile parts are custom or hybrid)."""
     if part.get("kind") in NO_COOK_KINDS:
         return []
-    return detect_stacks(pabs(repo, part["root"]), stacks)
+    found = detect_stacks(pabs(repo, part["root"]), stacks)
+    if part.get("kind") in GRADLE_KINDS:   # a package.json beside the build does not make it a web part
+        return [s for s in found if s == "kotlin"]
+    return found
 
 
 def parse_parts(values: list[str] | None, stacks: dict) -> dict[str, str]:
@@ -1705,7 +1757,7 @@ def choose_parts(repo: Path, parts: list[dict], overrides: dict[str, str], stack
 def resolve_pm(repo: Path, r: str, name: str, manifest: dict, pm: str | None,
                pm_map: dict | None = None) -> str | None:
     """A part's package manager: its own lockfile, then the repo root's
-    (workspace monorepos), then --pm. Python parts always use uv; Go and Rust parts their own command."""
+    (workspace monorepos), then --pm. Python parts always use uv; Go, Rust and Kotlin parts their own command."""
     if is_python(name, manifest) or path_tools_pm(name, manifest):
         return None
     if pm_map and pm_map.get(r):
@@ -2561,7 +2613,7 @@ def run_update_parts(root: Path, lock: dict, up: dict, *, no_install: bool, rid:
     for part in lock.get("parts", []):
         r = str(part.get("root") or ".")
         pm = part.get("packageManager")
-        if pm and pm not in ("uv", "go", "cargo"):
+        if pm and pm not in ("uv", *PATH_PMS):
             pm_map[r] = pm
         specs = part.get("packagesAdded")
         if specs is None and one:
@@ -2630,9 +2682,9 @@ def update_parts(args, root: Path, lock: dict, overrides: dict, pc: "PieceCtx | 
     stacks = load_stacks()
     blockers = []
     if not args.no_install:
-        for _p, choice in up["choices"]:
+        for p, choice in up["choices"]:
             if choice in stacks:
-                blockers += [b for b in tool_blockers(stacks[choice][1]) if b not in blockers]
+                blockers += [b for b in tool_blockers(stacks[choice][1], pabs(root, p["root"])) if b not in blockers]
     if blockers:
         emit(args, [f"Blocker: {b}" for b in blockers] + ["Nothing changed."],
              {"status": "blocked", "blockers": blockers})
@@ -2665,7 +2717,8 @@ ISSUE_PIECE = {"typecheck": "types", "lint": "lint", "format": "format"}
 HOOK_PIECES = ("hook.pre", "guard.configs", "hook.post", "hook.stop")
 # M3: these kinds never get a pre-built stack (a React Native app has a
 # package.json with react, but the web stack does not fit it).
-NO_COOK_KINDS = ("react-native", "flutter", "dart", "swift", "android", "jvm")
+NO_COOK_KINDS = ("react-native", "flutter", "dart", "swift")
+GRADLE_KINDS = ("android", "jvm")   # v1.25.0: the kotlin stack, or custom for Java
 ON = ("ADD", "KEEP")
 # Lock `off` entries that a re-run keeps as the user's own pick (the rest are re-derived).
 NOT_USER_OFF = ("dependency", "default", "cap")
@@ -2768,7 +2821,7 @@ def choice_overrides(pc: PieceCtx) -> dict[str, str]:
         r = norm_root(str(r))
         if v == "skip":
             out[r] = "skip"
-        elif isinstance(v, dict) and v.get("start") in ("custom", "web", "python", "go", "rust"):
+        elif isinstance(v, dict) and v.get("start") in ("custom", "web", "python", "go", "rust", "kotlin"):
             out[r] = v["start"]
     return out
 
@@ -2901,6 +2954,50 @@ def user_swaps(plan: Plan) -> list[str]:
     return [s for s in plan.swaps if not s.startswith("typescript: not installed")]
 
 
+RX_NO_TASK = re.compile(r"Gradle has no task ([\w:-]+)")
+
+
+def prove_gradle(det, repo: Path, d: dict, plan: Plan) -> dict:
+    """Try the kotlin plan's own commands once. A task this build does not have fails the whole
+    Gradle run, so it is taken out and the rest tried again. A command that could not be tried
+    (libraries not downloaded, no Android SDK) stays: the hooks say so when it cannot run."""
+    slots = {k: plan.commands[k] for k in ("typecheck", "lint", "lintFile") if plan.commands.get(k)}
+    kept: dict = {}
+    while True:
+        d = {**d, "candidates": {**{k: [v] for k, v in slots.items()}, "test": [plan.commands["test"]]}}
+        proved = det.prove(repo, d)
+        again = False
+        for x in proved.get("dropped") or []:
+            slot, reason = x.get("slot"), str(x.get("reason") or "")
+            m = RX_NO_TASK.search(reason)
+            if slot not in slots:
+                continue
+            words = slots[slot].split()
+            if m and m.group(1) in words:
+                words.remove(m.group(1))
+                plan.report.append(f"This build has no Gradle task {m.group(1)}, so cook leaves it out.")
+                if len(words) > 2:   # more than `./gradlew --continue`
+                    slots[slot], again = " ".join(words), True
+                    continue
+                del slots[slot]
+                again = again or bool({"typecheck", "lint"} & set(slots))
+            elif slot != "lintFile":
+                kept[slot] = slots.pop(slot)
+                plan.report.append(f"`{kept[slot]}` could not be tried: {reason}. cook keeps it.")
+            else:
+                del slots[slot]   # no Kotlin file to try it on yet: keep it in the plan
+                kept[slot] = x.get("command")
+        if not again:
+            break
+    for slot in ("typecheck", "lint", "lintFile"):
+        cmd = slots.get(slot) or kept.get(slot)
+        if cmd:
+            plan.commands[slot] = cmd
+        else:
+            plan.commands.pop(slot, None)
+    return with_candidates(proved, d)
+
+
 def cook_facts(repo: Path, r: str, plan: Plan, kind: str, pc: PieceCtx) -> dict:
     """Facts (build contract) for a part planned with a cook stack. The
     project's own checks are detected and proved too: they fill "Yours today"
@@ -2911,8 +3008,11 @@ def cook_facts(repo: Path, r: str, plan: Plan, kind: str, pc: PieceCtx) -> dict:
         d = det.detect(repo, r)
         if plan.pm == "cargo" and (d.get("candidates") or {}).get("typecheck"):   # Clippy compiles too: check once
             d["candidates"]["typecheck"] = [c for c in d["candidates"]["typecheck"] if c != "cargo check"]
-        if d.get("candidates"):
+        if plan.pm == "gradle" and not plan.blockers:
+            custom = prove_gradle(det, repo, d, plan)
+        elif d.get("candidates"):
             custom = with_candidates(det.prove(repo, d), d)
+        if custom is not None:
             line = leftover_line(r, custom)
             if line:
                 plan.report.append(line)
@@ -3556,7 +3656,7 @@ def cmd_update(args, root: Path) -> int:
              {"status": "current", "newParts": [f["root"] for f in new_facts]})
         return 0
     blockers = [] if args.no_install else tool_blockers(load_stacks().get(
-        lock["parts"][0]["stack"], (None, {}))[1])
+        lock["parts"][0]["stack"], (None, {}))[1], root)
     if blockers:
         emit(args, [f"Blocker: {b}" for b in blockers] + ["Nothing changed."],
              {"status": "blocked", "blockers": blockers})

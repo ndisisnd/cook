@@ -43,8 +43,8 @@ from pathlib import Path
 STACKS = Path(__file__).resolve().parent.parent / "stacks"
 
 CHOICES = ("ADD", "KEEP", "ASK", "OFF", "SKIP")
-STARTS = ("web", "python", "go", "rust", "custom", "hybrid", "blank")
-PREBUILT = ("web", "python", "go", "rust")
+STARTS = ("web", "python", "go", "rust", "kotlin", "custom", "hybrid", "blank")
+PREBUILT = ("web", "python", "go", "rust", "kotlin")
 ASK_CAP = 5
 CORE = ("types", "lint", "format", "tests")
 SLOT = {"types": "typecheck", "lint": "lint", "format": "format", "tests": "test"}
@@ -88,6 +88,11 @@ CATALOGUE = {
             "lint": {"id": "cook:clippy", "label": "Clippy (cook lints)", "tool": "Clippy"},
             "tests": {"id": "cook:cargo-test", "label": "cargo test", "tool": "cargo test"},
         },
+        "kotlin": {   # lint's label names the checks this project has (kotlin_checks)
+            "types": {"id": "cook:kotlinc", "label": "Kotlin compiler", "tool": "Kotlin compiler"},
+            "lint": {"id": "cook:kotlin-lint", "label": "Android Lint", "tool": "Android Lint"},
+            "tests": {"id": "cook:gradle-test", "label": "Gradle test", "tool": "Gradle test"},
+        },
     },
     "pieces": {
         "packages": "dev packages", "packages.swap": "TS 6 alias for ESLint",
@@ -105,10 +110,10 @@ CATALOGUE = {
         "swift": {"label": "Swift", "noCook": "cook has no Swift stack; kits are offered",
                   "unavailable": {"types": "Xcode-only projects have no fast type check "
                                            "(xcodebuild build is offered, off)"}},
-        "android": {"label": "Android", "noCook": "cook has no Android stack",
-                    "unavailable": {"types": "Gradle is too slow for edit checks; lint runs at end of turn",
+        "android": {"label": "Android", "noCook": "cook has no stack for Android apps in Java",
+                    "unavailable": {"types": "Android Lint compiles the code too",
                                     "format": "no formatter unless ktlint is already set up"}},
-        "jvm": {"label": "Kotlin or Java (Gradle)", "noCook": "cook has no Kotlin or Java stack",
+        "jvm": {"label": "Kotlin or Java (Gradle)", "noCook": "cook has no Java stack",
                 "unavailable": {"lint": "no linter unless ktlint or detekt is already set up",
                                 "format": "no formatter unless ktlint is already set up"}},
         "react-native": {"label": "React Native",
@@ -131,6 +136,7 @@ FLOOR_LABELS = {
     "jwt-parse-unverified": "unverified JWT", "template-unescaped-variable": "template escaping off",
     "gorm-sql-string-building": "GORM SQL from strings",
     "command-shell-c": "shell -c commands", "tls-accept-invalid": "TLS checks off",
+    "tls-trust-all": "TLS checks off", "weak-cipher": "weak encryption", "webview-js-bridge": "WebView bridge to app code",
     "jwt-signature-off": "unverified JWT", "cors-any-credentials": "CORS any site + cookies",
 }
 
@@ -323,6 +329,13 @@ class _Ctx:
         opt = CATALOGUE["stacks"].get(self.stack, {}).get(piece)
         if not opt:
             return None
+        if self.stack == "kotlin" and self.plan:   # only the checks this project's build has
+            cmds = self.plan.get("commands") or {}
+            if not (cmds.get(SLOT[piece]) or (piece == "lint" and cmds.get("lintFile"))):
+                return None
+            if piece == "lint":
+                names = kotlin_checks(cmds)
+                return dict(opt, label=names, tool=names, long=names)
         long = (self.pieces.get(piece) or {}).get("label")
         return dict(opt, long=long or opt["label"])
 
@@ -332,6 +345,9 @@ class _Ctx:
             return []
         cmds = self.custom.get("commands") or {}
         cands = list((self.custom.get("candidates") or {}).get(slot) or [])
+        if self.stack == "kotlin":   # the plan already runs every Gradle check the build has
+            cands = [c for c in cands if not RX_GRADLE.match(c)]
+            cmds = {k: v for k, v in cmds.items() if not RX_GRADLE.match(v)}
         if self.stack == "rust":   # cook's own guesses, narrower than the stack's commands; not the user's choice
             cands = [c for c in cands if c not in RUST_GUESSES]
             cmds = {k: v for k, v in cmds.items() if v not in RUST_GUESSES and k != "lintFile"}
@@ -446,6 +462,20 @@ def _own_tools(ctx: _Ctx) -> list[str]:
 
 # Commands a Go part gets from go.mod alone (cook_detect's toolchain defaults). They
 # are not a setup the user chose, so they do not make a part "hybrid" (v1.11.0).
+RX_GRADLE = re.compile(r"(?:\./gradlew|gradle)\s")
+GRADLE_CHECKS = (("lint", "Android Lint"), ("ktlintCheck", "ktlint"), ("ktfmtCheck", "ktfmt"),
+                 ("spotlessCheck", "Spotless"), ("detektMain", "detekt"),
+                 ("detektJvmMain", "detekt"), ("detektMainJvm", "detekt"))
+
+
+def kotlin_checks(cmds: dict) -> str:
+    words = str(cmds.get("lint") or "").split()
+    names = [label for task, label in GRADLE_CHECKS if task in words]
+    if cmds.get("lintFile") and "ktlint" not in names:
+        names.append("ktlint")
+    return " + ".join(names)
+
+
 RUST_GUESSES = ("cargo check", "cargo clippy -- -D warnings", "cargo fmt --check", "cargo test")
 TOOLCHAIN_DEFAULTS = {"go": {"go-build", "go-vet", "gofmt"},
                       "rust": {"cargo-check", "clippy", "rustfmt", "cargo-fmt", "cargo-test"}}
@@ -577,6 +607,9 @@ def _core_row(ctx: _Ctx, piece: str, start: str) -> dict | None:
                     "tests": "no test runner set up yet"}[piece]
             if ctx.stack == "rust":
                 desc = "comes with Rust"
+            elif ctx.stack == "kotlin":
+                desc = "runs through Gradle" if RX_GRADLE.match(str((ctx.plan.get("commands") or {}).get(SLOT[piece]))) \
+                    else "checks each edited file"
             why = f"{desc}; {why}" if why else desc
         return _row(ctx, piece, "ADD", cook["id"], label=cook["label"], yours=yl, why=why or "already set")
     if first:
@@ -1248,6 +1281,7 @@ def build_menu(facts_list: list[dict], repo: str = "") -> dict:
         starts = []
         for s in ctx.starts():
             label = {"web": "pre-built web", "python": "pre-built python", "go": "pre-built go", "rust": "pre-built rust",
+                     "kotlin": "pre-built kotlin",
                      "custom": "build from my own tools", "hybrid": "mine plus cook's missing pieces",
                      "blank": "blank (pick every piece)"}[s]
             starts.append({"id": s, "label": label, "recommended": s == start})
