@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-12-16
+last_reviewed: 2026-12-27
 ---
 
 # Node.js Servers and Containers
@@ -25,8 +25,8 @@ process.once('SIGINT', shutdown);
 
 ## Major — HTTP server hardening
 
-- **Set an explicit body-size limit on every body parser** (`express.json({ limit: '100kb' })`), sized to the largest legitimate payload.
-- **Collapse or reject duplicate query and body parameters before validation** (`hpp()` or the schema), because handlers that read `req.query.x` as a string break on `?x=1&x=2`.
+- **Set an explicit body-size limit on every body parser** (`express.json({ limit: '100kb' })`), sized to the largest legitimate payload. Hono has no default limit: add `bodyLimit()`.
+- **Collapse or reject duplicate query and body parameters in the schema**, because handlers that read `req.query.x` as a string break on `?x=1&x=2`. `hpp()` has no effect on the query string in Express 5.
 
 ## Major — Docker images
 

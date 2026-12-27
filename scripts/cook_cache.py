@@ -397,6 +397,10 @@ def derive_domains(files, frameworks, project: Path):
     if any(cook_route.vue_uses_typescript(project, f) for f in files):
         hints.add("typescript")
 
+    # v1.16.0: a file that imports a Node.js server framework, wherever it lives.
+    if any(cook_route.imports_node_server(project, f) for f in files[:cook_route.SCAN_FILES]):
+        hints.add("nodejs")
+
     return sorted(hints)
 
 
@@ -421,6 +425,7 @@ def derive_concerns(files: list[str], project: Path) -> list[str]:
                 hints.add(concern)
     # v1.15.0: feature flags and event tracking have no file name of their own.
     hints.update(cook_route.sdk_concerns(project, files))
+    hints.update(cook_route.api_concerns(project, files))       # v1.16.0
     return sorted(hints)
 
 
@@ -784,6 +789,9 @@ def do_classify(prose, signals, extra_tags=None) -> dict:
             if h in tags and h not in matched:
                 matched[h] = {"routes_to": tags[h]["routes_to"],
                               "matched_on": f"signal:{kind}:{h}"}
+
+    for t in cook_route.api_prose(prose, signals["frameworks"]):       # v1.16.0
+        matched.setdefault(t, {"routes_to": tags[t]["routes_to"], "matched_on": "wording"})
 
     ignored = []
     for t in extra_tags or []:

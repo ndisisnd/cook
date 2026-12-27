@@ -1587,6 +1587,62 @@ def test_v1150_flags_tracking() -> None:
     reset_cache()
 
 
+def test_v1160_api_rules() -> None:
+    """v1.16.0: API design, integrations and the framework guide, by wording, file name and import."""
+    reset_cache()
+    D, I, N = "api-design", "integrations", "nodejs"
+    for prose, want in (
+            ("Add a webhook handler for Stripe events", {I}), ("Make order creation idempotent", {D}),
+            ("Add rate limiting to the public routes", {D}), ("Add a POST /orders handler", {D}),
+            ("Add a controller that returns the user's invoices", {D}), ("Add a swagger doc", {D}),
+            ("Deprecate the v1 routes", {D}), ("Stream progress with server-sent events", {D}),
+            ("Add a tRPC router for users", {N}), ("Add a POST /orders handler in Express with TypeScript", {D, N, "typescript"}),
+            ("Add a Stripe webhook in TypeScript", {I, "typescript"}), ("Call the Shopify API and retry on failure", {D, I})):
+        got = set(classify_tags(prose))
+        check("api.1", f"'{prose}' routes to {sorted(want)}", got == want, str(sorted(got)))
+    for prose in ("rename the React Router route", "add a Flutter TextEditingController", "retry the failed test",
+                  "stream a file to disk", "express the date in UTC", "make the migration script idempotent",
+                  "add an express checkout button", "add a route to the settings page", "the view controller leaks",
+                  "retry the flaky CI job", "post the summary to the user", "a controller for the animation"):
+        got = {D, I, N} & set(classify_tags(prose))
+        check("api.2", f"no API rules from: {prose}", not got, str(got))
+    exp, plain = json.dumps({"dependencies": {"express": "5"}}), "export {}\n"
+    p = mk_project({
+        "e/package.json": exp, "e/src/routes/orders.ts": "import { Router } from 'express'\n",
+        "e/src/routes/users.ts": plain, "e/src/webhooks/stripe.ts": plain, "e/openapi.yaml": "openapi: 3.1.0\n",
+        "e/src/hooks.ts": "stripe.webhooks.constructEvent(raw, sig, key)\n", "e/src/util.ts": plain,
+        "e/lib/old.js": "const express = require('express')\n", "e/docs/webhooks.md": "x\n",
+        "w/package.json": json.dumps({"dependencies": {"react": "19"}}), "w/src/routes/home.ts": plain,
+        "w/src/webhook-list.tsx": plain, "w/src/expression.ts": "const kind = expression('express-ish')\n",
+        "h/package.json": json.dumps({"dependencies": {"hono": "5"}}), "h/wrangler.jsonc": '{"main": "src/index.ts"}',
+        "h/src/index.ts": "import { Hono } from 'hono'\n",
+        # the client side of tRPC: the guide without the Node.js rules
+        "t/package.json": json.dumps({"dependencies": {"react": "19", "@trpc/client": "11"}}),
+        "t/src/client.ts": "import { createTRPCClient } from '@trpc/client'\n",
+        "n/package.json": json.dumps({"dependencies": {"@nestjs/core": "12"}}),
+        "n/src/cats.controller.ts": "import { Controller } from '@nestjs/common'\n",
+    })
+    # A server framework in package.json already loaded nodejs before v1.16.0, for any file.
+    ref = {D: "standards/global/refs/api-design.md", I: "standards/global/refs/integrations.md",
+           N: "standards/nodejs/SKILL.md", "guide": "standards/nodejs/refs/api.md"}
+    for n, (project, f, want) in enumerate((
+            ("e", "src/routes/orders.ts", {D, N, "guide"}), ("e", "src/routes/users.ts", {D, N}),
+            ("e", "src/webhooks/stripe.ts", {I, N}), ("e", "openapi.yaml", {D, N}), ("e", "src/hooks.ts", {I, N}),
+            ("e", "src/util.ts", {N}), ("e", "lib/old.js", {N, "guide"}), ("e", "docs/webhooks.md", {N}),
+            ("w", "src/routes/home.ts", set()), ("w", "src/webhook-list.tsx", set()), ("w", "src/expression.ts", set()),
+            ("h", "src/index.ts", {"guide", N}), ("t", "src/client.ts", {"guide"}), ("n", "src/cats.controller.ts", {D, N, "guide"})), 1):
+        rc, e, err = cook_run("--project", str(p / project), "--path", f, "--task", "tidy this", "--show-skills")
+        sk = set(e.get("skills") or []) if e else set()
+        cleanup(e)
+        got = {k for k, v in ref.items() if v in sk}
+        check(f"api.3.{n}", f"{project}/{f} loads {sorted(want)}", got == want, str(sorted(got)) + err)
+    rc, e, err = cook_run("--project", str(p), "--flag", I, "--show-skills")
+    check("api.4", "--integrations loads only its ref", rc == 0 and e["skills"] == [ref[I]], err)
+    cleanup(e)
+    shutil.rmtree(p, ignore_errors=True)
+    reset_cache()
+
+
 def main() -> int:
     digest0 = tree_digest()
     STATE.mkdir(exist_ok=True)
@@ -1605,7 +1661,7 @@ def main() -> int:
                    test_p5b_explain_reasons, test_p5b_fixtures,
                    lambda: test_slice(tmp), lambda: test_consumer(tmp), test_core,
                    test_v160_loading, test_v1120_python, test_v1122_engine,
-                   test_v1130_tooling, test_v1140_apps, test_v1150_flags_tracking,
+                   test_v1130_tooling, test_v1140_apps, test_v1150_flags_tracking, test_v1160_api_rules,
                    test_v1153_real_layouts):
             fn()
     finally:

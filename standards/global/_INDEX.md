@@ -11,7 +11,7 @@
 
 The concern shelf is exactly: `refs/api-design.md`, `refs/error-handling.md`,
 `refs/security.md`, `refs/auth.md`, `refs/crypto.md`, `refs/cicd.md`, `refs/ai.md`,
-`refs/monitoring.md`, `refs/feature-flags.md`, `refs/event-tracking.md`.
+`refs/monitoring.md`, `refs/feature-flags.md`, `refs/event-tracking.md`, `refs/integrations.md`.
 
 ## Notes
 
@@ -19,3 +19,6 @@ The concern shelf is exactly: `refs/api-design.md`, `refs/error-handling.md`,
 - `feature-flags` and `event-tracking` also load when a touched file uses a flag or analytics
   SDK (`sdk_concerns` in `scripts/cook_route.py`). Never add the bare words `flag`, `event`,
   `track` or `analytics` as aliases.
+- `api-design` and `integrations` also load from file names and precise wording (`api_concerns`
+  and `api_prose` in `scripts/cook_route.py`). Never add the bare words `route`, `router`,
+  `controller`, `handler`, `retry`, `stream` or `express` as aliases.

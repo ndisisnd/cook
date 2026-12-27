@@ -543,6 +543,9 @@ SDK_CONCERNS = {
                                             r"|feature_enabled\(|get_feature_flag\w*\("),
     "event-tracking": _sdk_regex(_TRACKING_SDKS, r"gtag\(|dataLayer\.push\(|posthog\.(?:capture|identify|init)\("
                                                  r"|(?:mixpanel|amplitude|analytics)\.(?:track|identify|logEvent)\("),
+    # v1.16.0: verifying a webhook, whatever the file is called.
+    "integrations": re.compile(r"webhooks?\.(?:constructEvent|construct_event|unwrap)\w*\(|\bfrom\s*[\"'](?:svix|standardwebhooks)[\"']"
+                               r"|(?i:x-hub-signature|stripe-signature|x-shopify-hmac|x-slack-signature)"),
 }
 
 
@@ -560,6 +563,68 @@ def sdk_concerns(project, files: list[str]) -> list[str]:
         if len(found) == len(SDK_CONCERNS):
             break
     return sorted(found)
+
+
+# ----------------------------------------------------------------- web APIs
+
+# v1.16.0: "route", "controller" and "retry" are everyday words (page routes, Flutter
+# controllers, test retries), so prose needs a precise shape and a folder needs a server
+# framework in its package. Phrases that are safe alone live in the vocabulary.
+_HTTP_VERB_RE = re.compile(r"(?<![A-Za-z0-9_])(?:GET|POST|PUT|PATCH|DELETE)\s+[`\"']?/[\w:{\[]")
+_API_PROSE_RE = re.compile(
+    r"\bdeprecat\w*\s+(?:the\s+)?v\d+\b|\bv\d+\s+routes?\b"
+    r"|\bcontroller\s+(?:that|which)\s+(?:returns?|accepts?|creates?|updates?|deletes?|lists?|serves?)\b", re.I)
+_IDEMPOTENT_RE = re.compile(r"\bidempoten(?:t|cy|tly)\b", re.I)
+_NOT_HTTP_RE = re.compile(r"\b(?:scripts?|migrations?|seeds?|seeding|jobs?|terraform|ansible|playbooks?|install\w*"
+                          r"|deploy\w*|consumers?|commands?|makefile|backfills?)\b", re.I)
+_RETRY_RE = re.compile(r"\b(?:retry|retries|retrying|back-?off)\b", re.I)
+_REMOTE_RE = re.compile(r"\b(?:apis?|https?|requests?|fetch|webhooks?|third[- ]party|429)\b", re.I)
+_MOBILE = {"flutter", "ios", "macos"}
+SERVER_DEPS = {"express", "fastify", "hono", "koa", "@hapi/hapi", "elysia", "@nestjs/core", "@trpc/server"}
+_API_DESC_RE = re.compile(r"^(?:openapi|swagger)(?:[.-][\w.-]+)?\.(?:ya?ml|json)$")
+_WEBHOOK_PATH_RE = re.compile(r"(?:^|/)[\w.-]*webhooks?(?=[/.\-_]|$)")
+_ROUTE_PATH_RE = re.compile(r"(?:^|/)(?:routes|routers|controllers)/|\.(?:route|routes|router|controller)\.[cm]?[jt]s$")
+_NODE_SERVER_RE = re.compile(r"""(?:\bfrom\s*|\brequire\(\s*)["'](?:express|fastify|@nestjs/[\w./-]+)["']""")
+# Refs whose content signal loads them without their shelf: Hono runs on Workers and
+# tRPC inside Next.js, where the framework rules apply and the Node.js rules do not.
+LONE_REFS = {"nodejs": ("api",)}
+
+
+def api_prose(prose: str, frameworks: list[str]) -> list[str]:
+    """Concerns a task's wording asks for, beyond the vocabulary's fixed phrases."""
+    out = set()
+    if (_HTTP_VERB_RE.search(prose)
+            or (_API_PROSE_RE.search(prose) and not _MOBILE & set(frameworks))
+            or (_IDEMPOTENT_RE.search(prose) and not _NOT_HTTP_RE.search(prose))):
+        out.add("api-design")
+    if _RETRY_RE.search(prose) and _REMOTE_RE.search(prose):
+        out.add("integrations")
+    return sorted(out)
+
+
+def api_concerns(project, files: list[str]) -> list[str]:
+    """`api-design` and `integrations` from file names: an API description, a webhook
+    path, or a route or controller file in a package that has a server framework."""
+    root = Path(project).resolve()
+    out = set()
+    for f in sorted(files)[:SCAN_FILES]:
+        low = f.lower()
+        if _API_DESC_RE.match(low.rsplit("/", 1)[-1]):
+            out.add("api-design")
+        if _WEBHOOK_PATH_RE.search(low) and Path(low).suffix in SDK_EXTS - {".tsx", ".jsx", ".vue", ".dart", ".swift"}:
+            out.add("integrations")
+        if Path(low).suffix in SCRIPT_EXTS - {".tsx", ".jsx"} and _ROUTE_PATH_RE.search(low):
+            if any(SERVER_DEPS & set(_package_deps(d)) for d in _up_to_root(root, (root / f).resolve())):
+                out.add("api-design")
+    return sorted(out)
+
+
+def imports_node_server(project, f: str) -> bool:
+    """True when a script file imports Express, Fastify or NestJS, which run on Node.js."""
+    root = Path(project).resolve()
+    full = (root / f).resolve()
+    return (Path(f).suffix.lower() in SCRIPT_EXTS and root in full.parents
+            and _NODE_SERVER_RE.search(_read_small(full)) is not None)
 
 
 # ------------------------------------------------------------ database engine
@@ -937,6 +1002,10 @@ def skill_list_auto(routes: list[str], paths: list[str], prose: str,
         out.append(rel(d))
         out += [rel(d, r) for r in sorted(set(domain_refs_auto(d, paths, prose, hits))
                                           | set(core_refs(d)))]
+    for d, refs in LONE_REFS.items():
+        if d not in domains:
+            out += [rel(d, r) for row in index_rows(d) if content_hit(row, hits)
+                    for r in row["refs"] if r in refs]
     return _dedupe(out)
 
 

@@ -50,7 +50,7 @@
     },
     "nodejs": {
       "routes_to": ["domain:nodejs"],
-      "aliases": ["nodejs", "node.js", "fastify", "nestjs", "koa", "hapi", "hono", "elysia", "apollo server", "trpc", "node:http", "event loop", "backpressure", "worker_threads", "worker thread", "pm2", "EventEmitter", "SIGTERM", "SIGINT", "graceful shutdown", "npm ci", "lockfile", "dotenv", "pino", "winston", "unhandledRejection", "uncaughtException", "node:fs", "--env-file", "permission model", "require(esm)", "expressjs", "express.js", "express app", "express server", "express route", "express router", "express middleware", "express api", "readable stream", "writable stream", "node:stream", "node cluster", "cluster module", "Buffer.from", "Buffer.alloc", "engines field", "node:test", "supertest"]
+      "aliases": ["nodejs", "node.js", "fastify", "nestjs", "koa", "hapi", "hono", "elysia", "apollo server", "trpc", "node:http", "event loop", "backpressure", "worker_threads", "worker thread", "pm2", "EventEmitter", "SIGTERM", "SIGINT", "graceful shutdown", "npm ci", "lockfile", "dotenv", "pino", "winston", "unhandledRejection", "uncaughtException", "node:fs", "--env-file", "permission model", "require(esm)", "expressjs", "express.js", "express app", "express server", "express route", "express router", "express middleware", "express api", "in express", "using express", "with express", "express with typescript", "express handler", "express backend", "express 5", "readable stream", "writable stream", "node:stream", "node cluster", "cluster module", "Buffer.from", "Buffer.alloc", "engines field", "node:test", "supertest"]
     },
     "typescript": {
       "routes_to": ["domain:typescript"],
@@ -99,7 +99,11 @@
     },
     "api-design": {
       "routes_to": ["concern:api-design"],
-      "aliases": ["api", "endpoint", "status code", "pagination", "paginate", "version bump", "openapi", "rest api", "restful", "rest endpoint", "http status", "http method", "http api", "http request", "get request", "get endpoint", "get route", "http get", "post request", "post endpoint", "post route", "http post", "api contract", "api versioning"]
+      "aliases": ["api", "endpoint", "status code", "pagination", "paginate", "version bump", "openapi", "rest api", "restful", "rest endpoint", "http status", "http method", "http api", "http request", "get request", "get endpoint", "get route", "http get", "post request", "post endpoint", "post route", "http post", "api contract", "api versioning", "api route", "api routes", "api controller", "rest controller", "swagger", "rate limit", "rate limits", "rate limiting", "rate limiter", "rate-limit", "rate-limiting", "idempotency key", "server-sent event", "server-sent events", "text/event-stream", "last-event-id", "if-match", "lost update", "optimistic locking"]
+    },
+    "integrations": {
+      "routes_to": ["concern:integrations"],
+      "aliases": ["webhook", "webhooks", "exponential backoff", "retry-after", "retry policy", "outbox pattern", "outbox table", "transactional outbox", "third-party api", "external api"]
     },
     "error-handling": {
       "routes_to": ["concern:error-handling"],
