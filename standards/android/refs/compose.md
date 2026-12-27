@@ -8,7 +8,7 @@ Read this for `@Composable` code.
 ## Critical — Composition
 
 - **Do nothing but describe the interface in a composable's body.** It can run many times, in any order, and be thrown away. Put network calls, navigation, logging and changes to outside state in an event handler or an effect.
-- **Never write to state in a composable's body.** Writing a value that the body has already read makes it recompose forever. Write state from an event handler such as `onClick`, or from an effect.
+- **Never write to state in a composable's body.** A value that the body also reads and that changes each time recomposes forever. Write state from an event handler such as `onClick`, or from an effect.
 - **Give an effect the right keys.** `LaunchedEffect(id)` restarts when `id` changes. `LaunchedEffect(Unit)` runs each time the composable enters the screen, also after rotation, so do not use it for work that must happen only once. It keeps the old values, so read a callback that may change through `rememberUpdatedState`.
 - **Undo what an effect registers.** Use `DisposableEffect` with `onDispose` for listeners and observers.
 - **Start work from a click with `rememberCoroutineScope` or the ViewModel, never with `LaunchedEffect` and a flag.**

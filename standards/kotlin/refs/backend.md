@@ -12,7 +12,7 @@ Read this for Spring or Ktor. Status codes, pagination and webhooks are in the g
 - **Put validation annotations where Spring reads them:** `@field:NotBlank` on a constructor property works in every version. A plain `@NotBlank` reaches the field only from Kotlin 2.4, or on 2.2 and 2.3 with the compiler option `-Xannotation-default-target=param-property`.
 - **Never put `@Transactional` on a `suspend` function when the transaction manager is a blocking one, such as JPA or JDBC.** The transaction can commit before the body runs, with no error. Keep it on a normal function, and call that from `withContext(ioDispatcher)`. With a reactive manager, `@Transactional` and `TransactionalOperator` both work.
 - **Do not expect `ThreadLocal` data to follow a coroutine to another thread.** Carry log fields with `MDCContext()`, and pass the user as an argument.
-- **Bind request bodies to a class made for that request, never to an entity.** Make a required field nullable with `@field:NotNull`, so a missing value gives a validation error and not a parsing failure. Give an optional field a default, or make it nullable.
+- **Bind request bodies to a class made for that request, never to an entity.** Make a required field nullable with `@field:NotNull`, so a missing value gives a validation error and not a parsing failure. Give an optional field a default, such as `= null`: nullable alone fails in kotlinx.serialization.
 
 ## Critical — Ktor
 

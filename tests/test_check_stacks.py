@@ -23,6 +23,7 @@ WEB = COOK_ROOT / "stacks" / "web" / "stack.json"
 PY = COOK_ROOT / "stacks" / "python" / "stack.json"
 GO = COOK_ROOT / "stacks" / "go" / "stack.json"
 RUST = COOK_ROOT / "stacks" / "rust" / "stack.json"
+KOTLIN = COOK_ROOT / "stacks" / "kotlin" / "stack.json"
 
 MINIMAL = {
     "name": "demo",
@@ -87,11 +88,13 @@ class Pieces(unittest.TestCase):
         return schema_errors(doc) + cs.pieces_checks(doc, path.parent, True)
 
     def test_shipped_pieces(self):
-        for p in (WEB, PY, GO, RUST):
+        for p in (WEB, PY, GO, RUST, KOTLIN):
             doc = self.shipped(p)
             with self.subTest(stack=p.parent.name):
                 self.assertEqual(self.errs(doc, p), [])
-                self.assertEqual(set(doc["pieces"]) >= {"types", "lint", "format", "tests", "floor", "skill"}, True)
+                self.assertEqual(set(doc["pieces"]) >= {"types", "lint", "tests", "floor", "skill"}, True)
+                if doc["name"] != "kotlin":   # formatting there is ktlint, in the lint piece
+                    self.assertIn("format", doc["pieces"])
                 self.assertEqual(doc["pieces"]["floor"]["rules"], doc["floor"]["rules"])
                 self.assertEqual(doc["pieces"]["floor"]["needs"], [])   # D1: no dependency can drop the floor
         self.assertEqual(self.shipped(WEB)["version"], "0.5.0")
@@ -103,6 +106,9 @@ class Pieces(unittest.TestCase):
         rust = self.shipped(RUST)
         self.assertEqual((rust["version"], rust["language"]), ("0.1.0", "rust"))
         self.assertNotIn("devDependencies", rust)
+        kotlin = self.shipped(KOTLIN)
+        self.assertEqual((kotlin["version"], kotlin["language"]), ("0.1.0", "kotlin"))
+        self.assertNotIn("devDependencies", kotlin)
 
     def test_rejected(self):
         cases = {

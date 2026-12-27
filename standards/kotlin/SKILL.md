@@ -15,11 +15,11 @@ metadata:
 
 # Kotlin
 
-This shelf covers the Kotlin language on any platform. Coroutines and Flow, tests, and servers (Spring and Ktor) each have a ref.
+This shelf covers Kotlin on any platform. Coroutines, tests and servers (Spring, Ktor) each have a ref.
 
 ## Tools first
 
-Compile and test through the Gradle wrapper: `./gradlew compileKotlin test`, or `./gradlew compileDebugKotlin testDebugUnitTest` in an Android module, or `./gradlew allTests` in a multiplatform module. Name the module (`:app:test`) in a large build. Then run the formatter and linter that the project already has: ktlint, ktfmt, Spotless or detekt. With detekt, run `detektMain` and `detektTest`, because plain `detekt` skips every rule that needs type information (multiplatform: `detektMainJvm` and `detektTestJvm`). Fix every new warning, since Kotlin reports real bugs as warnings.
+Compile and test through the Gradle wrapper: `./gradlew compileKotlin test`, `./gradlew compileDebugKotlin testDebugUnitTest` in an Android module, or `./gradlew allTests` in a multiplatform one. Name the module (`:app:test`) in a large build. Then run the project's own formatter and linter. Plain `detekt` skips every rule that needs types, so run `detektMain` and `detektTest` (multiplatform: `detektJvmMain`, or `detektMainJvm` in detekt 2). Fix every new warning, since Kotlin reports real bugs as warnings.
 
 ## Critical — Null and Java values
 

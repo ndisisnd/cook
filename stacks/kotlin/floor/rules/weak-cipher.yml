@@ -1,0 +1,11 @@
+# cook kotlin security floor.
+id: weak-cipher
+language: kotlin
+severity: error
+ignores: ["**/src/test/**", "**/src/*Test/**", "**/test/**", "**/tests/**", "**/build/**", "**/node_modules/**"]
+message: 'This cipher is broken or leaks patterns in the data. Plain "AES" means ECB, which encrypts equal blocks to equal output. Use Cipher.getInstance("AES/GCM/NoPadding") with a new nonce for every message.'
+rule:
+  kind: call_expression
+  all:
+    - has: { kind: navigation_expression, regex: '(^|\.)Cipher\.getInstance$' }
+    - has: { kind: call_suffix, has: { kind: value_arguments, has: { kind: value_argument, nthChild: 1, regex: '(?i)^"(AES|AES/ECB/[^"]*|(DES|DESede|TripleDES|RC2|RC4|ARCFOUR|Blowfish)(/[^"]*)?)"$' } } }

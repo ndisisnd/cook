@@ -323,6 +323,16 @@ class Classify(unittest.TestCase):
                                "note: offline mode (via `--offline`) can sometimes cause surprising resolution failures\n",
                           "not downloaded"),
         "rust pinned version missing": (1, "error: toolchain '1.98.0-aarch64-apple-darwin' is not installed\n", "1.98.0"),
+        "gradle library not downloaded": (1, "> Could not resolve io.ktor:x:3.6.2.\n   > No cached version of io.ktor:x:3.6.2 "
+                                             "available for offline mode.\n", "not downloaded"),
+        "gradle plugin not downloaded": (1, "* Where:\nBuild file '/p/build.gradle.kts' line: 6\n\n* What went wrong:\nPlugin "
+                                            "[id: 'org.springframework.boot', version: '4.2.1'] was not found in any of the "
+                                            "following sources:\n", "org.springframework.boot is not downloaded"),
+        "gradle build file fails": (1, "* Where:\nBuild file '/p/app/build.gradle.kts' line: 3\n\n* What went wrong:\nx\n",
+                                    "build.gradle.kts does not load"),
+        "gradle java version": (1, "> Cannot find a Java installation on your machine (Mac OS X) matching: {languageVersion=17, "
+                                   "vendor=any vendor}.\n", "Java 17"),
+        "android sdk missing": (1, "> SDK location not found. Define a valid SDK location\n", "ANDROID_HOME"),
         "eslint no config": (2, "ESLint couldn't find an eslint.config.(js|mjs|cjs) file.\n", "no config"),
         "eslint crash": (2, "Oops! Something went wrong! :(\n\nESLint: 10.0.0\n", "crashed"),
         "tsc no inputs": (2, "error TS18003: No inputs were found in config file 'tsconfig.json'.\n", "no input"),
@@ -861,7 +871,7 @@ class DetectMobile(Base):
         write(self.repo, "gradle/libs.versions.toml", '[plugins]\na = { id = "com.android.application" }\n')
         write(self.repo, "gradlew", "")
         m = cd.detect(self.repo, ".")
-        self.assertEqual(m["candidates"], {"lint": ["./gradlew lint", "./gradlew ktlintCheck", "./gradlew detekt"],
+        self.assertEqual(m["candidates"], {"lint": ["./gradlew lint", "./gradlew ktlintCheck", "./gradlew detektMain", "./gradlew detekt"],
                                            "test": ["./gradlew test"]})
         self.assertNotIn("lintFile", m["candidates"])  # M2: never per edit
         self.assertEqual((m["kind"], m["language"]), ("android", "kotlin"))
@@ -877,6 +887,33 @@ class DetectMobile(Base):
         self.assertEqual((m["kind"], m["language"]), ("jvm", "kotlin"))
         self.assertEqual(m["candidates"], {"typecheck": ["./gradlew testClasses"], "test": ["./gradlew test"]})
         self.assertEqual([(p["root"], p["kind"]) for p in cd.find_parts(self.repo)], [(".", "jvm")])
+
+    def test_kotlin_or_only_java(self):
+        """v1.25.0: a Java project with .kts build files is not a Kotlin project."""
+        write(self.repo, "build.gradle.kts", "plugins { java }\n")
+        write(self.repo, "src/main/java/A.java", "class A {}\n")
+        write(self.repo, "build/gen/A.kt", "")
+        self.assertFalse(cd.uses_kotlin(self.repo))
+        write(self.repo, "gradle/libs.versions.toml", '[plugins]\nk = { id = "org.jetbrains.kotlin.jvm" }\n')
+        self.assertTrue(cd.uses_kotlin(self.repo))
+        write(self.repo, "gradle/libs.versions.toml", "")
+        write(self.repo, "lib/src/main/kotlin/A.kt", "")
+        self.assertTrue(cd.uses_kotlin(self.repo))
+
+    def test_gradle_tasks(self):
+        for build, want in (
+                ('plugins { kotlin("jvm") }', ("testClasses", [], ["test"])),
+                ('plugins { kotlin("multiplatform") }', ("jvmTestClasses", [], ["allTests"])),
+                ('plugins { kotlin("multiplatform"); id("io.gitlab.arturbosch.detekt") }',
+                 ("jvmTestClasses", ["detektJvmMain"], ["allTests"])),
+                ('plugins { kotlin("multiplatform"); id("dev.detekt") }', ("jvmTestClasses", ["detektMainJvm"], ["allTests"])),
+                ('plugins { kotlin("jvm"); id("io.gitlab.arturbosch.detekt"); id("org.jlleitschuh.gradle.ktlint") }',
+                 ("testClasses", ["ktlintCheck", "detektMain"], ["test"])),
+                ('plugins { id("com.android.application"); id("com.diffplug.spotless") }\nspotless { kotlin { ktlint() } }',
+                 ("", ["lint", "spotlessCheck"], ["test"]))):
+            with self.subTest(build):
+                write(self.repo, "build.gradle.kts", build)
+                self.assertEqual(cd.gradle_tasks(self.repo), want)
 
     def test_android_signals(self):
         for rel, text in (("build.gradle", "apply plugin: 'com.android.library'\n"),

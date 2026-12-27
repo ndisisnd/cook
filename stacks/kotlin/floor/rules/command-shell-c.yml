@@ -1,0 +1,22 @@
+# cook kotlin security floor.
+id: command-shell-c
+language: kotlin
+severity: error
+ignores: ["**/src/test/**", "**/src/*Test/**", "**/test/**", "**/tests/**", "**/build/**", "**/node_modules/**"]
+message: 'Running a shell with -c hands it the whole string, so any input in it is command injection. Run the program itself with separate arguments: ProcessBuilder("git", "log", rev).'
+utils:
+  shell: { kind: value_argument, regex: '^"(/bin/|/usr/bin/|/system/bin/)?(sh|bash|zsh|dash|ksh|cmd|cmd\.exe)"$' }
+  script-flag: { kind: value_argument, regex: '^"(-c|-lc|-ec|/C|/c)"$' }
+rule:
+  kind: value_arguments
+  all:
+    - has: { nthChild: 1, matches: shell }
+    - has: { nthChild: 2, matches: script-flag }
+    - any:
+        # ProcessBuilder("sh", "-c", x), pb.command("sh", "-c", x)
+        - inside: { kind: call_suffix, inside: { kind: call_expression, regex: '^([\w.]*\bProcessBuilder\(|[\s\S]*\.command\()' } }
+        # ProcessBuilder(listOf("sh", "-c", x)), exec(arrayOf("sh", "-c", x))
+        - inside:
+            stopBy: { kind: statements }
+            kind: value_arguments
+            inside: { kind: call_suffix, inside: { kind: call_expression, regex: '^([\w.]*\bProcessBuilder\(|[\s\S]*\.(command|exec)\()' } }

@@ -1,0 +1,116 @@
+{
+  "name": "kotlin",
+  "version": "0.1.0",
+  "language": "kotlin",
+  "last_reviewed": "2026-12-27",
+  "targets": {
+    "java": ">=17",
+    "ast-grep": ">=0.51",
+    "written against": "Kotlin 2.5.0, Gradle 9.9.4, Android Gradle Plugin 9.5.3, Java 21, ktlint 2.0.0 (Java version), detekt 1.23.8 and 2.0.0-alpha.8, ast-grep 0.51.4"
+  },
+  "files": [
+    {
+      "from": ".editorconfig",
+      "to": ".editorconfig"
+    },
+    {
+      "from": "SKILL.md",
+      "to": ".claude/skills/cook-kotlin/SKILL.md"
+    }
+  ],
+  "testFiles": [
+    "**/src/test/**/*.kt",
+    "**/src/*Test/**/*.kt"
+  ],
+  "detect": {
+    "files": [
+      "build.gradle",
+      "build.gradle.kts",
+      "settings.gradle",
+      "settings.gradle.kts"
+    ],
+    "weight": 10
+  },
+  "fileGlobs": [
+    "**/*.kt",
+    "**/*.kts"
+  ],
+  "protectedFiles": [
+    ".editorconfig",
+    "**/lint.xml",
+    "**/lint-baseline.xml",
+    "**/detekt.yml",
+    "**/detekt.yaml",
+    "**/config/detekt/**",
+    "**/*baseline*.xml",
+    "**/config/ktlint/**",
+    "gradle/wrapper/**",
+    "gradlew",
+    "gradlew.bat",
+    "**/gradle.lockfile",
+    "gradle/verification-metadata.xml"
+  ],
+  "gitignore": [
+    ".gradle/",
+    "build/",
+    ".kotlin/",
+    "local.properties"
+  ],
+  "floor": {
+    "config": "floor/sgconfig.yml",
+    "rules": "floor/rules/",
+    "candidates": "floor/candidates/"
+  },
+  "pieces": {
+    "types": {
+      "label": "Kotlin compiler (through Gradle)",
+      "note": "In an Android project Android Lint compiles the code, so this command is left out.",
+      "commands": [
+        "typecheck"
+      ],
+      "needs": []
+    },
+    "lint": {
+      "label": "Android Lint, and the project's own ktlint / detekt",
+      "files": [
+        ".editorconfig"
+      ],
+      "commands": [
+        "lint",
+        "lintFile"
+      ],
+      "needs": []
+    },
+    "tests": {
+      "label": "Gradle test",
+      "commands": [
+        "test"
+      ],
+      "needs": []
+    },
+    "floor": {
+      "label": "ast-grep security floor",
+      "rules": "floor/rules/",
+      "commands": [
+        "floor",
+        "floorFile"
+      ],
+      "needs": []
+    },
+    "skill": {
+      "label": "cook-kotlin rules",
+      "files": [
+        ".claude/skills/cook-kotlin/SKILL.md"
+      ],
+      "needs": []
+    }
+  },
+  "commands": {
+    "typecheck": "./gradlew testClasses --continue",
+    "lint": "./gradlew lint --continue",
+    "lintFile": "ktlint --relative --log-level=none {file}",
+    "floor": "ast-grep scan -c .cook/kotlin/floor/sgconfig.yml",
+    "floorFile": "ast-grep scan -c .cook/kotlin/floor/sgconfig.yml {file}",
+    "test": "./gradlew test"
+  }
+}

@@ -1,0 +1,5 @@
+# cook kotlin stack 0.1.0: ktlint settings for a new project. ktlint reads this file on every run.
+[*.{kt,kts}]
+ktlint_code_style = ktlint_official
+# Compose functions start with a capital letter.
+ktlint_function_naming_ignore_when_annotated_with = Composable

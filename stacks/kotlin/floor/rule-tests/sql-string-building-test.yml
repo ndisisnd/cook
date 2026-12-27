@@ -1,0 +1,21 @@
+id: sql-string-building
+valid:
+  - "db.query(\"SELECT ${COLUMNS.joinToString(\\\", \\\")} FROM $TABLE\")"
+  - "db.rawQuery(\"SELECT * FROM $tableName WHERE $whereClause LIMIT ${n.toInt()}\", args)"
+  - "db.execSQL(\"DELETE FROM \" + table)"
+  - "db.rawQuery(\"PRAGMA table_info($table)\", null)"
+  - "db.rawQuery(\"SELECT * FROM t WHERE id = ?\", arrayOf(id))"
+  - "db.execSQL(\"DROP TABLE $TABLE\")"
+  - "db.execSQL(\"DROP TABLE ${Db.TABLE}\")"
+  - "db.execSQL(\"DELETE FROM \" + TABLE + \" WHERE x = 1\")"
+  - "cache.update(\"Choose $name\")"
+  - "log.info(\"SELECT $x\")"
+  - "fun f() { val q = \"SELECT 1\"; db.rawQuery(q, null) }"
+invalid:
+  - "db.rawQuery(\"SELECT * FROM t WHERE id = $id\", null)"
+  - "db.rawQuery(\"SELECT * FROM t WHERE id = ${user.id}\", null)"
+  - "db.execSQL(\"DELETE FROM t WHERE id = \" + id)"
+  - "db.execSQL(\"DELETE FROM t WHERE id = \" + id + \" AND b = 1\")"
+  - "conn?.prepareStatement(\"\"\"SELECT * FROM t WHERE a = $a\"\"\".trimIndent())"
+  - "fun f(id: String) { val q = \"SELECT * FROM t WHERE id = $id\"\n  db.rawQuery(q, null) }"
+  - "context(log: Logger)\nfun f(id: String) { jdbc.queryForObject(\"SELECT a FROM t WHERE id = $id\", x) }"

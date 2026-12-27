@@ -6,6 +6,24 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [84] — Kotlin and Android setup
+
+cook can now set up an Android app or a Kotlin server. It checks security and formatting after each edit, and runs the compiler or Android Lint at the end of a turn. It adds nothing to the project's build.
+
+Spec: plan-language-tools, step 4 (workspace/update/plan-language-tools.md)
+
+- `stacks/kotlin/`: Added — version 0.1.0; ktlint settings, six security rules, examples and a proof
+- `stacks/stack.schema.json`, `stacks/SPEC.md`: Changed — the `kotlin` language and how its setup differs
+- `scripts/cook_stack.py`: Changed — checks Java, Gradle, ast-grep and ktlint; leaves out tasks the build does not have
+- `scripts/cook_stack.py`: Fixed — `update` checks Rust and Kotlin tools in the project's folder, not the folder it was started from
+- `scripts/cook_layer.py`: Changed — picks the commands from what the project's build already runs
+- `scripts/cook_hook.py`: Changed — one Gradle run per project, the full Android Lint report, newly silenced checks; a run that checked nothing counts as skipped
+- `scripts/cook_detect.py`: Changed — tells Kotlin from Java-only projects, uses `detektMain`, names a missing library, plugin, Java version or Android SDK
+- `scripts/cook_pieces.py`: Changed — Kotlin rows in the setup table
+- `standards/kotlin/`, `standards/android/`: Fixed — lines that a compile check showed to be wrong or too absolute
+- `tests/`, `.github/workflows/stacks.yml`: Changed — Kotlin tests and a proof on GitHub
+- `README.md`, `ARCHITECTURE.md`, `FLAG-LIST.md`, `refs/protocol-setup.md`, `install.sh`: Changed — the Kotlin setup
+
 ### [83] — cook v1.24.0: Rust setup (release)
 
 cook v1.24.0 is ready: a Rust project can now be set up with checks and security rules.

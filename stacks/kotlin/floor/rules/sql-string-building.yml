@@ -1,0 +1,53 @@
+# cook kotlin security floor.
+id: sql-string-building
+language: kotlin
+severity: error
+ignores: ["**/migration/**", "**/migrations/**", "**/src/test/**", "**/src/*Test/**", "**/test/**", "**/tests/**", "**/build/**", "**/node_modules/**"]
+message: 'This SQL is built from changing text, so any input in it is SQL injection. Keep the query fixed and pass the values separately: rawQuery("SELECT * FROM users WHERE id = ?", arrayOf(id)), or prepareStatement with setString. A table or column name cannot be passed that way: use when to pick one of several fixed names.'
+utils:
+  # A template with a lowercase name or an expression. Not: an UPPER_CASE constant ($TABLE, ${Db.TABLE}), a
+  # number (${id.toLong()}), or a name that says it holds SQL and not a value ($whereClause, $tableName).
+  changing-part:
+    any:
+      - { kind: interpolated_identifier, regex: '^[a-z_]', not: { matches: sql-name } }
+      - kind: interpolated_expression
+        not: { any: [ { matches: sql-name }, { regex: '^([A-Z]\w*\.)*[A-Z][A-Z0-9_]*(\.joinToString\([^$]*\))?$|\.(toLong|toInt)\(\)$|\.size$' } ] }
+  sql-name: { regex: '(?i)^([a-z]\w*\.)*\w*(table|tablename|columns?|columnname|index|clauses?|where|placeholders|selection|projection|orderby|joins?)$' }
+  sql-start: { kind: string_literal, regex: '(?i)^"+\s*(select|insert|update|delete|replace|with|create|alter|drop|truncate|merge|attach|copy)\s' }
+  built-sql:
+    any:
+      - { matches: sql-start, has: { matches: changing-part } }
+      - kind: additive_expression
+        all:
+          - { has: { stopBy: { not: { kind: additive_expression } }, matches: sql-start } }
+          - any:
+              - { has: { stopBy: { not: { kind: additive_expression } }, kind: simple_identifier, regex: '^[a-z_]', not: { matches: sql-name } } }
+              - { has: { stopBy: { not: { kind: additive_expression } }, kind: call_expression } }
+              - { has: { stopBy: { not: { kind: additive_expression } }, kind: string_literal, has: { matches: changing-part } } }
+      # """SELECT ... $x""".trimIndent()
+      - { kind: call_expression, regex: '\.trim(Indent|Margin)\(\)$', has: { kind: navigation_expression, has: { nthChild: 1, matches: sql-start, has: { matches: changing-part } } } }
+rule:
+  kind: call_expression
+  all:
+    - has:
+        kind: navigation_expression
+        has: { kind: navigation_suffix, regex: '^\??\.\s*(rawQuery|rawQueryWithFactory|execSQL|compileStatement|prepareStatement|prepareCall|executeQuery|executeUpdate|execute|query|queryForObject|queryForList|queryForMap|queryForRowSet|queryForStream|update|batchUpdate|sql|createQuery|createNativeQuery|createSQLQuery|createStatement|exec)$' }
+    - has:
+        kind: call_suffix
+        has:
+          kind: value_arguments
+          has:
+            kind: value_argument
+            nthChild: 1
+            any:
+              - has: { matches: built-sql }
+              - all:
+                  - has: { kind: simple_identifier, pattern: $QUERY }
+                  - inside:
+                      stopBy: { kind: function_declaration }
+                      follows:
+                        stopBy: end
+                        kind: property_declaration
+                        all:
+                          - has: { kind: variable_declaration, has: { kind: simple_identifier, pattern: $QUERY } }
+                          - has: { matches: built-sql }

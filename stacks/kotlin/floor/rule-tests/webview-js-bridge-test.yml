@@ -1,0 +1,6 @@
+id: webview-js-bridge
+valid:
+  - "web.addWebMessageListener(x)"
+invalid:
+  - "web.addJavascriptInterface(Bridge(), \"app\")"
+  - "web?.addJavascriptInterface(b, \"app\")"

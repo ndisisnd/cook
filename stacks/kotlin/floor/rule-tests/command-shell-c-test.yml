@@ -1,0 +1,12 @@
+id: command-shell-c
+valid:
+  - "ProcessBuilder(\"git\", \"log\", rev).start()"
+  - "ProcessBuilder(\"sh\", \"run.sh\").start()"
+  - "ProcessBuilder(\"grep\", \"-c\", x)"
+  - "val a = listOf(\"sh\", \"-c\", x)"
+invalid:
+  - "ProcessBuilder(\"sh\", \"-c\", script).start()"
+  - "ProcessBuilder(listOf(\"/bin/bash\", \"-c\", x))"
+  - "Runtime.getRuntime().exec(arrayOf(\"sh\", \"-c\", x))"
+  - "ProcessBuilder().command(\"sh\", \"-c\", x)"
+  - "ProcessBuilder(\"cmd.exe\", \"/c\", x)"
