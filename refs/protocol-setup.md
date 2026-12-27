@@ -16,7 +16,8 @@ Read this only when running `/cook --setup`, a setup request, or `update` / `sta
 
 ## 3. Recommended mode
 
-1. Run the dry run. Show the table to the user. In chat, draw it as a markdown table from `--json` (`rows`), copying every row and value exactly. Never drop, merge or reword a row.
+1. Rust part: the dry run already runs the project's own build code. If the user may not trust the repo, ask first.
+   Run the dry run. Show the table to the user. In chat, draw it as a markdown table from `--json` (`rows`), copying every row and value exactly. Never drop, merge or reword a row.
 2. Ask only about rows whose Choice is `ASK` (at most about 5). For each one, offer "Take the recommendation" first, then "Keep mine". Say what the user's setting is, what cook recommends, and what changes.
 3. Turn the answers into flags and run the dry run again:
    - `--off <piece>` (every part) or `--off <part>:<piece>`, comma-separated.

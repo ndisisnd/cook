@@ -27,13 +27,13 @@ Run `cargo fmt --all --check`, `cargo clippy --workspace --all-targets` and `car
 
 - **Do not call `unwrap()` or `expect()` on input, files, network results or parsing.** Return the error with `?`. `expect` is fine in tests, in `build.rs`, for something that cannot fail, and when a service starts without something it needs, with a message that says why. A command-line tool returns the error from `main` instead.
 - **Do not turn a failure into a default.** `unwrap_or_default()`, `.ok()`, `let _ = f()` and `if let Ok(x)` without an `else` hide errors. Return the error, or log it and say why carrying on is safe.
-- **Use `checked_add` or `try_from` for sizes, money and counts that come from outside, and return an error when they fail.** Use `saturating_add` only where stopping at the maximum is right, such as a retry counter. Plain arithmetic panics in debug builds and silently wraps in release builds, and `as` cuts numbers short without a warning.
+- **Use `checked_add` or `try_from` for sizes, money and counts that come from outside, and return an error when they fail.** Use `saturating_add` only where stopping at the maximum is right, as in a retry counter. Plain arithmetic panics in debug builds and silently wraps in release builds, and `as` cuts numbers short without a warning.
 - **Do not slice text by byte position.** `&s[..n]` panics in the middle of a character. Use `s.get(..n)` or `s.chars().take(n)`.
 
 ## Critical — Untrusted input and secrets
 
 - **Check values while they are parsed**, with a type that cannot hold a bad value: `#[serde(try_from = "RawOrder")]` and a `TryFrom` that returns an error.
-- **Add `#[serde(deny_unknown_fields)]` to strict inputs, and limit the size of what you read.** It does not work together with `flatten`.
+- **Add `#[serde(deny_unknown_fields)]` to strict inputs, and limit the size of what you read.** serde does not support it with `flatten`.
 - **Never derive `Debug` or `Serialize` on a type that holds a plain secret.** Wrap the secret in `secrecy::SecretString`. `#[tracing::instrument]` records every argument, so write `#[instrument(skip_all, fields(...))]`.
 - **Bind SQL values, and never build a query with `format!`.** Do not wrap built text in `AssertSqlSafe` to get past sqlx. For dynamic parts use `QueryBuilder`: `push_bind()` for every value, and `push()` only for SQL written in your own code, because it inserts raw text. Pick table and column names from a fixed list.
 - **Never run `Command::new("sh").arg("-c")` with outside data, and never turn off certificate checks** (`danger_accept_invalid_certs`, `tls_danger_accept_invalid_certs`).

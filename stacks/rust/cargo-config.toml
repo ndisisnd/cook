@@ -1,0 +1,5 @@
+# cook rust stack 0.1.0: wait 7 days before using a new release, so a hijacked one is usually
+# caught first. Needs Cargo 1.100 (older versions ignore it). To take an urgent fix sooner:
+# CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow cargo update <name>
+[registry]
+global-min-publish-age = "7 days"

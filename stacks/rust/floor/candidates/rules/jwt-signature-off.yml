@@ -1,0 +1,9 @@
+# cook rust security floor, candidate rule: added only when the project's code uses jsonwebtoken.
+id: jwt-signature-off
+language: rust
+severity: error
+ignores: ["**/target/**", "**/vendor/**", "**/node_modules/**"]
+message: 'This reads a token without checking its signature, so anyone can forge it. Use jsonwebtoken::decode with a key and Validation::new(Algorithm::RS256).'
+rule:
+  kind: call_expression
+  has: { field: function, regex: '(^|::|\.)(insecure_decode|insecure_disable_signature_validation|dangerous_insecure_decode\w*)(::<[\s\S]*>)?$' }

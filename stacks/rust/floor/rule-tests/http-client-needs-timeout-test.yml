@@ -1,0 +1,16 @@
+id: http-client-needs-timeout
+valid:
+  - "reqwest::Client::builder().timeout(T).build()"
+  - "use reqwest::Client;\nfn f() { Client::builder().read_timeout(T).build(); }"
+  - "use redis::Client;\nfn f() { Client::new(); }"
+  - "reqwest::blocking::Client::new()"
+  - "use reqwest::Url;\nuse redis::Client;\nfn f() { Client::new(); }"
+  - "use reqwest_middleware::ClientBuilder;\nfn f() { ClientBuilder::new(inner).with(m).build(); }"
+  - "mod tests { fn f() { reqwest::Client::new(); } }"
+invalid:
+  - "reqwest::get(url)"
+  - "reqwest::Client::new()"
+  - "use reqwest::Client;\nfn f() { Client::new(); }"
+  - "use reqwest::{Client, Url};\nfn f() { Client::new(); }"
+  - "reqwest::Client::builder().user_agent(A).build()"
+  - "use reqwest::Client;\nfn f() { Client::builder().connect_timeout(T).build(); }"

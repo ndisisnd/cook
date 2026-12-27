@@ -1,0 +1,50 @@
+# cook rust security floor.
+id: sql-string-building
+language: rust
+severity: error
+ignores: ["**/tests/**", "**/benches/**", "**/target/**", "**/vendor/**", "**/node_modules/**"]
+message: 'This SQL is built from changing text, so any input in it is SQL injection. Keep the query fixed and bind the values: sqlx::query("SELECT * FROM users WHERE id = $1").bind(id). For a changing list of conditions, use QueryBuilder and push_bind. A table or column name cannot be bound: use match to pick one of several fixed queries.'
+utils:
+  # format!("SELECT ... {name}") or format!("SELECT ... {}", name). An UPPER_CASE constant is fine.
+  built-sql:
+    kind: macro_invocation
+    all:
+      - has: { field: macro, regex: '^(std::)?format$' }
+      - regex: '(?i)"\s*(select|insert|update|delete|replace|with|create|alter|drop|truncate|merge|pragma|attach|copy|set)\s'
+      - regex: '\{[a-z_][A-Za-z0-9_]*(:[^}]*)?\}|\{[0-9]*(:[^}]*)?\}[\s\S]*",[\s\S]*\b[a-z_][a-z0-9_]*'
+  # format!(..), &format!(..) or format!(..).as_str()
+  built-argument:
+    any:
+      - matches: built-sql
+      - { kind: reference_expression, has: { field: value, matches: built-sql } }
+      - { kind: call_expression, has: { field: function, kind: field_expression, has: { field: value, matches: built-sql } } }
+  # sql, &sql or sql.as_str()
+  name-argument:
+    any:
+      - { kind: identifier, pattern: $QUERY }
+      - { kind: reference_expression, has: { field: value, kind: identifier, pattern: $QUERY } }
+      - { kind: call_expression, has: { field: function, kind: field_expression, all: [ { has: { field: field, regex: '^(as_str|as_ref|clone)$' } }, { has: { field: value, kind: identifier, pattern: $QUERY } } ] } }
+  runs-sql:
+    any:
+      # sqlx, diesel
+      - has: { field: function, regex: '(^|::)(query(_as|_scalar)?(_with)?|raw_sql|AssertSqlSafe|sql_query)(::<[\s\S]*>)?$' }
+      # rusqlite, postgres, tokio-postgres
+      - has: { field: function, kind: field_expression, has: { field: field, regex: '^(execute|execute_batch|batch_execute|simple_query|query|query_one|query_opt|query_row|query_map|query_raw|prepare|prepare_cached)$' } }
+rule:
+  kind: call_expression
+  all:
+    # Unit tests.
+    - not: { inside: { stopBy: end, kind: mod_item, has: { field: name, regex: '^tests?$' } } }
+    - matches: runs-sql
+    - any:
+        - has: { field: arguments, has: { nthChild: 1, matches: built-argument } }
+        - all:
+            - has: { field: arguments, has: { nthChild: 1, matches: name-argument } }
+            - inside:
+                stopBy: { kind: function_item }
+                follows:
+                  stopBy: end
+                  kind: let_declaration
+                  all:
+                    - has: { field: pattern, kind: identifier, pattern: $QUERY }
+                    - has: { field: value, matches: built-sql }

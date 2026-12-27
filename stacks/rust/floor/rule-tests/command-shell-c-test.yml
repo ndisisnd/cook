@@ -1,0 +1,12 @@
+id: command-shell-c
+valid:
+  - "Command::new(\"git\").args([\"log\", rev]).output()"
+  - "Command::new(\"sh\").arg(\"run.sh\").spawn()"
+  - "Command::new(\"grep\").arg(\"-c\").arg(x).output()"
+  - "fn f() { let mut c = Command::new(\"grep\"); c.arg(\"-c\"); }"
+invalid:
+  - "Command::new(\"sh\").arg(\"-c\").arg(script).output()"
+  - "std::process::Command::new(\"/bin/bash\").args([\"-c\", &script]).spawn()"
+  - "tokio::process::Command::new(\"sh\").env(\"A\", \"b\").arg(\"-c\").arg(x)"
+  - "fn f() { let mut c = Command::new(\"sh\"); c.arg(\"-c\"); }"
+  - "Command::new(\"cmd\").args([\"/C\", x])"

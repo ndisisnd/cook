@@ -1,0 +1,34 @@
+# cook rust security floor, candidate rule: added only when the project's code uses reqwest.
+id: http-client-needs-timeout
+language: rust
+severity: error
+# Tests and examples mostly call a server on the same machine.
+ignores: ["**/tests/**", "**/examples/**", "**/benches/**", "**/target/**", "**/vendor/**", "**/node_modules/**"]
+message: 'reqwest waits forever by default, so one slow server can hold this task for good. Build one shared client with a limit: reqwest::Client::builder().timeout(Duration::from_secs(10)).build()?. For a stream, use connect_timeout and read_timeout.'
+rule:
+  all:
+    # Unit tests.
+    - not: { inside: { stopBy: end, kind: mod_item, has: { field: name, regex: '^tests?$' } } }
+    - any:
+        # reqwest::get(url), reqwest::Client::new()
+        - { kind: call_expression, has: { field: function, regex: '^reqwest::(get|Client::new|Client::default)$' } }
+        # Client::new() where the file imports reqwest's Client
+        - kind: call_expression
+          all:
+            - has: { field: function, regex: '^Client::(new|default)$' }
+            - inside:
+                stopBy: end
+                kind: source_file
+                has: { kind: use_declaration, regex: '^use reqwest::(Client\b|\{[^}]*\bClient\b)' }
+        # Client::builder() with no time limit before build()
+        - kind: call_expression
+          all:
+            - has: { field: function, kind: field_expression, has: { field: field, regex: '^build$' } }
+            - regex: '^(reqwest::)?(Client::builder|ClientBuilder::new)\(\s*\)'
+            - not: { regex: '\.(timeout|read_timeout)\(' }
+            - any:
+                - regex: '^reqwest::'
+                - inside:
+                    stopBy: end
+                    kind: source_file
+                    has: { kind: use_declaration, regex: '^use reqwest::(Client(Builder)?\b|\{[^}]*\bClient)' }

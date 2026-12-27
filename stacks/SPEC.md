@@ -23,7 +23,7 @@ All paths use `/`. No path may be absolute or contain `..`.
 |---|---|---|---|
 | `name` | yes | string, `^[a-z][a-z0-9-]*$` | Stack name. Must match the folder name. |
 | `version` | yes | string, `X.Y.Z` | Stack version. Config file headers name it as `cook <name> stack <version>`. |
-| `language` | no | `"typescript"`, `"python"` or `"go"` | The ecosystem. It decides the package manager family. Missing means `"typescript"` (web 0.2.0 and earlier had no `language`). A `go` stack installs nothing (see "Go stacks"). |
+| `language` | no | `"typescript"`, `"python"`, `"go"` or `"rust"` | The ecosystem. It decides the package manager family. Missing means `"typescript"` (web 0.2.0 and earlier had no `language`). `go` and `rust` stacks install nothing (see "Go stacks" and "Rust stacks"). |
 | `last_reviewed` | no | `YYYY-MM-DD` | When the versions were last checked. |
 | `targets` | no | object of strings | Tool versions the stack was built for. Information only. Keys are free. |
 
@@ -32,7 +32,7 @@ All paths use `/`. No path may be absolute or contain `..`.
 | Field | Required | Type | Meaning |
 |---|---|---|---|
 | `files` | yes | array of `{ "from", "to" }` | Files copied into a fresh project. `from` is in the stack folder. `to` is in the part root and may be nested (`.ast-grep/rules/x.yml`). Each `to` is used once. In layered mode a harness does not overwrite a file that already exists; it uses `layer` for it instead, or reports it. |
-| `devDependencies` | yes when `language` is `typescript` (not allowed to be required for `python` or `go`) | object `name → version range` | npm dev dependencies, installed with the project's package manager (npm, pnpm, yarn or bun, picked from the lockfile). Python stacks keep their dev tools in the copied `pyproject.toml` instead. |
+| `devDependencies` | yes when `language` is `typescript` (not allowed to be required for `python`, `go` or `rust`) | object `name → version range` | npm dev dependencies, installed with the project's package manager (npm, pnpm, yarn or bun, picked from the lockfile). Python stacks keep their dev tools in the copied `pyproject.toml` instead. |
 | `installTools` | no | array of package specs | Packages the security floor needs. Installed in both fresh and layered mode, as dev dependencies, skipped when already present. npm specs (`@ast-grep/cli@~0.51.4`) for `typescript`, PEP 508 specs (`ast-grep-cli>=0.51.2,<0.52`, added with `uv add --dev`) for `python`. |
 | `gitignore` | no | array of lines | Lines appended to the project's `.gitignore`. Append only lines that are missing. Never remove or reorder lines. |
 
@@ -74,6 +74,10 @@ Kinds in v1.7.0:
 - `tsconfig-extends`: add `.cook/<name>/<base>` to the `extends` of the project `tsconfig.json`. Project settings win.
 - `eslint-flat-spread`: import `.cook/<name>/<base>` in the project's ESLint flat config and spread it first in the exported array. Project entries win.
 - `ruff-extend`: set `extend = ".cook/<name>/<base>"` in the project's Ruff config (`[tool.ruff]` in `pyproject.toml`). Project settings win.
+
+Added in v1.24.0:
+
+- `cargo-lints`: append `<base>` (the `[lints.*]` tables) to the end of `Cargo.toml`. In a workspace the tables go into the root as `[workspace.lints.*]`, and each crate gets `[lints]` with `workspace = true`. Nothing is copied to `.cook/`. See "Rust stacks".
 
 A harness that does not know a `kind` skips that entry and reports it. It never rewrites the project file in another way. Layering inserts one line or one small block, records the exact text, and can remove it again.
 
@@ -123,7 +127,7 @@ Rules for every command:
 - **`{file}`** is replaced with the path of one file, relative to the part root, shell-quoted.
 - **`{tag}`** is replaced with a criterion id, shell-quoted where it stands alone.
 - **Exit code 0** means clean. **Any other exit code** means findings or failure. One exception: `testByTag` exit 5 means "no test has this tag" (pytest's no-tests code).
-- **Tool lookup**: for `typescript` stacks, `node_modules/.bin` of the part root is put first on `PATH`, so bare names (`eslint`, `tsc`, `ast-grep`) resolve to the project's own copies. `python` stacks run tools through `uv run`. `go` stacks run `go`, `golangci-lint` and `ast-grep` from `PATH`.
+- **Tool lookup**: for `typescript` stacks, `node_modules/.bin` of the part root is put first on `PATH`, so bare names (`eslint`, `tsc`, `ast-grep`) resolve to the project's own copies. `python` stacks run tools through `uv run`. `go` stacks run `go`, `golangci-lint` and `ast-grep` from `PATH`, and `rust` stacks run `cargo`, `rustfmt` and `ast-grep` from `PATH`.
 - **Warnings**: web `lint` uses `--max-warnings 0`, so warnings also give a non-zero exit. A hook that only warns should still tell warnings and errors apart when it reports.
 - A harness may resolve commands differently per project (for example extra `--config` flags in layered mode). It records the resolved commands in its lock file and runs those.
 
@@ -136,6 +140,19 @@ A `go` stack differs from the others in three ways.
 - **`audit` needs the network.** It runs govulncheck, which asks vuln.go.dev about the project's modules (module paths only). Offline, point it at a local copy with `-db file://<dir>`.
 
 `lintFile` runs golangci-lint on the edited file's package (`./$(dirname {file})`): golangci-lint checks packages, not single files. A file that a `//go:build` tag or a name such as `x_windows.go` leaves out of the build passes every Go check unread, so the after-edit hook says so, once per file and session. It stays quiet when the project's golangci-lint config sets `build-tags`.
+
+## Rust stacks (v1.24.0)
+
+A `rust` stack also installs nothing. `rustc`, Clippy, rustfmt and `ast-grep` must be on `PATH`; `cargo-deny` is optional, and only `audit` uses it. A harness runs the version checks in the project folder, because `rust-toolchain.toml` can pick another version there, and with `RUSTUP_AUTO_INSTALL=0`, so that asking never downloads one.
+
+- **Lints live in `Cargo.toml`, which belongs to the project.** The harness adds cook's tables only when no lint table exists and the project has at most 1,000 lines of Rust. Otherwise it leaves the file alone and says so. A project's own table is kept, and lints it sets to `allow` are listed as looser than cook. Once added, the tables stay through updates.
+- **`Cargo.toml` is not in `protectedFiles`**, because an agent needs it for normal work. The before-edit hook compares its lint tables before and after the edit, and denies a change to them.
+- **`lint` uses `-- -D warnings`.** Cargo's newer `build.warnings` setting is ignored without a message before Rust 1.97, so the check would pass with findings.
+- **`lintFile` reads the file from standard input.** Given a path, rustfmt also checks the file's child modules. On standard input it exits 0 even when the file is not formatted, so the command fails when rustfmt prints a name. `{edition}` is replaced with the edition of the crate that holds the file.
+- **`typecheck` is skipped when `lint` runs**: Clippy compiles the same code.
+- **A benchmark that needs nightly Rust** stops a whole Clippy run, so benchmarks are left out of `lint` in a project that has one.
+- **`lint` and `test` run the project's build scripts and macros.** Do not set the stack up in a repository you do not trust.
+- **A file that no `mod` line includes, or that `#[cfg(...)]` leaves out, is not checked by Clippy.** Formatting and the floor still read it.
 
 ## Pieces (v1.9.0)
 
@@ -249,9 +266,9 @@ A custom stack is a stack cook builds for one part of one repo, from the checks 
 2. **Prove.** Run each detected command once, in the part root, with the same tool lookup the hooks use. Per slot, the first command that works is kept:
    - exit 0 → kept, proof `passed`;
    - a non-zero exit with output that is not a "broken" sign → kept, proof `findings` (the tool works and found problems in the code);
-   - **dropped**, with a one-line reason: exit 126/127, a time-out, "command not found", a missing make target / npm script / task, a program make or npm could not start (`make: X: No such file or directory`, `Command not found`, `spawn X ENOENT`), a Go toolchain or Go modules that would have to be downloaded, no files to check ("no Go files", "matched no packages"), a tool that cannot load its own config, or a non-zero exit with no output at all. `lintFile` is tried on one existing file of the part; with no such file it is dropped.
+   - **dropped**, with a one-line reason: exit 126/127, a time-out, "command not found", a missing make target / npm script / task, a program make or npm could not start (`make: X: No such file or directory`, `Command not found`, `spawn X ENOENT`), a Go or Rust toolchain, Go modules or crates that would have to be downloaded, no files to check ("no Go files", "matched no packages"), a tool that cannot load its own config, or a non-zero exit with no output at all. `lintFile` is tried on one existing file of the part; with no such file it is dropped.
    - `test` is never run (hooks never run tests). It is kept if detected, with proof `not-run`.
-   - Proof never uses the network and keeps tool caches out of the project: Go runs with `GOTOOLCHAIN=local`, `GOPROXY=off` and `GOFLAGS=-mod=readonly` (a `go` line newer than the installed Go is then dropped as "needs go X"), and `CARGO_TARGET_DIR`, `MYPY_CACHE_DIR`, `RUFF_CACHE_DIR` point at a temporary folder deleted afterwards. These settings apply to the proof runs only: the saved commands, and the hooks that run them, use the project's normal environment.
+   - Proof never uses the network and keeps tool caches out of the project: Go runs with `GOTOOLCHAIN=local`, `GOPROXY=off` and `GOFLAGS=-mod=readonly` (a `go` line newer than the installed Go is then dropped as "needs go X"), Cargo runs with `CARGO_NET_OFFLINE=true` and `RUSTUP_AUTO_INSTALL=0`, and `CARGO_TARGET_DIR`, `MYPY_CACHE_DIR`, `RUFF_CACHE_DIR` point at a temporary folder deleted afterwards. These settings apply to the proof runs only: the saved commands, and the hooks that run them, use the project's normal environment.
    - Anything new the proof runs leave in the part (its top-level entries and the files git lists as untracked or ignored, compared before and after) is reported as `leftovers` so setup can show it. cook never deletes project files. `leftovers` is a report, not a field of the stack file.
 3. **Skip.** When none of `typecheck`, `lint`, `lintFile` survives, the part is skipped and reported (F1). Nothing is filled in.
 

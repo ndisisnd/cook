@@ -1,0 +1,9 @@
+# cook rust floor candidate trigger: the project's code uses jsonwebtoken, so the rule of the same name is proposed.
+id: jwt-signature-off-when
+language: rust
+severity: info
+ignores: ["**/target/**", "**/vendor/**", "**/node_modules/**"]
+message: 'Uses jsonwebtoken.'
+rule:
+  kind: use_declaration
+  regex: '\bjsonwebtoken\b'

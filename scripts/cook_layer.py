@@ -557,8 +557,10 @@ def lint_config_files(root: Path, python: "bool | str") -> list[str]:
 
     cook protects these in every mode, so the agent cannot loosen a linter that
     cook kept (oxlint, Biome, flake8, ...) any more than cook's own config.
-    `python` is True, False (web) or "go" (v1.11.0)."""
+    `python` is True, False (web), "go" (v1.11.0) or "rust" (v1.24.0)."""
     root = Path(root)
+    if python == "rust":
+        return []   # the stack protects every Rust config by name; Cargo.toml only its lint tables (cook_hook)
     if python == "go":
         return [f for f in GO_LINT_CONFIGS if (root / f).is_file()]
     names = PY_LINT_CONFIGS if python else WEB_LINT_CONFIGS
@@ -637,6 +639,8 @@ def plan(project_root: Path, stack_dir: Path, manifest: dict) -> LayerPlan:
         return _plan_python(root, stack, stack_dir, manifest)
     if manifest.get("language") == "go" or stack == "go":
         return _plan_go(root, stack, stack_dir, manifest)
+    if manifest.get("language") == "rust" or stack == "rust":
+        return _plan_rust(root, stack, stack_dir, manifest)
     return _plan_web(root, stack, stack_dir, manifest)
 
 
@@ -696,6 +700,174 @@ def _plan_go(root: Path, stack: str, stack_dir: Path, manifest: dict,
                                f"Your {own} leaves {n} off; cook turns it on ({what}).",
                                f"Add `{n}` under `linters.enable` in {own}. Your other settings stay."))
     return lp
+
+
+RUST_NEW_LINES = 1000   # above this, cook's strict lints would bury an existing project in findings
+RUST_SKIP_DIRS = {"target", "vendor", "node_modules"}
+RUST_CONFIG_NAMES = {   # stack file -> other names the same tool reads
+    "clippy.toml": (".clippy.toml",),
+    "deny.toml": (".deny.toml", ".cargo/deny.toml"),
+    ".cargo/config.toml": (".cargo/config",),
+}
+
+
+def _toml_file(p: Path) -> dict:
+    try:
+        return tomllib.loads(read_text(p) or "")
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
+
+
+def _rust_sources(root: Path) -> list[Path]:
+    out = []
+    for d, dirs, files in os.walk(root):
+        dirs[:] = [x for x in dirs if x not in RUST_SKIP_DIRS and not x.startswith(".")]
+        out += [Path(d) / f for f in files if f.endswith(".rs")]
+    return out
+
+
+def rust_members(root: Path) -> list[str]:
+    """Folders of the workspace's crates below `root`: `members` globs, plus the path
+    dependencies Cargo adds by itself, without `exclude`."""
+    ws = _toml_file(root / "Cargo.toml").get("workspace")
+    if not isinstance(ws, dict):
+        return []
+    base = root.resolve()
+    out = [str(e).strip("/") for e in ws.get("exclude") or []]
+    excluded = lambda rel: any(rel == e or rel.startswith(e + "/") for e in out)  # noqa: E731
+    todo = []
+    for g in ws.get("members") or []:
+        try:
+            todo += sorted(root.glob(str(g)))
+        except (ValueError, NotImplementedError, IndexError):   # "." or an absolute path
+            continue
+    todo.append(root)
+    found: dict[str, None] = {}
+    seen = set()
+    while todo:
+        d = todo.pop(0).resolve()
+        if d in seen or not (d / "Cargo.toml").is_file() or not (d == base or base in d.parents):
+            continue
+        seen.add(d)
+        if d != base:
+            rel = d.relative_to(base).as_posix()
+            if excluded(rel):
+                continue
+            found[rel] = None
+        toml = _toml_file(d / "Cargo.toml")
+        for table in (toml, toml.get("workspace") or {}):
+            for key in ("dependencies", "dev-dependencies", "build-dependencies"):
+                deps = table.get(key)
+                todo += [d / v["path"] for v in (deps.values() if isinstance(deps, dict) else [])
+                         if isinstance(v, dict) and isinstance(v.get("path"), str)]
+    return sorted(found)
+
+
+def _append_action(root: Path, rel: str, block: str, reason: str) -> dict | None:
+    text = read_text(root / rel)
+    if text is None:
+        return None
+    nl = newline_of(text)
+    ins = ("" if text.endswith("\n") or not text else nl) + nl + block.rstrip("\n").replace("\n", nl) + nl
+    return _layered_action(rel, text, text + ins, ins, [{"find": ins, "replace": ""}], reason)
+
+
+def _plan_rust(root: Path, stack: str, stack_dir: Path, manifest: dict,
+               diffs: list[dict] | None = None) -> LayerPlan:
+    """v1.24.0. Clippy reads its lint levels from Cargo.toml, which the project owns. cook
+    adds its table at the end of Cargo.toml only in a new project: strict lints in a large
+    existing one report hundreds of old findings. A project's own table is kept."""
+    lp = LayerPlan(stack=stack)
+    lp.commands = {k: v for k, v in (manifest.get("commands") or {}).items()
+                   if k in ("typecheck", "lint", "lintFile", "test")}
+    lp.commands.update(_floor_commands(stack, manifest, ""))
+    for to, others in RUST_CONFIG_NAMES.items():
+        own = next((o for o in others if (root / o).is_file()), None)
+        if own and not (root / to).exists():
+            lp.skip_files.append(to)
+            lp.report.append(f"kept the project's {own}")
+    cargo_cfg = next((c for c in (".cargo/config.toml", ".cargo/config") if (root / c).is_file()), None)
+    if cargo_cfg and "global-min-publish-age" not in (read_text(root / cargo_cfg) or ""):
+        lp.report.append(f"The 7-day wait for new releases was not added, because the project has its own {cargo_cfg}. "
+                         "To add it: `global-min-publish-age = \"7 days\"` under `[registry]`.")
+    sources = _rust_sources(root)
+    nightly = [p for p in sources if "benches" in p.relative_to(root).parts
+               and re.search(r"(?m)^#!\[feature\(", read_text(p) or "")]
+    if nightly:   # one such file stops the whole run on stable Rust
+        for k in ("typecheck", "lint"):
+            lp.commands[k] = lp.commands[k].replace("--all-targets", "--lib --bins --tests --examples")
+        lp.report.append(f"Benchmarks are left out of the checks: {nightly[0].relative_to(root).as_posix()} "
+                         "needs nightly Rust.")
+    lp.report.append("Clippy and `cargo test` run this project's build scripts and macros. Do not set cook up in a "
+                     "repository you do not trust.")
+    lp.report.append("The first Clippy run compiles everything and can take minutes; later runs take seconds.")
+
+    toml = _toml_file(root / "Cargo.toml")
+    if not toml:
+        lp.report.append("Cargo.toml could not be read, so cook's lints were not added.")
+        return _rust_mode(lp)
+    entry = _layer_entries(stack, stack_dir, manifest).get("cargo-lints")
+    base = (stack_dir / "layer" / entry["base"]).read_text(encoding="utf-8") if entry else ""
+    cook_lints = tomllib.loads(base).get("lints") or {}
+    shared = (toml.get("workspace") or {}).get("lints")
+    own = shared if isinstance(shared, dict) else toml.get("lints")
+    if isinstance(own, dict) and own:
+        _rust_compare(lp, own, cook_lints, "workspace.lints" if own is shared else "lints", diffs)
+        return _rust_mode(lp)
+    members = rust_members(root)
+    with_own = [m for m in members if _toml_file(root / m / "Cargo.toml").get("lints")]
+    if with_own:
+        lp.report.append(f"Kept the lint tables in {', '.join(with_own[:3])}; cook's lints were not added.")
+        return _rust_mode(lp)
+    if not manifest.get("lintsAdded"):
+        lines = sum((read_text(p) or "").count("\n") for p in sources)
+        if lines > RUST_NEW_LINES:
+            lp.report.append(f"cook's strict lints were not added: this project already has {lines:,} lines of Rust, and "
+                             "they would report many old findings at once. Clippy's own defaults still run. To add "
+                             f"them yourself, copy the tables in cook's stacks/{stack}/layer/{entry['base']}.")
+            return _rust_mode(lp)
+    why = "cook's Clippy lints, at the end of the file"
+    if "workspace" in toml:
+        acts = [("Cargo.toml", base.replace("[lints.", "[workspace.lints.")
+                 + ("\n[lints]\nworkspace = true\n" if "package" in toml else ""), why)]
+        acts += [(f"{m}/Cargo.toml", "[lints]\nworkspace = true\n", "use the workspace's lints") for m in members]
+    else:
+        acts = [("Cargo.toml", base, why)]
+    for rel, block, reason in acts:
+        a = _append_action(root, rel, block, reason)
+        if a is None:
+            lp.report.append(f"{rel} is not UTF-8 text; cook's lints were not added there.")
+        else:
+            lp.actions.append(a)
+    return _rust_mode(lp)
+
+
+def _rust_mode(lp: LayerPlan) -> LayerPlan:
+    lp.mode = "layered" if lp.actions or lp.skip_files or any(r.startswith("Kept ") for r in lp.report) else "fresh"
+    return lp
+
+
+def _rust_compare(lp: LayerPlan, own: dict, cook: dict, table: str, diffs: list[dict] | None) -> None:
+    def level(tool: str, name: str) -> str | None:
+        v = (own.get(tool) or {}).get(name)
+        return v.get("level") if isinstance(v, dict) else v if isinstance(v, str) else None
+
+    absent = []
+    for tool, lints in cook.items():
+        for name, want in lints.items():
+            have = level(tool, name)
+            if have is None:
+                absent.append(name)
+            elif have == "allow":
+                want = want if isinstance(want, str) else want["level"]
+                if diffs is not None:
+                    diffs.append(_diff("Cargo.toml", f"{table}.{tool}.{name}", "lint", "cargo-lint",
+                                       "security" if name == "unsafe_code" else "correctness", "allow", want, None,
+                                       f"Your Cargo.toml switches {name} off; cook sets it to {want}.",
+                                       f"Set `{name} = \"{want}\"` under `[{table}.{tool}]`. Your other settings stay."))
+    lp.report.append(f"Kept the project's [{table}] in Cargo.toml."
+                     + (f" It does not mention {', '.join(absent)}; add the ones you want." if absent else
+                        " It already covers every lint cook uses."))
 
 
 def _plan_web(root: Path, stack: str, stack_dir: Path, manifest: dict,
@@ -1327,6 +1499,8 @@ def differences(project_root: Path, stack_dir: Path, manifest: dict) -> list[dic
         _plan_python(root, stack, stack_dir, manifest, diffs)
     elif manifest.get("language") == "go" or stack == "go":
         _plan_go(root, stack, stack_dir, manifest, diffs)
+    elif manifest.get("language") == "rust" or stack == "rust":
+        _plan_rust(root, stack, stack_dir, manifest, diffs)
     else:
         _plan_web(root, stack, stack_dir, manifest, diffs)
         diffs += _format_clash(root)
@@ -1646,7 +1820,8 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     root = Path(args.project).resolve()
     name = args.stack or ("python" if (root / "pyproject.toml").is_file() else
-                          "go" if (root / "go.mod").is_file() else "web")
+                          "go" if (root / "go.mod").is_file() else
+                          "rust" if (root / "Cargo.toml").is_file() else "web")
     sdir = STACKS / name
     try:
         manifest = json.loads((sdir / "stack.json").read_text("utf-8"))

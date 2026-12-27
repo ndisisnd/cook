@@ -1,0 +1,40 @@
+# cook rust security floor.
+id: command-shell-c
+language: rust
+severity: error
+ignores: ["**/tests/**", "**/benches/**", "**/target/**", "**/vendor/**", "**/node_modules/**"]
+message: 'Running a shell with -c hands it the whole string, so any input in it is command injection. Run the program itself with separate arguments: Command::new("git").args(["log", rev]).'
+utils:
+  shell:
+    kind: call_expression
+    all:
+      - has: { field: function, regex: '(^|::)Command::new$' }
+      - has: { field: arguments, has: { kind: string_literal, regex: '^"(/bin/|/usr/bin/)?(sh|bash|zsh|dash|ksh|cmd|cmd\.exe)"$' } }
+  script-flag:
+    kind: arguments
+    has: { stopBy: end, kind: string_literal, regex: '^"(-c|-lc|-ec|/C|/c)"$' }
+rule:
+  kind: call_expression
+  all:
+    # Unit tests.
+    - not: { inside: { stopBy: end, kind: mod_item, has: { field: name, regex: '^tests?$' } } }
+    - has: { field: arguments, matches: script-flag }
+    - has:
+        field: function
+        kind: field_expression
+        all:
+          - has: { field: field, regex: '^args?$' }
+          - any:
+              # Command::new("sh").arg("-c")
+              - has: { field: value, any: [ { matches: shell }, { has: { stopBy: end, matches: shell } } ] }
+              # let mut cmd = Command::new("sh"); cmd.arg("-c")
+              - all:
+                  - has: { field: value, kind: identifier, pattern: $CMD }
+                  - inside:
+                      stopBy: { kind: function_item }
+                      follows:
+                        stopBy: end
+                        kind: let_declaration
+                        all:
+                          - has: { field: pattern, regex: '.', pattern: $CMD }
+                          - has: { field: value, any: [ { matches: shell }, { has: { stopBy: end, matches: shell } } ] }

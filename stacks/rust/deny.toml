@@ -1,0 +1,9 @@
+# cook rust stack 0.1.0: `cargo deny check advisories bans sources`. Licences are your choice.
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-git = "deny"
+unknown-registry = "deny"

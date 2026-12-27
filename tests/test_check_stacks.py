@@ -22,6 +22,7 @@ SCHEMA = json.loads(cs.SCHEMA.read_text(encoding="utf-8"))
 WEB = COOK_ROOT / "stacks" / "web" / "stack.json"
 PY = COOK_ROOT / "stacks" / "python" / "stack.json"
 GO = COOK_ROOT / "stacks" / "go" / "stack.json"
+RUST = COOK_ROOT / "stacks" / "rust" / "stack.json"
 
 MINIMAL = {
     "name": "demo",
@@ -86,7 +87,7 @@ class Pieces(unittest.TestCase):
         return schema_errors(doc) + cs.pieces_checks(doc, path.parent, True)
 
     def test_shipped_pieces(self):
-        for p in (WEB, PY, GO):
+        for p in (WEB, PY, GO, RUST):
             doc = self.shipped(p)
             with self.subTest(stack=p.parent.name):
                 self.assertEqual(self.errs(doc, p), [])
@@ -99,6 +100,9 @@ class Pieces(unittest.TestCase):
         go = self.shipped(GO)
         self.assertEqual((go["version"], go["language"]), ("0.3.0", "go"))
         self.assertNotIn("devDependencies", go)   # Go stacks install nothing (v1.11.0)
+        rust = self.shipped(RUST)
+        self.assertEqual((rust["version"], rust["language"]), ("0.1.0", "rust"))
+        self.assertNotIn("devDependencies", rust)
 
     def test_rejected(self):
         cases = {

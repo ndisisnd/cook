@@ -38,7 +38,7 @@ Usage
                 cook stack.
   --pm          package manager for web stacks when no lockfile names one
                 (several parts: fills only the parts with no lockfile).
-                Python stacks always use uv; go stacks the go command.
+                Python stacks always use uv; go and rust stacks the go and cargo commands.
   --no-install  plan and apply everything except the package install (tests).
   --force       `update` even when the stack version has not changed.
 
@@ -83,6 +83,7 @@ import difflib
 import fnmatch
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -227,6 +228,13 @@ def is_go(name: str, manifest: dict) -> bool:
     return manifest.get("language") == "go" or name == "go"
 
 
+def path_tools_pm(name: str, manifest: dict) -> str | None:
+    """Stacks that install nothing and use tools from PATH: go, and rust (v1.24.0)."""
+    if is_go(name, manifest):
+        return "go"
+    return "cargo" if manifest.get("language") == "rust" or name == "rust" else None
+
+
 def hook_entries() -> dict:
     """Cook's hook entries, from Phase 2's module (one source of truth)."""
     import cook_hook  # noqa: PLC0415
@@ -307,11 +315,12 @@ def heph_markers(root: Path) -> list[str]:
 
 
 def detect_pm(root: Path, name: str, manifest: dict, forced: str | None) -> str:
-    if is_go(name, manifest):
-        if forced and forced != "go":
-            raise Decision(f"The {name} stack uses the go command; --pm {forced} does not apply.",
+    own = path_tools_pm(name, manifest)
+    if own:
+        if forced and forced != own:
+            raise Decision(f"The {name} stack uses the {own} command; --pm {forced} does not apply.",
                            "Run again without --pm.")
-        return "go"
+        return own
     if is_python(name, manifest):
         if forced and forced != "uv":
             raise Decision(f"The {name} stack uses uv; --pm {forced} does not apply.",
@@ -453,8 +462,8 @@ def python_packages(plan: Plan, owned: set[str]) -> list[str]:
 
 def plan_install(plan: Plan, pyproject_existed: bool, owned: set[str]) -> None:
     root = plan.root
-    if plan.pm == "go":
-        return   # v1.11.0: nothing to install; tool_blockers checks go, golangci-lint and ast-grep
+    if plan.pm in ("go", "cargo"):
+        return   # v1.11.0: nothing to install; tool_blockers checks the tools on PATH
     if plan.pm == "uv":
         if not pyproject_existed:
             plan.packages = python_dev_specs(plan.stack_dir, plan.manifest)
@@ -542,8 +551,8 @@ def gitignore_op(plan: Plan) -> dict | None:
     lines = plan.manifest.get("gitignore") or []
     path = plan.root / ".gitignore"
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
-    have = {ln.strip() for ln in text.splitlines()}
-    missing = [ln for ln in lines if ln.strip() not in have]
+    have = {ln.strip().strip("/") for ln in text.splitlines()}   # `/target` already covers `target/`
+    missing = [ln for ln in lines if ln.strip().strip("/") not in have]
     if not missing:
         return None
     lead = "" if not text or text.endswith("\n") else "\n"
@@ -642,25 +651,43 @@ GO_TOOLS = {  # targets key -> (command, version flag, install hint)
 }
 
 
-def tool_version(cmd: str, flag: str) -> str | None:
+RUST_TOOLS = {  # v1.24.0: run in the project, whose rust-toolchain.toml picks the version
+    "rustc": ("rustc", "--version", "https://rustup.rs, or `rustup toolchain install stable`"),
+    "clippy": ("cargo-clippy", "--version", "rustup component add clippy"),
+    "rustfmt": ("rustfmt", "--version", "rustup component add rustfmt"),
+    "ast-grep": GO_TOOLS["ast-grep"],
+}
+
+
+def tool_version(cmd: str, flag: str, cwd: Path | None = None) -> str | None:
+    env = {**os.environ, "RUSTUP_AUTO_INSTALL": "0"}   # asking for a version must not download a toolchain
     try:
-        r = subprocess.run([cmd, flag], capture_output=True, text=True, timeout=30, check=False)
+        r = subprocess.run([cmd, flag], capture_output=True, text=True, timeout=30, check=False, cwd=cwd, env=env)
     except (OSError, subprocess.TimeoutExpired):
         return None
+    if r.returncode and cwd is not None:
+        return None   # rustup's stand-in answers for a tool that is not installed
     m = re.search(r"(?:go|version |\s)v?(\d+\.\d+(?:\.\d+)?)", f" {r.stdout}{r.stderr}")
     return m.group(1) if m else None
 
 
-def go_tool_blockers(manifest: dict) -> list[str]:
-    """v1.11.0: a Go stack installs no packages, so every tool must already be on PATH
+def path_tool_blockers(manifest: dict, tools: dict, cwd: Path | None = None) -> list[str]:
+    """v1.11.0: a Go or Rust stack installs no packages, so every tool must already be on PATH
     and new enough for the stack."""
     out = []
     targets = manifest.get("targets") or {}
-    for key, (cmd, flag, hint) in GO_TOOLS.items():
+    if cwd is not None and shutil.which("rustc") and tool_version("rustc", "--version", cwd) is None:
+        r = subprocess.run(["rustc", "--version"], capture_output=True, text=True, check=False, cwd=cwd,
+                           env={**os.environ, "RUSTUP_AUTO_INSTALL": "0"})
+        why = next((ln.strip() for ln in r.stderr.splitlines() if ln.strip()), "it exits with an error")
+        out.append(f"Rust does not run in this folder ({why}). If the project pins a version, install it with "
+                   "`rustup toolchain install` there, then run setup again.")
+        tools = {k: v for k, v in tools.items() if k == "ast-grep"}
+    for key, (cmd, flag, hint) in tools.items():
         need = targets.get(key)
         if not need:
             continue
-        have = tool_version(cmd, flag)
+        have = tool_version(cmd, flag, cwd)
         if have is None:
             out.append(f"{cmd} is not installed, and this stack needs {cmd} {need}. Install it ({hint}), "
                        "then run setup again.")
@@ -670,10 +697,12 @@ def go_tool_blockers(manifest: dict) -> list[str]:
     return out
 
 
-def tool_blockers(manifest: dict) -> list[str]:
+def tool_blockers(manifest: dict, root: Path | None = None) -> list[str]:
     """F5: a uv too old for the stack fails the install and every hook; stop first."""
     if manifest.get("language") == "go":
-        return go_tool_blockers(manifest)
+        return path_tool_blockers(manifest, GO_TOOLS)
+    if manifest.get("language") == "rust":
+        return path_tool_blockers(manifest, RUST_TOOLS, root or Path.cwd())
     need = (manifest.get("targets") or {}).get("uv")
     if not need:
         return []
@@ -735,19 +764,25 @@ def plan_setup(root: Path, stack: str | None = None, pm: str | None = None, *,
     pyproject_existed = (root / "pyproject.toml").is_file()
     python = is_python(name, manifest)
     if not no_install:
-        plan.blockers = tool_blockers(manifest)
+        plan.blockers = tool_blockers(manifest, root)
+        if plan.pm == "cargo" and not shutil.which("cargo-deny"):
+            plan.report.append("cargo-deny is not installed, so the dependency check (`cargo deny check`) cannot run yet. "
+                               "Optional: `brew install cargo-deny` or `cargo install --locked cargo-deny`.")
 
     layer = load_layer()
     targets = [f["to"] for f in manifest.get("files", [])]
     conflicts = [t for t in targets if (root / t).exists() and t not in plan.keep]
     if layer is not None:
-        lp = layer.plan(root, stack_dir, manifest)
+        kept = {"lintsAdded": True} if LINTS_KEPT in plan.floor_keep else {}
+        lp = layer.plan(root, stack_dir, {**manifest, **kept})
         lp_actions = [a for a in (get(lp, "actions") or []) if a.get("path") not in plan.keep]
         if isinstance(lp, dict):
             lp["actions"] = lp_actions
         else:
             lp.actions = lp_actions
         plan.layer_plan = lp
+        if plan.pm == "cargo" and lp_actions:
+            plan.extra["lintsAdded"] = True   # so an update keeps them after the project has grown
         plan.mode = get(lp, "mode") or ("layered" if conflicts else "fresh")
         plan.lint_skipped = bool(get(lp, "lint_skipped"))
         plan.report += list(get(lp, "report") or [])
@@ -793,7 +828,7 @@ def plan_setup(root: Path, stack: str | None = None, pm: str | None = None, *,
     if is_python(name, manifest) and not pyproject_existed and any((root / r).is_file() for r in ("requirements.txt",)):
         plan.report.append("requirements.txt found: move its dependencies with `uv add -r requirements.txt`")
     plan.commands = resolve_commands(plan)
-    plan.lint_configs = project_lint_configs(root, "go" if is_go(name, manifest) else python)
+    plan.lint_configs = project_lint_configs(root, manifest["language"] if plan.pm in ("go", "cargo") else python)
     tag_plan(plan)
     plan.created_dirs = created_dirs(root, [op["path"] for op in plan.ops])
     # Pre-existing files apply modifies get a backup.
@@ -1383,7 +1418,7 @@ def run_update(root: Path, lock: dict, *, no_install: bool,
         if s["path"] in keep:
             s["kind"] = "keep"
     warnings = apply_remove(root, [s for s in steps if s["kind"] != "keep"], lock.get("createdDirs"))
-    plan = plan_setup(root, stack, None if pm in ("uv", "go") else pm, no_install=no_install,
+    plan = plan_setup(root, stack, None if pm in ("uv", "go", "cargo") else pm, no_install=no_install,
                       keep=keep, owned=owned, floor_keep=lock_floor_stems(lock["parts"][0]))
     part = lock["parts"][0]
     ps = select_single(root, plan, with_kept_overrides(pc, lock), part.get("kind") or
@@ -1670,8 +1705,8 @@ def choose_parts(repo: Path, parts: list[dict], overrides: dict[str, str], stack
 def resolve_pm(repo: Path, r: str, name: str, manifest: dict, pm: str | None,
                pm_map: dict | None = None) -> str | None:
     """A part's package manager: its own lockfile, then the repo root's
-    (workspace monorepos), then --pm. Python parts always use uv; Go parts the go command."""
-    if is_python(name, manifest) or is_go(name, manifest):
+    (workspace monorepos), then --pm. Python parts always use uv; Go and Rust parts their own command."""
+    if is_python(name, manifest) or path_tools_pm(name, manifest):
         return None
     if pm_map and pm_map.get(r):
         return pm_map[r]
@@ -2526,7 +2561,7 @@ def run_update_parts(root: Path, lock: dict, up: dict, *, no_install: bool, rid:
     for part in lock.get("parts", []):
         r = str(part.get("root") or ".")
         pm = part.get("packageManager")
-        if pm and pm not in ("uv", "go"):
+        if pm and pm not in ("uv", "go", "cargo"):
             pm_map[r] = pm
         specs = part.get("packagesAdded")
         if specs is None and one:
@@ -2733,7 +2768,7 @@ def choice_overrides(pc: PieceCtx) -> dict[str, str]:
         r = norm_root(str(r))
         if v == "skip":
             out[r] = "skip"
-        elif isinstance(v, dict) and v.get("start") in ("custom", "web", "python", "go"):
+        elif isinstance(v, dict) and v.get("start") in ("custom", "web", "python", "go", "rust"):
             out[r] = v["start"]
     return out
 
@@ -2745,11 +2780,15 @@ def lock_part_for(lock: dict | None, r: str) -> dict | None:
     return None
 
 
+LINTS_KEPT = "@lints"   # in floor_keep: cook added its lints to Cargo.toml before (v1.24.0)
+
+
 def lock_floor_stems(part: dict | None) -> set[str]:
     """The floor rules a lock part has (on or off): candidate rules built from the
     code stay in the floor on update, and an off one stays off (v1.11.0)."""
     pieces = (part or {}).get("pieces") or {}
-    return {k.split(".", 1)[1] for k in pieces if isinstance(k, str) and k.startswith("floor.")}
+    kept = {k.split(".", 1)[1] for k in pieces if isinstance(k, str) and k.startswith("floor.")}
+    return kept | ({LINTS_KEPT} if (part or {}).get("lintsAdded") else set())
 
 
 def facts_lock(part: dict | None) -> dict | None:
@@ -2870,6 +2909,8 @@ def cook_facts(repo: Path, r: str, plan: Plan, kind: str, pc: PieceCtx) -> dict:
     det = load_detect()
     if det is not None:
         d = det.detect(repo, r)
+        if plan.pm == "cargo" and (d.get("candidates") or {}).get("typecheck"):   # Clippy compiles too: check once
+            d["candidates"]["typecheck"] = [c for c in d["candidates"]["typecheck"] if c != "cargo check"]
         if d.get("candidates"):
             custom = with_candidates(det.prove(repo, d), d)
             line = leftover_line(r, custom)
@@ -3194,7 +3235,7 @@ def select_cook(repo: Path, r: str, plan: Plan, b: dict, facts: dict, mode: str,
     fields["guardFiles"] = plan.guard_files
     fields["issues"] = {p: v for p, v in (facts.get("issues") or {}).items()
                         if rows.get(p, {}).get("choice") in ON}
-    plan.extra = fields
+    plan.extra = {**{k: v for k, v in plan.extra.items() if k == "lintsAdded"}, **fields}
 
 
 def task_files(folder: Path, cmds: dict) -> list[str]:

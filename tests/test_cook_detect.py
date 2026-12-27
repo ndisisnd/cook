@@ -241,7 +241,7 @@ class Detect(Base):
         m = cd.detect(self.repo, ".")
         self.assertEqual(m["candidates"]["typecheck"], ["cargo check"])
         self.assertEqual(m["candidates"]["lint"], ["cargo clippy -- -D warnings", "cargo fmt --check"])
-        self.assertEqual(m["candidates"]["lintFile"], ["rustfmt --check --edition 2024 {file}"])
+        self.assertEqual(m["candidates"]["lintFile"], [cd.RUSTFMT_FILE.replace("{edition}", "2024")])
         self.assertEqual(m["candidates"]["test"], ["cargo test"])
         self.assertEqual((m["language"], m["fileGlobs"]), ("rust", ["**/*.rs"]))
 
@@ -319,6 +319,10 @@ class Classify(unittest.TestCase):
         "go matched no packages": (0, 'go: warning: "./..." matched no packages\n', "no Go packages"),
         "go too new": (1, "go: go.mod requires go >= 1.99 (running go 1.27.5; GOTOOLCHAIN=local)\n", "1.99"),
         "cargo no clippy": (101, "error: no such command: `clippy`\n", "clippy"),
+        "cargo offline": (101, "error: no matching package named `anyhow` found\nlocation searched: crates.io index\n"
+                               "note: offline mode (via `--offline`) can sometimes cause surprising resolution failures\n",
+                          "not downloaded"),
+        "rust pinned version missing": (1, "error: toolchain '1.98.0-aarch64-apple-darwin' is not installed\n", "1.98.0"),
         "eslint no config": (2, "ESLint couldn't find an eslint.config.(js|mjs|cjs) file.\n", "no config"),
         "eslint crash": (2, "Oops! Something went wrong! :(\n\nESLint: 10.0.0\n", "crashed"),
         "tsc no inputs": (2, "error TS18003: No inputs were found in config file 'tsconfig.json'.\n", "no input"),
@@ -884,6 +888,15 @@ class DetectMobile(Base):
                 write(d, "build.gradle", "")
                 write(d, rel, text)
                 self.assertEqual(cd.part_kind(d), "android")
+
+    def test_rust_workspace_crates_are_not_parts(self):
+        """v1.24.0: the workspace root's commands already check every crate."""
+        write(self.repo, "Cargo.toml", '[workspace]\nmembers = ["core", "packages/*"]\nexclude = ["packages/fuzz"]\n')
+        for d in ("core", "packages/a", "packages/fuzz", "other"):
+            write(self.repo, f"{d}/Cargo.toml", '[package]\nname = "x"\n')
+        write(self.repo, "packages/ui/package.json", "{}")
+        self.assertEqual([p["root"] for p in cd.find_parts(self.repo)],
+                         [".", "other", "packages/fuzz", "packages/ui"])
 
     def test_rust_edition(self):
         """F2: rustfmt alone assumes 2015, so cook must pass the real edition."""
