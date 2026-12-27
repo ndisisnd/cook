@@ -89,6 +89,16 @@ Pairing a bare domain flag with one or more of its **own** sub-ref flags loads t
 | `--apple:all` | `standards/apple/SKILL.md` + all refs |
 | `--apple:tooling` | `standards/apple/refs/tooling.md` |
 
+### `--bash`
+
+Bash and `sh` scripts, found by extension or first line. The vocabulary tag is `shell-script`, so "run this in bash" loads nothing.
+
+| Flag | Loads |
+|---|---|
+| `--bash` | `standards/bash/SKILL.md` + refs matched by a `content:` signal in a touched shell file (full shelf if there are no file signals) |
+| `--bash:all` | `standards/bash/SKILL.md` + all refs |
+| `--bash:portability` | `standards/bash/refs/portability.md` |
+
 ### `--cloudflare`
 
 | Flag | Loads |

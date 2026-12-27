@@ -154,6 +154,10 @@
       "routes_to": ["domain:go"],
       "aliases": ["golang", ".go", "goroutine", "goroutines", "go.mod", "go.sum", "go.work", "golangci-lint", "gofmt", "goimports", "govulncheck", "net/http", "http.ServeMux", "http.HandlerFunc", "database/sql", "pgx", "gorm"]
     },
+    "shell-script": {
+      "routes_to": ["domain:bash"],
+      "aliases": ["shell script", "shell scripts", "bash script", "bash scripts", "shellcheck", "shfmt", "bats-core", "shebang", "pipefail", "posix shell", "posix sh", ".sh", ".bash", ".bats", "install.sh", "entrypoint.sh", "deploy.sh", "setup.sh", ".husky"]
+    },
     "global": {
       "routes_to": ["shelf:global"],
       "aliases": []

@@ -6,6 +6,21 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [70] — Shell script rules, and rules found by file again
+
+Shell scripts now get their own rules: safe deletes, outside data, secrets, checks that cannot pass by accident, and what differs between Mac and Linux. A script beside a web app no longer loads the web rules, and a task that touches only `.golangci.yml` now loads the Go rules.
+
+Spec: mega-plan-languages, Bash (workspace/update/mega-plan-languages.md)
+
+- `standards/bash/SKILL.md`, `standards/bash/refs/portability.md`, `standards/bash/_INDEX.md`: Added — 26 rules, and a ref for Mac, Linux and `sh` differences
+- `scripts/cook_route.py`: Added — `is_shell_file` reads the first line of a file with no extension; zsh is left out
+- `scripts/cook_route.py`: Fixed — a shell script in a web project loaded the React, Next.js and TypeScript rules
+- `scripts/cook_cache.py`: Fixed — a touched file did not load a shelf whose tag has another name (`.golangci.yml` and Go)
+- `scripts/cook_cache.py`: Changed — "on macOS" in a shell script task no longer loads the Mac app rules, unless it signs or ships an app
+- `vocab/tag-vocabulary.json`: Added — `shell-script` tag, so "run this in bash" loads nothing
+- `README.md`, `ARCHITECTURE.md`, `FLAG-LIST.md`, `SKILL.md`, `install.sh`: Changed — `--bash`, `--bash:portability`, 22 domains
+- `tests/test_cook_run.py`, `tests/budgets.json`, `tests/check-vocab-parity.py`: Added — `test_bash_rules`, which also runs the delete guard in each shell
+
 ### [69] — cook v1.17.0: Go rules for every Go task (release)
 
 cook v1.17.0 is ready: every Go task gets Go rules, with no setup needed.

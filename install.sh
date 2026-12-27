@@ -116,6 +116,9 @@ FILES=(
   standards/apple/SKILL.md
   standards/apple/_INDEX.md
   standards/apple/refs/tooling.md
+  standards/bash/SKILL.md
+  standards/bash/_INDEX.md
+  standards/bash/refs/portability.md
   standards/cloudflare/SKILL.md
   standards/cloudflare/_INDEX.md
   standards/css/SKILL.md

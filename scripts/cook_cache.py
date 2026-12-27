@@ -394,6 +394,10 @@ def derive_domains(files, frameworks, project: Path):
     if cook_route.touches_cloudflare(project, files):
         hints.add("cloudflare")
 
+    # A shell script often has no extension, so its first line decides.
+    if any(cook_route.is_shell_file(project, f) for f in files[:cook_route.SCAN_FILES]):
+        hints.add("bash")
+
     # Vue, Electron and Tauri (v1.14.0): each touched file is judged by its own
     # package, imports and folder, not by the repository's framework.
     hints.update(cook_route.app_domains(project, files))
@@ -789,6 +793,8 @@ def do_classify(prose, signals, extra_tags=None) -> dict:
     for hint_key, kind in (("domain_hints", "domain_hint"),
                            ("concern_hints", "concern_hint")):
         for h in signals[hint_key]:
+            if h not in tags:       # a shelf whose tag has another name (go: golang, bash: shell-script)
+                h = next((t for t, d in tags.items() if d["routes_to"] == [f"domain:{h}"]), h)
             if h in tags and h not in matched:
                 matched[h] = {"routes_to": tags[h]["routes_to"],
                               "matched_on": f"signal:{kind}:{h}"}
@@ -811,6 +817,13 @@ def do_classify(prose, signals, extra_tags=None) -> dict:
                  "nodejs": r"node\.?js", "electron": r"electron", "tauri": r"tauri"}.get(t)
         if not (named and re.search(r"(?<![a-z0-9])(?:" + named + r")(?![a-z0-9])", prose.lower())):
             matched.pop(t, None)
+
+    # "A shell script for macOS" is not a Mac app task, unless it signs or ships one.
+    if (matched.get("macos", {}).get("matched_on") == "macos" and "shell-script" in matched
+            and "macos" not in signals["domain_hints"] and "macos" not in (extra_tags or [])
+            and all(Path(f).suffix.lower() in cook_route.SHELL_EXTS for f in files)
+            and not re.search(r"notari[sz]|codesign|\bsign|gatekeeper|xcode|app store|\bdmg\b|appkit|swift", prose.lower())):
+        matched.pop("macos")
 
     # Shared Apple vocabulary (SwiftUI, SwiftData, Keychain, ...) is valid on both
     # iOS and macOS. Narrow it to the platform the task already shows — a matched
