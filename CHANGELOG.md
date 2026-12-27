@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [69] — cook v1.17.0: Go rules for every Go task (release)
+
+cook v1.17.0 is ready: every Go task gets Go rules, with no setup needed.
+
+Spec: mega-plan-languages, Go (workspace/update/mega-plan-languages.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.17.0
+- `RELEASES.md`: Added — v1.17.0 notes
+- Tag: v1.17.0
+
 ### [68] — Go rules for every Go task
 
 Any Go task now gets Go rules, without running setup first. The rules grew from 11 to 20, with separate files for web services and databases, and a table of outdated Go to replace.

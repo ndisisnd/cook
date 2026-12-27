@@ -2,6 +2,29 @@
 
 What's new for you, release by release.
 
+## v1.17.0 — 2026-12-27
+
+> Writing Go? cook now loads Go rules for every Go task, with no setup needed.
+
+### ✨ New
+
+- **Go rules for every Go task.** 20 rules on errors, deadlines, goroutines, shared data, files and tests. Load them yourself with `--go`.
+- **Two files that load when needed:** web services and JSON (`--go:http`), and databases (`--go:sql`).
+- **Current Go, by version.** A table shows what to write instead of outdated Go, and the version each form needs.
+
+### 🔧 Changed
+
+- **The go stack is now 0.2.0.** Setup also copies the two new files. Run `cook_stack.py update --apply` in a project that already uses it.
+
+### ⚠️ Known limits
+
+- A task that only names a file in its text, such as "review main.go", makes cook ask the agent which rules to load.
+- The rules have not yet been compared with and without in an agent trial.
+
+### ⬆️ Getting this version
+
+- Run `/cook --update`.
+
 ## v1.16.1 — 2026-12-27
 
 > Agents can no longer quietly hide code from cook's security checks with an ordinary edit.
