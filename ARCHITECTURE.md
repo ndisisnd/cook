@@ -56,6 +56,7 @@ SKILL.md (cook)               thin entry point: the one command + the needs_llm 
     ├── nodejs/          Node.js runtime (event loop, streams, process lifecycle)
     ├── database/        Any SQL engine + Redis; one ref each for PostgreSQL, MySQL, SQLite
     ├── bash/            Bash and sh scripts; ref for Mac, Linux and sh differences
+    ├── rust/            Rust language; refs for async, unsafe and library APIs — co-loads with tauri
     ├── vue/             Vue 3 components, Pinia, Vue Router
     ├── electron/        Electron main process, preload, packaging
     ├── tauri/           Tauri 2 commands, capabilities, updates
@@ -183,6 +184,7 @@ defeats the cache's core guarantee that a hit never wakes the model).
 | supabase | Supabase platform standards: Row-Level Security, the anon/service_role key boundary, Postgres/Edge function security, Storage, Realtime, and the CLI migration workflow. Co-loads with database on Supabase Postgres work. |
 | graphql | GraphQL schema design and resolver standards: authorization, nullability, DataLoader batching, operation limits, schema evolution, inputs and payloads. |
 | cloudflare | Cloudflare Workers platform standards: tool choice (Wrangler or cf), secrets, request isolation, background work, data store guarantees (KV, D1, Queues, Durable Objects), compatibility dates and tests. |
+| rust | Rust standards: failures, input checks, secrets, ownership, dependencies and tests, with refs for async, unsafe code and public library APIs. |
 | bash | Shell script standards for Bash and POSIX sh: deletes, untrusted input, secrets, error handling, temporary files, locks and portability. |
 | kubernetes | Kubernetes standards for manifests, Kustomize and Helm charts: container hardening, secrets, RBAC, probes, selectors, resources, images and API versions. |
 

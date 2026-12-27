@@ -1131,6 +1131,42 @@ def test_bash_rules() -> None:
     reset_cache()
 
 
+def test_rust_rules() -> None:
+    """Rust files load the rust shelf, beside tauri in a Tauri crate; the colour loads nothing."""
+    reset_cache()
+    R, A, U, L, T = ("standards/rust/SKILL.md", "standards/rust/refs/async.md", "standards/rust/refs/unsafe-ffi.md",
+                     "standards/rust/refs/library-api.md", "standards/tauri/SKILL.md")
+    proj = mk_project({"Cargo.toml": "[package]\nname = 'x'\n", "clippy.toml": "a = 1\n", "src/plain.rs": "#![forbid(unsafe_code)]\nfn a() {}\n",
+                       "src/net.rs": "async fn a() { b().await }\n", "src/raw.rs": "fn a() { unsafe { b() } }\n",
+                       "src/lib.rs": "#[non_exhaustive]\npub enum E { A }\n", "Cargo.lock": "version = 4\n",
+                       "web/page.ts": "// tokio unsafe .await\nasync fn\n",
+                       "app/src-tauri/tauri.conf.json": "{}", "app/src-tauri/Cargo.toml": "[dependencies]\ntauri = '2'\n",
+                       "app/src-tauri/src/lib.rs": "fn a() {}\n", "app/src-tauri/capabilities/main.json": "{}"})
+
+    def skills(*args):
+        rc, e, err = cook_run("--project", str(proj), *args, "--show-skills")
+        cleanup(e)
+        return (e or {}).get("skills") or [], e, err
+    for path, want in (("src/plain.rs", {R}), ("Cargo.toml", {R}), ("clippy.toml", {R}), ("src/net.rs", {R, A}),
+                       ("src/raw.rs", {R, U}), ("src/lib.rs", {R, L}), ("new/later.rs", {R}), ("Cargo.lock", set()),
+                       ("web/page.ts", set()), ("app/src-tauri/src/lib.rs", {R, T}), ("app/src-tauri/Cargo.toml", {R, T}),
+                       ("app/src-tauri/capabilities/main.json", {T}), ("app/src-tauri/tauri.conf.json", {T})):
+        sk, e, err = skills("--path", path, "--task", "tidy this")
+        got = {x for x in sk if x.startswith(("standards/rust/", "standards/tauri/"))}
+        check("rs.1", f"{path} loads {len(want)} rust or tauri file(s)", got == want, str(sk or err))
+    sk, e, err = skills("--flag", "rust:async")
+    check("rs.2", "--rust:async loads that ref only", sk == [A], str(e or err))
+    for prose in ("port the parser to Rust", "write a rust cli", "fix the clippy warnings", "add an axum route",
+                  "fix the rust parser and use a rust-coloured icon"):
+        check("rs.3", f"routes to rust: {prose}", classify_tags(prose).get("rust", {}).get("routes_to") == ["domain:rust"],
+              str(classify_tags(prose)))
+    for prose in ("make the button rust-coloured", "change the background to rust", "a rust orange accent", "track the cargo shipment",
+                  "a crate of apples", "add the Tokio office page", "read the docs.rs page", "a trustworthy badge"):
+        check("rs.4", f"no rust route from: {prose}", "rust" not in classify_tags(prose), str(classify_tags(prose)))
+    shutil.rmtree(proj, ignore_errors=True)
+    reset_cache()
+
+
 def test_v1120_python() -> None:
     """v1.12.0: Python tasks get the python stack's rules, read in place from stacks/python."""
     reset_cache()
@@ -1509,10 +1545,10 @@ def test_v1140_apps() -> None:
             ("e", "tidy this", ["src/renderer/src/App.tsx"], {"react", "typescript"}),
             ("e", "tidy this", ["src/main/index.ts", "src/renderer/src/App.tsx"], {"electron", "react", "typescript"}),
             ("e", "sign the build", ["electron-builder.yml"], {"electron"}),
-            ("t", "add a command that reads a file", ["src-tauri/src/lib.rs"], {"tauri"}),
+            ("t", "add a command that reads a file", ["src-tauri/src/lib.rs"], {"tauri", "rust"}),
             ("t", "tidy this", ["src-tauri/capabilities/main.json"], {"tauri"}),
             ("t", "tidy this", ["src/App.tsx"], {"react", "typescript"}),
-            ("t", "tidy this", ["src/App.tsx", "src-tauri/src/lib.rs"], {"react", "tauri", "typescript"})), 1):
+            ("t", "tidy this", ["src/App.tsx", "src-tauri/src/lib.rs"], {"react", "tauri", "typescript", "rust"})), 1):
         sk = go(task, *paths, project=project)
         check(f"ap.{n}", f"{project}: {task} {paths} loads {sorted(want)}", shelves(sk) == want, str(sk))
     for f, el_, ta, vu in (("e/src/renderer/main/x.ts", 0, 0, 0), ("e/src/browser.ts", 0, 0, 0), ("chrom/main/a.ts", 0, 0, 0),
@@ -1578,16 +1614,16 @@ def test_v1153_real_layouts() -> None:
         "so/src/tools.ts": "import type { MenuItem } from 'electron'\n",
     })
     for n, (project, task, paths, want) in enumerate((
-            ("rs", "tidy this", ["crates/core/src/lib.rs"], set()),
-            ("rs", "tidy this", ["crates/core/Cargo.toml"], set()),
+            ("rs", "tidy this", ["crates/core/src/lib.rs"], {"rust"}),
+            ("rs", "tidy this", ["crates/core/Cargo.toml"], {"rust"}),
             ("rs", "tidy this", ["api/main.go"], {"go"}),
-            ("rs", "tidy this", ["crates/core/src/lib.rs", "src/pages/home.tsx"], {"react", "typescript"}),
-            ("rs", "match the TypeScript types", ["crates/core/src/lib.rs"], {"typescript"}),
+            ("rs", "tidy this", ["crates/core/src/lib.rs", "src/pages/home.tsx"], {"react", "typescript", "rust"}),
+            ("rs", "match the TypeScript types", ["crates/core/src/lib.rs"], {"typescript", "rust"}),
             ("rs", "tidy this", ["src/pages/home.tsx"], {"react", "typescript"}),
             ("rs", "move this page to Next.js", ["src/pages/home.tsx"], {"nextjs", "react", "typescript"}),
             ("rs", "tidy this", ["apps/tauri/src/App.tsx"], {"react", "typescript"}),
             ("rs", "call the Tauri command", ["apps/tauri/src/App.tsx"], {"react", "tauri", "typescript"}),
-            ("rs", "tidy this", ["apps/tauri/src-tauri/src/main.rs"], {"tauri"}),
+            ("rs", "tidy this", ["apps/tauri/src-tauri/src/main.rs"], {"tauri", "rust"}),
             ("ef", "tidy this", ["packages/app/src/gist.ts"], {"typescript"}),
             ("ef", "tidy this", ["packages/app/src/ui/Shell.tsx"], {"react", "typescript"}),
             ("ef", "tidy this", ["packages/app/src/privacy.main.ts"], {"electron", "typescript"}),
@@ -1758,7 +1794,7 @@ def main() -> int:
                    test_p5b_aliases, test_p5b_structural, test_p5b_inline_test,
                    test_p5b_explain_reasons, test_p5b_fixtures,
                    lambda: test_slice(tmp), lambda: test_consumer(tmp), test_core,
-                   test_v160_loading, test_v1120_python, test_go_rules, test_bash_rules, test_v1122_engine,
+                   test_v160_loading, test_v1120_python, test_go_rules, test_bash_rules, test_rust_rules, test_v1122_engine,
                    test_v1130_tooling, test_v1140_apps, test_v1150_flags_tracking, test_v1160_api_rules,
                    test_v1153_real_layouts):
             fn()

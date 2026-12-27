@@ -339,6 +339,8 @@ def derive_domains(files, frameworks, project: Path):
         elif suf == ".go" or Path(low).name in ("go.mod", "go.work") or Path(low).name.startswith(".golangci."):
             # Same for Go: the touched file decides, never a go.mod nearby.
             hints.add("go")
+        elif suf == ".rs" or Path(low).name in RUST_FILES:
+            hints.add("rust")
         elif suf in (".css", ".scss", ".sass", ".less", ".pcss", ".postcss"):
             # A stylesheet extension unambiguously means the css shelf regardless
             # of framework — like .swift→swift and .dart→dart. Utility-framework
@@ -752,6 +754,15 @@ def cmd_lookup(args):
     print(json.dumps(result, indent=2))
 
 
+# Names of Rust's own config files (compared in lower case).
+RUST_FILES = {"cargo.toml", "rust-toolchain", "rust-toolchain.toml", "clippy.toml", ".clippy.toml",
+              "rustfmt.toml", ".rustfmt.toml", "deny.toml"}
+# Rust the colour or the metal, not the language.
+NOT_RUST_RE = re.compile(
+    r"\brust[- ](?:colou?r\w*|red|orange|brown|belt|proof|stains?|tones?|shades?|hue|accent|background|theme)\b"
+    r"|\b(?:colou?r|shade|tone|hue|background|accent)s?(?: (?:of|to|is|in|as))? (?:a |the )?rust\b")
+
+
 def do_classify(prose, signals, extra_tags=None) -> dict:
     """Mechanical alias matching: prose + signals -> canonical tags -> routes.
 
@@ -817,6 +828,11 @@ def do_classify(prose, signals, extra_tags=None) -> dict:
                  "nodejs": r"node\.?js", "electron": r"electron", "tauri": r"tauri"}.get(t)
         if not (named and re.search(r"(?<![a-z0-9])(?:" + named + r")(?![a-z0-9])", prose.lower())):
             matched.pop(t, None)
+
+    if (matched.get("rust", {}).get("matched_on") == "rust" and "rust" not in signals["domain_hints"]
+            and "rust" not in (extra_tags or [])
+            and not re.search(r"(?<![a-z0-9])rust(?![a-z0-9])", NOT_RUST_RE.sub(" ", hay))):
+        matched.pop("rust")
 
     # "A shell script for macOS" is not a Mac app task, unless it signs or ships one.
     if (matched.get("macos", {}).get("matched_on") == "macos" and "shell-script" in matched

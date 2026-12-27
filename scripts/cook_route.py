@@ -91,6 +91,8 @@ STACK_SHELVES = ("python", "go")
 STACK_EXTS = {"python": {".py", ".pyi"}, "go": {".go"}}
 # The bash shelf's signals are matched here only; "" is a file with no extension.
 SHELL_EXTS = {".sh", ".bash", ".bats", ""}
+# Shelves whose `content:` signals are matched in their own files, not in SCAN_EXTS.
+SHELF_EXTS = {"bash": SHELL_EXTS, "rust": {".rs"}}
 
 # Explicit mode: platform shelf -> the shared shelf it always needs.
 CO_SHELVES = {"ios": "apple", "macos": "apple"}
@@ -930,7 +932,7 @@ def content_tokens_by_ext() -> dict[str, list[str]]:
         if not toks:
             continue
         exts = (STACK_EXTS.get(d, set()) if is_stack_shelf(d)
-                else SHELL_EXTS if d == "bash" else SCAN_EXTS)
+                else SHELF_EXTS.get(d, SCAN_EXTS))
         for e in exts:
             out.setdefault(e, set()).update(toks)
     return {e: sorted(t) for e, t in out.items()}
@@ -960,7 +962,7 @@ def scan_contents(project: Path, files: list[str]) -> dict[str, list[str]]:
     hits: dict[str, list[str]] = {}
     # SCAN_FILES caps the JS/TS files and, separately, each stack shelf's files,
     # so touched .py files never push a .ts file out of the scan.
-    groups = [SCAN_EXTS] + [STACK_EXTS[d] for d in STACK_SHELVES if d in STACK_EXTS] + [SHELL_EXTS]
+    groups = [SCAN_EXTS] + [STACK_EXTS[d] for d in STACK_SHELVES if d in STACK_EXTS] + list(SHELF_EXTS.values())
     eligible: set[str] = set()
     for g in groups:
         eligible.update([x for x in sorted(files)

@@ -6,6 +6,22 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [72] — Rust rules
+
+Rust files now get their own rules: failures and panics, untrusted input, secrets, silenced checks, ownership, dependencies and tests, with a table of current forms by version. In a Tauri app they load beside the Tauri rules.
+
+Spec: mega-plan-languages, Rust (workspace/update/mega-plan-languages.md)
+
+- `standards/rust/SKILL.md`: Added — 32 rules, checked against the official documentation, not compiled
+- `standards/rust/refs/async.md`, `unsafe-ffi.md`, `library-api.md`: Added — tokio and async, `unsafe` and C interfaces, public library APIs
+- `standards/rust/_INDEX.md`, `vocab/tag-vocabulary.json`: Added — routing by file, code and phrase
+- `scripts/cook_route.py`, `scripts/cook_cache.py`: Changed — `.rs` files and Rust's config files load the shelf; "rust-coloured" does not
+- `standards/tauri/SKILL.md`, `standards/tauri/_INDEX.md`: Changed — point to the Rust shelf
+- `README.md`, `ARCHITECTURE.md`, `FLAG-LIST.md`, `SKILL.md`, `install.sh`: Changed — `--rust` and its refs, 23 domains
+- `standards/bash/refs/portability.md`: Fixed — it had no review date, which failed GitHub's checks for v1.18.0
+- `tests/run_all.py`: Added — the review date check, so a local run catches this
+- `tests/test_cook_run.py`, `tests/budgets.json`, `tests/check-vocab-parity.py`: Added — `test_rust_rules`; Rust files in the older layout tests now expect the shelf
+
 ### [71] — cook v1.18.0: shell script rules (release)
 
 cook v1.18.0 is ready: Bash and `sh` scripts get their own rules, and three cases of wrong or missing rules are fixed.

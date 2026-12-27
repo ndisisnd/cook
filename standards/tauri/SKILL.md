@@ -22,7 +22,7 @@ metadata:
 
 # Tauri
 
-This shelf covers Tauri 2: its configuration, capability files, updater and Rust commands. It is not a general Rust shelf. Code that draws the interface follows the shelf of its UI framework.
+This shelf covers Tauri 2: its configuration, capability files, updater and Rust commands. General Rust rules are in `rust`. Code that draws the interface follows the shelf of its UI framework.
 
 ## Critical — Who can call what
 
