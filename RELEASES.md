@@ -2,6 +2,31 @@
 
 What's new for you, release by release.
 
+## v1.20.0 — 2026-12-27
+
+> Writing Kotlin? cook now has Kotlin rules, for apps and for servers.
+
+### ✨ New
+
+- **Kotlin rules.** 29 rules on null and Java values, errors, untrusted data, secrets, silenced checks, types and build files. Load them yourself with `--kotlin`.
+- **Three files that load when needed:** coroutines and Flow (`--kotlin:coroutines`), tests (`--kotlin:testing`), and Spring and Ktor servers (`--kotlin:backend`).
+- **Current Kotlin, by version.** A table shows what replaced older forms.
+
+### 🐛 Fixed
+
+- Setup no longer says that cook has no Kotlin rules.
+- A Gradle build file in a React Native project no longer loads the React rules.
+
+### ⚠️ Known limits
+
+- Android platform rules (screens, permissions, storage, Play Store) are not covered yet.
+- The rules were checked against the official documentation, not by compiling examples.
+- The rules have not yet been compared with and without in an agent trial.
+
+### ⬆️ Getting this version
+
+- Run `/cook --update`.
+
 ## v1.19.0 — 2026-12-27
 
 > Writing Rust? cook now has Rust rules, and loads them beside the Tauri rules in a Tauri app.

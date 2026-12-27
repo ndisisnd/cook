@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [75] — cook v1.20.0: Kotlin rules (release)
+
+cook v1.20.0 is ready: Kotlin files get their own rules, for apps and for servers.
+
+Spec: mega-plan-languages, Kotlin (workspace/update/mega-plan-languages.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.20.0
+- `RELEASES.md`: Added — v1.20.0 notes
+- Tag: v1.20.0
+
 ### [74] — Kotlin rules
 
 Kotlin files now get their own rules: null and Java values, errors and cancellation, untrusted data, secrets, silenced checks, types and build files, with a table of current forms by version. Android platform rules come later, on their own.
