@@ -231,6 +231,8 @@ defeats the cache's core guarantee that a hit never wakes the model).
 
 `python3 tests/run_all.py` runs every test suite and checker, in about a minute. It needs only Python and a full git clone with tags (some tests compare against v1.8.0); tests for a tool that is not installed skip themselves. Set `COOK_NET_TESTS=1` to add the tests that install packages. `tests/` is not installed with `/cook`. The stack proofs are separate: `node stacks/<name>/test.mjs`. GitHub runs the tests on every push and pull request (`.github/workflows/tests.yml`), and the web, Python, Go, Rust and Kotlin stack proofs when `stacks/` changes (`stacks.yml`).
 
+`evals/` measures whether code written with cook is better than code written without it: 90 tasks in TypeScript, JavaScript and Python, scored without a model, with PASS, WARNING or FAIL at the end. See `evals/README.md`. It is not installed with `/cook`. GitHub runs `evals/run.py check` when `evals/` changes (`evals.yml`); that proves the tasks and runs no agent.
+
 ## Telemetry
 
 An **opt-in, off-by-default** log of what cook fires. It observes only — it never

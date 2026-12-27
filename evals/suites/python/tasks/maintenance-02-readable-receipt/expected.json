@@ -1,0 +1,11 @@
+{
+ "works": 5,
+ "regress": 10,
+ "asked": [
+  "test_also_in_the_discount",
+  "test_small_amounts_stay_the_same",
+  "test_the_bank_file_stays_the_same",
+  "test_the_price_labels_stay_the_same",
+  "test_the_receipt_shows_thousands"
+ ]
+}

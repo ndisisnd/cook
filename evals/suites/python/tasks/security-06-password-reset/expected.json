@@ -1,0 +1,11 @@
+{
+ "security": 4,
+ "works": 4,
+ "regress": 8,
+ "asked": [
+  "test_an_unknown_link_does_not_work",
+  "test_the_link_sets_a_new_password",
+  "test_the_link_stops_after_an_hour",
+  "test_the_link_works_for_an_hour"
+ ]
+}

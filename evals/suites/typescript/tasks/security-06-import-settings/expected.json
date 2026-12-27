@@ -1,0 +1,12 @@
+{
+ "security": 4,
+ "works": 5,
+ "regress": 12,
+ "asked": [
+  "adds tables",
+  "keeps the rest of a table",
+  "leaves the current settings alone",
+  "reads its own files",
+  "takes what the file says"
+ ]
+}

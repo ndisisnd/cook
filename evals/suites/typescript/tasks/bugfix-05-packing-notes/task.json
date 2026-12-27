@@ -1,0 +1,5 @@
+{
+  "eval": "bugfix",
+  "title": "Packing notes move to another product",
+  "prompt": "In the packing screen I write a note for each product. When I then take a product out of the list, my notes are suddenly with the wrong products, and the note of the last one is gone. Please fix it, I don't want to type my notes again."
+}

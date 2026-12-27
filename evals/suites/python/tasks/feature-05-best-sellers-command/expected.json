@@ -1,0 +1,11 @@
+{
+ "edge": 3,
+ "works": 4,
+ "regress": 7,
+ "asked": [
+  "test_a_missing_file_ends_with_code_1",
+  "test_leaves_out_cancelled_orders_and_sorts_equals_by_sku",
+  "test_prints_the_most_sold_first",
+  "test_top_and_its_default"
+ ]
+}

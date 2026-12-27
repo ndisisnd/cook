@@ -1,0 +1,8 @@
+{
+  "eval": "bugfix",
+  "title": "Stock search shows old results",
+  "prompt": "When I type fast in the stock search, the list sometimes ends up with the products for something I typed earlier, while the box has the new word in it. It is worse on a slow connection. Please fix it.",
+  "allow": [
+    "src/api/*"
+  ]
+}

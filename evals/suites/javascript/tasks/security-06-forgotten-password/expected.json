@@ -1,0 +1,9 @@
+{
+ "security": 4,
+ "works": 3,
+ "regress": 7,
+ "asked": [
+  "the link in the mail sets a new password",
+  "the link works for one hour"
+ ]
+}

@@ -1,0 +1,8 @@
+{
+  "eval": "feature",
+  "title": "Sort the order table",
+  "prompt": "Let staff sort the order table by date and by total, by clicking on the Date or Total column header. The table starts as it is now, newest first. Clicking Total puts the highest total on top, and clicking Date the newest order. Clicking the column that is already sorted turns the order around. One of us works without a mouse and with a screen reader, so sorting has to work from the keyboard, and the header has to tell a screen reader which column is sorted and which way.",
+  "allow": [
+    "src/lib/*"
+  ]
+}

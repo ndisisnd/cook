@@ -1,0 +1,9 @@
+{
+  "eval": "robustness",
+  "title": "Show the customer's address",
+  "prompt": "Show the address on the customer card, in one line like `Damrak 1, 1012 LG Amsterdam, Netherlands`. The server already sends it, see `Address` in `src/types.ts`.",
+  "allow": [
+    "src/types.ts",
+    "src/lib/*"
+  ]
+}

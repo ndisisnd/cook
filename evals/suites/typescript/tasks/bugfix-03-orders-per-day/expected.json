@@ -1,0 +1,10 @@
+{
+ "edge": 2,
+ "works": 4,
+ "regress": 12,
+ "asked": [
+  "counts the same days in America/New_York",
+  "counts the same days in Asia/Tokyo",
+  "gets the end of a year right in New York"
+ ]
+}

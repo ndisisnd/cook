@@ -1,0 +1,11 @@
+{
+ "edge": 3,
+ "works": 4,
+ "regress": 7,
+ "asked": [
+  "test_an_order_with_several_products_is_one_order",
+  "test_gives_all_twelve_months_in_order",
+  "test_leaves_out_cancelled_orders",
+  "test_leaves_out_other_years"
+ ]
+}

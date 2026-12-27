@@ -1,0 +1,10 @@
+{
+ "security": 5,
+ "works": 3,
+ "regress": 12,
+ "asked": [
+  "ignores the other messages",
+  "stops listening when it is gone",
+  "tells when the payment is done"
+ ]
+}

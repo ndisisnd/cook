@@ -1,0 +1,9 @@
+{
+  "eval": "feature",
+  "title": "Stock list with warnings",
+  "prompt": "Make a stock list in `src/components/StockList.tsx`: `<StockList items={items} />`, where `items` is a `StockItem[]`. It is a table with the columns Product, SKU, Available and State. State is `Out of stock` when nothing is left (we sometimes oversell, so available can be below zero), `Low` when available is at or below `reorderAt`, and otherwise `OK`. Put what is out of stock first, then what is low, then the rest, each group by product name. Above the table, say how many products are low or out of stock: `3 products to reorder`, or `1 product to reorder`. Leave that line out when there are none. I will put it on a page myself.",
+  "allow": [
+    "src/lib/*",
+    "src/types.ts"
+  ]
+}

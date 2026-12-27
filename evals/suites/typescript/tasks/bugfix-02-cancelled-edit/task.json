@@ -1,0 +1,8 @@
+{
+  "eval": "bugfix",
+  "title": "Cancelled edit stays in the list",
+  "prompt": "I opened an order in the order editor, changed a quantity, saw that it was the wrong order and pressed Cancel. Back in the order list, the total of that order had changed anyway. After a reload it is right again. Can you fix this?",
+  "allow": [
+    "src/lib/*"
+  ]
+}

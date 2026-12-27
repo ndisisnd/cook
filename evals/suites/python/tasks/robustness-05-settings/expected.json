@@ -1,0 +1,10 @@
+{
+ "edge": 5,
+ "works": 3,
+ "regress": 7,
+ "asked": [
+  "test_has_defaults",
+  "test_reads_the_settings",
+  "test_says_which_setting_is_missing"
+ ]
+}

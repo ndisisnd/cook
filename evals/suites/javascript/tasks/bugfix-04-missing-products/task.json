@@ -1,0 +1,5 @@
+{
+  "eval": "bugfix",
+  "title": "Products missing from the catalogue",
+  "prompt": "Our supplier says that they have 130 products for us, but since last week we only get 49 of them. Nothing changed on our side, and there is no error. We fetch the list with fetchCatalogue in src/services/catalogue.js. Please find the cause and fix it."
+}

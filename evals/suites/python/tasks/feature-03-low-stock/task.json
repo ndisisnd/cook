@@ -1,0 +1,5 @@
+{
+  "eval": "feature",
+  "title": "Low-stock list",
+  "prompt": "The buyer wants to see what is running out. Please add GET /products/low-stock?below=10. It lists the products with fewer than `below` pieces in stock (10 if it is not given), the lowest stock first and by name when the stock is equal. Give each product's id, sku, name and stock, plus `waiting`: how many pieces of it are in pending orders, so the buyer sees what has to go out soon."
+}

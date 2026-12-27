@@ -1,0 +1,5 @@
+{
+  "eval": "feature",
+  "title": "Sales per month",
+  "prompt": "The owner wants to see how much we sold in each month of a year. Add src/services/reports.js with salesByMonth(db, year). It returns a list of 12 entries, January to December, like { month: '2026-03', orders: 4, total: 12950 }: the number of orders in that month and what they came to in cents, at the prices the customers paid. A month without sales has zeros. Orders with the status 'cancelled' do not count. No route is needed yet."
+}

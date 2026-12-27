@@ -1,0 +1,10 @@
+{
+ "edge": 2,
+ "works": 4,
+ "regress": 12,
+ "asked": [
+  "does not ship from the button",
+  "marks the back-ordered line and no other",
+  "still takes a note and a cancellation for an order that waits"
+ ]
+}

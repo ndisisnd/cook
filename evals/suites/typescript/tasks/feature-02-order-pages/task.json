@@ -1,0 +1,5 @@
+{
+  "eval": "feature",
+  "title": "Show orders in pages",
+  "prompt": "The order table gets too long. Show 20 orders at a time, with a Previous and a Next button below the table and `Page 2 of 3` between them. Previous can't be used on the first page, Next can't be used on the last. The newest orders stay on top, across all pages, and the status filter keeps working."
+}

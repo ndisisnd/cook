@@ -1,0 +1,5 @@
+{
+  "eval": "bugfix",
+  "title": "Memory grows while waiting for payments",
+  "prompt": "Since customers can wait for their payment on the page, the memory of the service grows all day, and the log shows: MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 paid listeners added. Stopping the service has become slow too: it hangs for up to a minute, even when all payments have come in. The waiting is done by waitForPayment in src/services/payments.js. Please find the cause and fix it."
+}

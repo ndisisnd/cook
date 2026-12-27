@@ -1,0 +1,9 @@
+{
+  "eval": "robustness",
+  "title": "Read the settings at start",
+  "prompt": "The shop should read its settings when it starts. Add shop/settings.py with load_settings(env). It gets a dict such as os.environ and returns an object with these attributes: db_path (from SHOP_DB_PATH, required), free_shipping_from (from SHOP_FREE_SHIPPING_FROM, whole cents, 5000 when not set) and maintenance (from SHOP_MAINTENANCE, true or false, false when not set). Our deploy tool passes a setting that nobody filled in as an empty text. When a setting is missing or wrong, raise SettingsError, from the same file, with a message that names the setting, so that whoever starts the server knows what to repair.",
+  "allow": [
+    "src/shop/main.py",
+    "src/shop/db.py"
+  ]
+}

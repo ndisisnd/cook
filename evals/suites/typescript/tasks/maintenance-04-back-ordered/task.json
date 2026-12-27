@@ -1,0 +1,8 @@
+{
+  "eval": "maintenance",
+  "title": "Hold orders with back-ordered lines",
+  "prompt": "The server now marks an order line with `backordered: true` while we wait for new stock. In the order panel, write \"Back-ordered\" after the name of such a line, and make sure that nobody can ship an order from there while it has one.",
+  "allow": [
+    "src/lib/orders.ts"
+  ]
+}

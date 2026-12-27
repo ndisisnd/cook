@@ -1,0 +1,5 @@
+{
+  "eval": "robustness",
+  "title": "Product list in pages",
+  "prompt": "The product list has grown so long that the shop front loads slowly. Please give GET /products pages: ?page=2&per_page=50, where page starts at 1. Without them it gives page 1 with 20 products. Nobody may get more than 100 products in one answer. The answer stays a plain list sorted by id, and the total number of products goes in an X-Total-Count header. The shop front copies both numbers straight from the address bar, which visitors and search engines change as they like."
+}

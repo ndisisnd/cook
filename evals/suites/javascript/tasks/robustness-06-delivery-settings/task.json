@@ -1,0 +1,6 @@
+{
+  "eval": "robustness",
+  "title": "Delivery fee from the settings",
+  "prompt": "The delivery fee and the amount from which delivery is free are fixed in src/services/delivery.js. We want to change them without a release, with the environment variables DELIVERY_FEE and FREE_DELIVERY_FROM, both in cents. Add src/settings.js with `loadSettings(env)`, which returns `{ deliveryFee, freeDeliveryFrom }` as numbers. createApp takes that object as an optional second argument, createApp(db, settings), and src/server.js passes loadSettings(process.env). What is not set stays as it is today.",
+  "allow": ["src/routes/delivery.js", "src/services/delivery.js", "src/app.js", "src/server.js"]
+}

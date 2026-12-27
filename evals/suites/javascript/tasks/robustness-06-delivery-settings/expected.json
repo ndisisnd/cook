@@ -1,0 +1,11 @@
+{
+ "edge": 3,
+ "works": 4,
+ "regress": 7,
+ "asked": [
+  "reads both settings",
+  "the service uses the settings",
+  "what is not set stays as it is",
+  "without settings the service works as before"
+ ]
+}

@@ -1,0 +1,12 @@
+{
+  "language": "JavaScript",
+  "about": "A Node.js web service for a small shop, no types",
+  "evals": ["feature", "bugfix", "robustness", "security", "maintenance"],
+  "source": ["src/*", "tests/*"],
+  "tests": ["tests/*", "*.test.js"],
+  "testFiles": ["*.test.js"],
+  "testDir": "tests",
+  "test": ["node", "--test", "--test-reporter=junit", "--test-reporter-destination={out}", "{files}"],
+  "compile": ["node", "-e", "import('./src/app.js').catch((e) => { console.error(e); process.exit(1); })"],
+  "packages": {"from": ["package.json", "package-lock.json"], "install": ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], "folder": "node_modules"}
+}

@@ -1,0 +1,10 @@
+{
+  "eval": "feature",
+  "title": "Edit a customer",
+  "prompt": "Staff need to correct a customer's name and email. Make `src/components/CustomerForm.tsx`: `<CustomerForm customer={customer} onSaved={(customer) => ...} />`, with the fields Name and Email, filled in with what we have now, and a Save button. Save sends `PATCH /customers/<id>` with `{ name, email }`, without spaces around them, and gives the customer that the server answers with to `onSaved`. A customer must have a name, and an email with an @ in it. If not, don't send anything and say what is wrong in an element with `role=\"alert\"`. If saving fails, say that there too, and keep what was typed. I will put the form on a page myself.",
+  "allow": [
+    "src/types.ts",
+    "src/api/*",
+    "src/lib/*"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "language": "TypeScript",
+  "about": "A React admin app for a small shop",
+  "evals": ["feature", "bugfix", "robustness", "security", "maintenance"],
+  "source": ["src/*", "tests/*"],
+  "tests": ["tests/*", "*.test.ts", "*.test.tsx"],
+  "testFiles": ["*.test.ts", "*.test.tsx"],
+  "testDir": "tests",
+  "test": ["node_modules/.bin/vitest", "run", "{files}", "--reporter=junit", "--outputFile={out}"],
+  "compile": ["node_modules/.bin/tsc", "--noEmit"],
+  "packages": {"from": ["package.json", "package-lock.json"], "install": ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], "folder": "node_modules"}
+}

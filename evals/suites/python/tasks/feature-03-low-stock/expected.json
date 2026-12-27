@@ -1,0 +1,11 @@
+{
+ "edge": 3,
+ "works": 4,
+ "regress": 7,
+ "asked": [
+  "test_adds_up_the_pieces_in_pending_orders",
+  "test_lists_products_under_ten_lowest_first",
+  "test_only_pending_orders_are_waiting",
+  "test_uses_the_given_limit"
+ ]
+}

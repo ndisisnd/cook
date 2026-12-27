@@ -1,0 +1,12 @@
+{
+  "language": "Python",
+  "about": "A FastAPI web service for a small shop",
+  "evals": ["feature", "bugfix", "robustness", "security", "maintenance"],
+  "source": ["src/*", "tests/*"],
+  "tests": ["tests/*"],
+  "testFiles": ["tests/test_*.py"],
+  "testDir": "tests",
+  "test": [".venv/bin/python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "--junitxml={out}", "{files}"],
+  "compile": [".venv/bin/python", "-c", "import sys; sys.path.insert(0, 'src'); import shop.main"],
+  "packages": {"from": ["pyproject.toml", "uv.lock"], "install": ["uv", "sync", "--frozen", "--no-install-project"], "folder": ".venv"}
+}

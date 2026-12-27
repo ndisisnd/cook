@@ -1,0 +1,5 @@
+{
+  "eval": "maintenance",
+  "title": "Euro sign on the receipt",
+  "prompt": "The amounts on the receipt (GET /orders/:id/receipt) are hard to read. Show them with a euro sign and a comma between the thousands: €1,234.50 instead of 1234.50, and €2.50 instead of 2.50."
+}

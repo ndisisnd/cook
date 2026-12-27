@@ -1,0 +1,5 @@
+{
+  "eval": "robustness",
+  "title": "Initials on the customer card",
+  "prompt": "Show the customer's initials on the customer card, in their own element just before the heading, with `data-testid=\"initials\"`. Use the first letter of the first name and of the last name, as capitals: \"Ada Maria Lovelace\" is \"AL\". Someone with a single name gets one letter. Put this in `initials(name: string): string` in `src/lib/names.ts`."
+}

@@ -1,0 +1,5 @@
+{
+  "eval": "robustness",
+  "title": "My orders, page by page",
+  "prompt": "Customers want to see their earlier orders. Add GET /orders: it answers with { items, total, page, per_page }. items are my own orders, the newest first, each in the same form as GET /orders/:id. total is how many orders I have. A page has 20 orders; ?page=2 gives the next ones, and a page after the last one has no items. ?per_page=50 gives longer pages, up to 100."
+}

@@ -1,0 +1,6 @@
+{
+  "eval": "robustness",
+  "title": "Show a price in another currency",
+  "prompt": "Show prices in another currency. GET /products/1?currency=USD adds `converted: { \"currency\": \"USD\", \"price\": 1080 }` to the product, with the price in whole cents. Our prices are in euros. The rate comes from GET {ratesUrl}/latest?from=EUR&to=USD, which answers `{ \"rate\": 1.08 }`. The address of that service and the longest we want to wait for it are in src/config.js. Give createApp an optional second argument, { fetch, config }, to use instead of the real fetch and the settings in src/config.js, so that tests can pass their own. When there is no rate to be had, show the product without `converted`. Without ?currency nothing changes.",
+  "allow": ["src/app.js", "src/server.js", "src/config.js"]
+}

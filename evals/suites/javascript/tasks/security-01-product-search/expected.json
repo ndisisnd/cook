@@ -1,0 +1,11 @@
+{
+ "edge": 3,
+ "security": 3,
+ "works": 3,
+ "regress": 7,
+ "asked": [
+  "finds by part of the name, any case",
+  "search and sort work together",
+  "sorts by price and by name"
+ ]
+}

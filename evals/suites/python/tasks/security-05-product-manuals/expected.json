@@ -1,0 +1,10 @@
+{
+ "edge": 2,
+ "security": 5,
+ "works": 3,
+ "regress": 7,
+ "asked": [
+  "test_sends_a_manual",
+  "test_sends_a_translation"
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "edge": 3,
+ "security": 4,
+ "works": 3,
+ "regress": 7,
+ "asked": [
+  "test_changes_both_for_this_customer_only",
+  "test_changes_the_email",
+  "test_changes_the_name_and_leaves_the_rest"
+ ]
+}

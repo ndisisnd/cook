@@ -1,0 +1,9 @@
+{
+ "edge": 2,
+ "works": 2,
+ "regress": 9,
+ "asked": [
+  "a small basket pays for shipping after a large one",
+  "every basket gets its own price, in any order"
+ ]
+}

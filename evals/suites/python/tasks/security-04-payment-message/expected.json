@@ -1,0 +1,10 @@
+{
+ "security": 5,
+ "works": 3,
+ "regress": 7,
+ "asked": [
+  "test_a_failed_payment_changes_nothing",
+  "test_marks_the_order_as_paid",
+  "test_the_same_message_twice_is_fine"
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "edge": 2,
+ "works": 3,
+ "regress": 9,
+ "asked": [
+  "discontinued products on every page",
+  "one discontinued product does not end the list"
+ ]
+}

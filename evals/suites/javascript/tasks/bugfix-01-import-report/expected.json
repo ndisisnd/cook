@@ -1,0 +1,11 @@
+{
+ "edge": 2,
+ "works": 4,
+ "regress": 8,
+ "asked": [
+  "all prices are saved when the import is done",
+  "all stock is saved when the import is done",
+  "counts the products with a new price",
+  "counts the products with new stock"
+ ]
+}

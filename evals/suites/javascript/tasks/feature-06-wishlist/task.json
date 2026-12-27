@@ -1,0 +1,5 @@
+{
+  "eval": "feature",
+  "title": "A wish list",
+  "prompt": "Signed-in customers want to keep a wish list. PUT /customers/me/wishlist/:productId puts a product on it, DELETE /customers/me/wishlist/:productId takes it off, both answer 204 without a body. GET /customers/me/wishlist answers with the products on my list, sorted by name, each in the same form as in GET /products. The list has to be kept in the database."
+}

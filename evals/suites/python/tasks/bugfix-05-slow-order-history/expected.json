@@ -1,0 +1,9 @@
+{
+ "edge": 4,
+ "works": 3,
+ "regress": 8,
+ "asked": [
+  "test_more_orders_do_not_need_more_queries",
+  "test_more_products_do_not_need_more_queries"
+ ]
+}

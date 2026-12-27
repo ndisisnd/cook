@@ -1,0 +1,5 @@
+{
+  "eval": "feature",
+  "title": "Split a discount over the lines",
+  "prompt": "The bookkeeper wants to see the discount on each line of an invoice. Add splitDiscount(lines, percent) to src/services/pricing.js. The lines have quantity and unit_price, like everywhere. It returns a list with the discount of each line in whole cents, in the order of the lines. Together they must be exactly the discount on the whole order: orderTotal(lines) minus applyDiscount(orderTotal(lines), percent). And it has to be fair: no line may be more than about a cent away from its own share."
+}

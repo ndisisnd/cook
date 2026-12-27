@@ -1,0 +1,10 @@
+{
+ "works": 5,
+ "regress": 7,
+ "asked": [
+  "a new order for a book too",
+  "the invoice shows the right VAT",
+  "the order shows the right VAT",
+  "the report for the tax return has the right VAT"
+ ]
+}

@@ -1,0 +1,5 @@
+{
+  "eval": "feature",
+  "title": "Sales per month",
+  "prompt": "We need the yearly sales figures for the accountant. Please add shop/reports.py with sales_by_month(db, year). It returns a list of twelve dicts, January first, like {\"month\": \"2026-01\", \"orders\": 14, \"revenue\": 128050}. `orders` is the number of orders placed in that month and `revenue` is what they add up to, in cents. Cancelled orders do not count; all others do."
+}

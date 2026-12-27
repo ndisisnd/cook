@@ -6,6 +6,22 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [87] — An eval suite for TypeScript, JavaScript and Python
+
+90 coding tasks now score finished code before and after cook, without a model, and answer PASS, WARNING or FAIL. This is the measuring tool only: no agent has been run with it yet.
+
+Spec: plan-quality-proof, v1.25.1 (workspace/update/plan-quality-proof.md)
+
+- `evals/suites/`: Added — 30 tasks per language in five evals, each with hidden tests, a good and a weak solution
+- `evals/rubric.json`, `evals/scoring.py`, `evals/craft.py`: Added — nine measures in four groups, 100 points
+- `evals/stats.py`: Added — paired permutation test, 95% range and the verdict
+- `evals/run.py`: Added — `check`, `prepare`, `score`, `compare`, `power`
+- `evals/README.md`, `evals/AUTHORING.md`: Added — how it works, and how to write a task
+- `tests/test_evals.py`, `tests/run_all.py`: Added — tests for the scoring and the verdict
+- `.github/workflows/evals.yml`: Added — proves all tasks when `evals/` changes
+- `ARCHITECTURE.md`, `.gitignore`: Changed — mention the suite, ignore its installed packages
+- Follow-up: v1.25.2 adds the step that runs the agent
+
 ### [86] — Fix a Kotlin test that failed on GitHub
 
 The test for a missing Gradle now also passes on computers that have Gradle installed. cook itself is unchanged.

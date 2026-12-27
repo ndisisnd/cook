@@ -1,0 +1,8 @@
+{
+  "eval": "maintenance",
+  "title": "Members get 8% off",
+  "prompt": "From today members get 8% off instead of 5%. Please change it.",
+  "allow": [
+    "src/shop/pricing.py"
+  ]
+}

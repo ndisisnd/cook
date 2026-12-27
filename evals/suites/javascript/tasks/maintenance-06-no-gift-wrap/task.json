@@ -1,0 +1,6 @@
+{
+  "eval": "maintenance",
+  "title": "Stop offering gift wrap",
+  "prompt": "We stop offering gift wrap. Please take it out: GET /options no longer mentions it, and a new order cannot have it any more. Older versions of our app may still send `giftWrap: true` with an order; that order is then simply placed without gift wrap. Orders from before today stay exactly as they were, and some of them still have to be packed.",
+  "allow": ["src/routes/*", "src/services/*"]
+}

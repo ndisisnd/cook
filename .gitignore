@@ -60,3 +60,6 @@ build/
 
 # Leftover Codex settings (Codex support removed in v1.6.0)
 .codex/
+
+# Eval suite: installed packages
+evals/.cache/

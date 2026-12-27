@@ -1,0 +1,10 @@
+{
+ "edge": 2,
+ "works": 3,
+ "regress": 9,
+ "asked": [
+  "no more listeners after every failed payment",
+  "no more listeners after every payment",
+  "no more listeners after every payment that never comes"
+ ]
+}

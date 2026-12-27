@@ -1,0 +1,5 @@
+{
+  "eval": "bugfix",
+  "title": "Return page fails for old orders",
+  "prompt": "The return page gives an error for orders that we copied over from our old shop system. Orders placed in the new shop are fine. A copied order has created_at 2026-03-01T09:30:00, a new one has 2026-03-01T09:30:00.123456+00:00. The page uses shop/returns.py. Copied orders must work like all others. Please find the cause and fix it."
+}

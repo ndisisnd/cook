@@ -1,0 +1,11 @@
+{
+ "works": 5,
+ "regress": 9,
+ "asked": [
+  "test_a_new_order_has_the_new_name",
+  "test_orders_of_the_live_shop_get_the_new_name",
+  "test_reminders_and_the_report_still_find_it",
+  "test_reviews_keep_their_own_status",
+  "test_the_live_shop_goes_on"
+ ]
+}

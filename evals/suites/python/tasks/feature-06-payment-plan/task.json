@@ -1,0 +1,5 @@
+{
+  "eval": "feature",
+  "title": "Pay in monthly parts",
+  "prompt": "Customers will be able to pay a large order in monthly parts. Please add shop/payment_plan.py with payment_plan(cents, months, start), where `start` is a datetime.date. It returns one dict per payment, like {\"due\": \"2026-03-15\", \"amount\": 3334}. The first payment is due on the start date and the others on the same day of the following months, or on the last day of a month that is too short. The payments add up to exactly `cents` and are as equal as possible: when it does not divide evenly, the first payments are one cent higher. Fewer than one month is a ValueError."
+}

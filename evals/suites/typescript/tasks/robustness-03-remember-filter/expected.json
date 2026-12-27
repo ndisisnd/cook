@@ -1,0 +1,10 @@
+{
+ "edge": 4,
+ "works": 3,
+ "regress": 12,
+ "asked": [
+  "keeps the choice as JSON under orders.view",
+  "remembers going back to all",
+  "shows everything the first time and the last choice after that"
+ ]
+}

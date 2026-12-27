@@ -1,0 +1,9 @@
+{
+ "works": 4,
+ "regress": 8,
+ "asked": [
+  "test_counts_the_orders_of_the_day",
+  "test_leaves_out_cancelled_orders_and_other_days",
+  "test_the_other_numbers_are_right_too"
+ ]
+}

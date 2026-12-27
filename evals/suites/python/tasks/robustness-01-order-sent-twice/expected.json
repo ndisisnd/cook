@@ -1,0 +1,9 @@
+{
+ "edge": 3,
+ "works": 4,
+ "regress": 7,
+ "asked": [
+  "test_another_copy_of_the_service_knows_the_order",
+  "test_sending_an_order_again_gives_the_first_one"
+ ]
+}

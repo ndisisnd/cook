@@ -1,0 +1,12 @@
+{
+ "edge": 3,
+ "works": 5,
+ "regress": 12,
+ "asked": [
+  "does not send a wrong /^email/i",
+  "does not send a wrong /^name/i",
+  "saves and hands over the answer",
+  "says when saving fails and keeps the text",
+  "starts with the current values"
+ ]
+}

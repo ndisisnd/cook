@@ -1,0 +1,12 @@
+{
+ "edge": 5,
+ "works": 5,
+ "regress": 7,
+ "asked": [
+  "gives 20 orders, the newest first",
+  "gives the other pages",
+  "orders from the same moment are all there once",
+  "shows only my own orders, and only when signed in",
+  "takes another page size"
+ ]
+}

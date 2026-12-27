@@ -1,0 +1,9 @@
+{
+  "eval": "maintenance",
+  "title": "Product names in an order",
+  "prompt": "The page of an order can only show product numbers. Add the name of the product to each line in the answer of GET /orders/{id}, as name, next to product_id, quantity and unit_price.",
+  "allow": [
+    "src/shop/db.py",
+    "src/shop/routes_orders.py"
+  ]
+}

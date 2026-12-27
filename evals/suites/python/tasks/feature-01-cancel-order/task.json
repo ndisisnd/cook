@@ -1,0 +1,5 @@
+{
+  "eval": "feature",
+  "title": "Cancel an order",
+  "prompt": "Customers want to cancel an order themselves. Please add POST /orders/{order_id}/cancel. It sets the order's status to 'cancelled', puts the products back in stock and answers with the order, the same way GET /orders/{order_id} shows it. Only a pending order can be cancelled; for any other order answer 409. As everywhere, people can only touch their own orders."
+}

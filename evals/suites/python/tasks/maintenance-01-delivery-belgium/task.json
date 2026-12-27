@@ -1,0 +1,5 @@
+{
+  "eval": "maintenance",
+  "title": "Free delivery to Belgium from 75 euros",
+  "prompt": "Delivery to Belgium should be free from 75.00 instead of 100.00. The invoice text is made in shop/invoice.py. Please change that."
+}

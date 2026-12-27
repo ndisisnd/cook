@@ -1,0 +1,10 @@
+{
+ "edge": 3,
+ "works": 3,
+ "regress": 7,
+ "asked": [
+  "adds up to the discount on the order",
+  "gives each line its share",
+  "is fair on a long order"
+ ]
+}

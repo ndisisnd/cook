@@ -1,0 +1,20 @@
+[project]
+name = "shop"
+version = "3.2.0"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.169.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "tests"]
+testpaths = ["tests"]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]

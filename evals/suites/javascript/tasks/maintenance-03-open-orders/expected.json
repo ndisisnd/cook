@@ -1,0 +1,10 @@
+{
+ "works": 5,
+ "regress": 7,
+ "asked": [
+  "a new order in the existing database is open too",
+  "a new order is open",
+  "orders that were already there change along",
+  "the report counts open orders"
+ ]
+}

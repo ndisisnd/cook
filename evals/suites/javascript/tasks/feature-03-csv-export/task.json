@@ -1,0 +1,5 @@
+{
+  "eval": "feature",
+  "title": "Export the products as CSV",
+  "prompt": "Our buyer wants the product list in a spreadsheet. Add GET /products/export: it downloads a CSV file called products.csv with the header sku,name,price,stock and one row for each product, in the same order as the product list. The price is in euros with two decimals and a point, so 1250 cents is 12.50."
+}

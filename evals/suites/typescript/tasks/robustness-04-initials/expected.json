@@ -1,0 +1,11 @@
+{
+ "edge": 3,
+ "works": 4,
+ "regress": 12,
+ "asked": [
+  "gives one letter for a single name",
+  "shows them on the card",
+  "takes the first and the last name",
+  "uses capitals"
+ ]
+}

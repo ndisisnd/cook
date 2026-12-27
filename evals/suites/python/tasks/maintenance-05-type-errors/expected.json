@@ -1,0 +1,11 @@
+{
+ "works": 5,
+ "regress": 9,
+ "asked": [
+  "test_a_label_looks_the_same",
+  "test_no_label_for_a_cancelled_order",
+  "test_no_label_for_a_customer_without_an_address",
+  "test_no_label_for_an_order_that_does_not_exist",
+  "test_still_tells_who_has_an_address"
+ ]
+}

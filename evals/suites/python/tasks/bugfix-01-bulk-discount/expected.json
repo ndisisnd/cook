@@ -1,0 +1,9 @@
+{
+ "edge": 2,
+ "works": 3,
+ "regress": 8,
+ "asked": [
+  "test_a_later_small_order_pays_the_normal_price",
+  "test_products_do_not_leak_between_calls"
+ ]
+}

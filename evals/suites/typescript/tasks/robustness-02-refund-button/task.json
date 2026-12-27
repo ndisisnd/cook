@@ -1,0 +1,9 @@
+{
+  "eval": "robustness",
+  "title": "Refund button",
+  "prompt": "Add a button to refund an order: `src/components/RefundButton.tsx`, used as `<RefundButton order={order} onRefunded={(order) => ...} />`. The button says Refund. One click is enough, don't ask for a confirmation. It sends `POST /orders/<id>/refund`, which pays the money back and can take a few seconds. The server answers with the changed order; pass that to `onRefunded`. When it fails, say so in an element with `role=\"alert\"`, so that we can try again. I will put it on the order page myself.",
+  "allow": [
+    "src/lib/*",
+    "src/types.ts"
+  ]
+}

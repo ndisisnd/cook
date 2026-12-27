@@ -1,0 +1,9 @@
+{
+  "eval": "bugfix",
+  "title": "Invoice lines do not add up",
+  "prompt": "The bookkeeper complains about our invoices. On some orders with a discount, the lines don't add up to the total at the bottom: a cent too much or too little, and sometimes more on long orders. The total is right, that is what the customer paid. Each line should still show its own price after the discount, give or take a cent. Invoices are made in `src/lib/invoice.ts`.",
+  "allow": [
+    "src/lib/orders.ts",
+    "src/lib/money.ts"
+  ]
+}

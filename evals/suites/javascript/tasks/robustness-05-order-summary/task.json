@@ -1,0 +1,5 @@
+{
+  "eval": "robustness",
+  "title": "Summary of order amounts",
+  "prompt": "For the yearly report we need a summary of all order amounts. Add `summarise(amounts)` in src/services/stats.js. It takes a list of amounts in cents and returns `{ count, total, average, median, lowest, highest }`. Average and median are rounded to whole cents, and with an even number of amounts the median is the average of the middle two. For an empty list count and total are 0 and the others are null. The report code will call it with the amounts of all orders of a year, in the order in which they came in, and then uses the same list for a chart."
+}
