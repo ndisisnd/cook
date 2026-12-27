@@ -1,4 +1,4 @@
-// cook web stack 0.5.0. Installed by copy; this project owns its copy.
+// cook web stack 0.6.0. Installed by copy; this project owns its copy.
 import { defineConfig, devices } from '@playwright/test';
 
 // A port of its own, so the tests never run against a dev server you already have open.

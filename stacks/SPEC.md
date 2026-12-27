@@ -36,6 +36,23 @@ All paths use `/`. No path may be absolute or contain `..`.
 | `installTools` | no | array of package specs | Packages the security floor needs. Installed in both fresh and layered mode, as dev dependencies, skipped when already present. npm specs (`@ast-grep/cli@~0.51.4`) for `typescript`, PEP 508 specs (`ast-grep-cli>=0.51.2,<0.52`, added with `uv add --dev`) for `python`. |
 | `gitignore` | no | array of lines | Lines appended to the project's `.gitignore`. Append only lines that are missing. Never remove or reorder lines. |
 
+### Projects with only JavaScript (`javascript`, web 0.6.0)
+
+Optional. What a harness uses instead when a project that fits the stack has no TypeScript code. Everything the block does not name stays the same.
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `javascript.files` | yes (inside `javascript`) | array of `{ "from", "to" }` | Replaces `files`, with the same rules. |
+| `javascript.testFiles` | yes (inside `javascript`) | array of globs | Replaces `testFiles`. |
+| `javascript.e2eFiles` | no | array of globs | Replaces `e2eFiles`. |
+| `javascript.without` | no | array of names | `devDependencies` to leave out. |
+
+- **There is no type check.** The harness leaves out `commands.typecheck` and copies no `tsconfig.json`. ESLint reports unused names and switch fall-through instead. Rules that need types, such as a missing `await`, are off.
+- **The harness decides which kind a project is.** A `typescript` package is not a sign of TypeScript code: `typescript-eslint` needs it in both kinds.
+- **A project config counts under any extension.** If the project has its own `vitest.config.ts`, do not add `vitest.config.js` beside it.
+- `pieces` lists the TypeScript files only. A JavaScript file belongs to the piece of its TypeScript counterpart.
+- `layer` has no JavaScript form yet, and cook's own `scripts/cook_stack.py` does not use this block yet.
+
 ### Detection
 
 `detect` tells a harness whether a folder looks like a project of this stack.

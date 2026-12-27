@@ -742,6 +742,7 @@ class RealTools(Base):
                          "tsconfig.json": VITE_TSCONFIG, "tsconfig.app.json": VITE_TSCONFIG_APP,
                          "tsconfig.node.json": VITE_TSCONFIG_NODE, "eslint.config.js": VITE_ESLINT,
                          "src/main.ts": "export const x: number = 1;\n",
+                         "src/untyped.js": "export const both = (a, b) => a && b;\n",   # stopped ESLint before web 0.6.0
                          "vite.config.ts": "export default {};\n"})
         L.apply(self.tmp, L.plan(self.tmp, WEB, WEB_M))
         deps = [f"{k}@{v}" for k, v in WEB_M["devDependencies"].items()

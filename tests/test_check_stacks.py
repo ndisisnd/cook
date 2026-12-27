@@ -97,7 +97,7 @@ class Pieces(unittest.TestCase):
                     self.assertIn("format", doc["pieces"])
                 self.assertEqual(doc["pieces"]["floor"]["rules"], doc["floor"]["rules"])
                 self.assertEqual(doc["pieces"]["floor"]["needs"], [])   # D1: no dependency can drop the floor
-        self.assertEqual(self.shipped(WEB)["version"], "0.5.0")
+        self.assertEqual(self.shipped(WEB)["version"], "0.6.0")
         self.assertEqual(self.shipped(PY)["version"], "0.4.0")
         self.assertEqual(self.shipped(PY)["pieces"]["packages"]["files"], ["pyproject.toml"])
         go = self.shipped(GO)
@@ -144,6 +144,26 @@ class Pieces(unittest.TestCase):
                 doc = self.shipped(path)
                 fn(doc)
                 errs = self.errs(doc, path)
+                self.assertTrue(any(needle in e for e in errs), (needle, errs))
+
+    def test_javascript_block(self):
+        """Web 0.6.0: what a project with only JavaScript gets instead."""
+        js = self.shipped(WEB)["javascript"]
+        self.assertFalse([f["to"] for f in js["files"] if f["to"].endswith((".ts", ".json"))])
+        self.assertFalse([g for g in js["testFiles"] + js["e2eFiles"] if g.endswith((".ts", ".tsx"))])
+        self.assertNotIn("typescript", js["without"])   # typescript-eslint needs it
+        cases = {
+            "missing file": (lambda j: j["files"][0].update({"from": "javascript/nope.js"}), "javascript.files[0].from"),
+            "same destination twice": (lambda j: j["files"].append(dict(j["files"][0])), "used more than once"),
+            "unknown package": (lambda j: j["without"].append("nope"), "'nope' is not a dev dependency"),
+            "unknown field": (lambda j: j.update(commands={}), "unknown field 'commands'"),
+            "no testFiles": (lambda j: j.pop("testFiles"), "missing required field 'testFiles'"),
+        }
+        for label, (fn, needle) in cases.items():
+            with self.subTest(label):
+                doc = self.shipped(WEB)
+                fn(doc["javascript"])
+                errs = schema_errors(doc) + cs.disk_checks(doc, WEB)
                 self.assertTrue(any(needle in e for e in errs), (needle, errs))
 
     def test_required_only_when_shipped(self):

@@ -309,6 +309,18 @@ def disk_checks(doc: dict, manifest: Path) -> list[str]:
             tos.append(f.get("to"))
     for t in sorted({t for t in tos if tos.count(t) > 1 and t}):
         errs.append(f"files: destination {t!r} is used more than once")
+    js = doc.get("javascript")
+    if isinstance(js, dict):   # web 0.6.0: the files for a project with only JavaScript
+        js_files = [f for f in js.get("files") or [] if isinstance(f, dict)]
+        for i, f in enumerate(js_files):
+            if isinstance(f.get("from"), str):
+                need(stack_dir / f["from"], f"javascript.files[{i}].from")
+        js_tos = [f.get("to") for f in js_files]
+        for t in sorted({t for t in js_tos if js_tos.count(t) > 1 and t}):
+            errs.append(f"javascript.files: destination {t!r} is used more than once")
+        for name_ in js.get("without") or []:
+            if name_ not in (doc.get("devDependencies") or {}):
+                errs.append(f"javascript.without: {name_!r} is not a dev dependency of this stack")
     for i, entry in enumerate(doc.get("layer", [])):
         if isinstance(entry, dict) and isinstance(entry.get("base"), str):
             need(stack_dir / "layer" / entry["base"], f"layer[{i}].base")

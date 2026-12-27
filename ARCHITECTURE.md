@@ -31,7 +31,7 @@ SKILL.md (cook)               thin entry point: the one command + the needs_llm 
 ├── stacks/
 │   ├── SPEC.md                  stack.json fields, command meanings, exit codes
 │   ├── stack.schema.json        JSON Schema for stack.json (and v1.8.0 parts[])
-│   ├── web/                     TypeScript + React + Vite + Vitest + Playwright + ESLint
+│   ├── web/                     TypeScript (or only JavaScript) + React + Vite + Vitest + Playwright + ESLint
 │   ├── go/                      go vet + golangci-lint v2 + go test + govulncheck + ast-grep (installs nothing); rules also routed in place, like python/
 │   ├── rust/                    Clippy + rustfmt + cargo test + cargo-deny + ast-grep (installs nothing); its rules stay in standards/rust/
 │   ├── kotlin/                  Kotlin compiler + Android Lint + ktlint + Gradle test + ast-grep (installs nothing); its rules stay in standards/kotlin/ and standards/android/

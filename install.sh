@@ -140,6 +140,10 @@ FILES=(
   stacks/web/floor/rules/secret-in-vite-env.yml
   stacks/web/floor/rules/token-in-web-storage.yml
   stacks/web/floor/sgconfig.yml
+  stacks/web/javascript/SKILL.md
+  stacks/web/javascript/eslint.config.js
+  stacks/web/javascript/playwright.config.js
+  stacks/web/javascript/vitest.config.js
   stacks/web/layer/eslint.base.mjs
   stacks/web/layer/tsconfig.base.json
   stacks/web/playwright.config.ts

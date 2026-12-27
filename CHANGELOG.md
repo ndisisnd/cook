@@ -6,6 +6,22 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [87] — Web stack 0.6.0: projects with only JavaScript
+
+A web project written only in JavaScript can now get cook's code rules, unit tests and browser test, without a type check. The code rules also no longer crash on some JavaScript files inside a TypeScript project.
+
+Spec: Heph v0.5.2 plan (private, in the Heph repo)
+
+- `stacks/web/stack.json`: Changed — version 0.6.0; add `javascript`, which replaces `files`, `testFiles` and `e2eFiles`, and names the packages to leave out
+- `stacks/web/javascript/`: Added — ESLint, Vitest and Playwright configs and `SKILL.md` for JavaScript
+- `stacks/web/eslint.config.js`, `stacks/web/layer/eslint.base.mjs`: Fixed — ESLint stopped on a `.js`, `.mjs` or `.cjs` file with `&&`
+- `stacks/web/test.mjs`, `stacks/web/fixtures/`: Changed — every proof runs for a TypeScript and a JavaScript project
+- `stacks/stack.schema.json`, `scripts/check_stacks.py`, `stacks/SPEC.md`: Changed — define and check `javascript`
+- `scripts/gen_install_files.py`, `install.sh`: Changed — ship the new files
+- `tests/test_check_stacks.py`, `tests/test_cook_layer.py`: Changed — cover the new block and the crash
+- `README.md`, `ARCHITECTURE.md`: Changed — name JavaScript projects
+- Follow-up: `scripts/cook_stack.py` does not use `javascript` yet, and `layer` has no JavaScript form
+
 ### [86] — Fix a Kotlin test that failed on GitHub
 
 The test for a missing Gradle now also passes on computers that have Gradle installed. cook itself is unchanged.

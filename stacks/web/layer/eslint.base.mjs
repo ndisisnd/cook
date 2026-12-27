@@ -1,4 +1,4 @@
-// cook web stack 0.5.0, layer base. cook owns this file: it is copied to .cook/web/ and the
+// cook web stack 0.6.0, layer base. cook owns this file: it is copied to .cook/web/ and the
 // project's eslint.config spreads it first (`...cook`), so every project entry after it wins.
 // Same rules as the stack's eslint.config.js; only the ignores, tsconfigRootDir and the default-project list differ.
 import js from '@eslint/js';
@@ -109,5 +109,5 @@ export default defineConfig([
   },
   // Playwright fixtures call a function named `use`. It is not a React hook.
   { files: ['e2e/**/*.ts'], rules: { 'react-hooks/rules-of-hooks': 'off' } },
-  { files: ['**/*.{js,mjs,cjs}'], extends: [tseslint.configs.disableTypeChecked] },
+  { files: ['**/*.{js,mjs,cjs}'], extends: [tseslint.configs.disableTypeChecked, eslintReact.configs['disable-type-checked']] },
 ]);

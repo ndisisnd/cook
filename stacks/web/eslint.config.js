@@ -1,4 +1,4 @@
-// cook web stack 0.5.0. Installed by copy; this project owns its copy.
+// cook web stack 0.6.0. Installed by copy; this project owns its copy.
 import js from '@eslint/js';
 import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
 import eslintReact from '@eslint-react/eslint-plugin';
@@ -94,5 +94,5 @@ export default defineConfig([
   },
   // Playwright fixtures call a function named `use`. It is not a React hook.
   { files: ['e2e/**/*.ts'], rules: { 'react-hooks/rules-of-hooks': 'off' } },
-  { files: ['**/*.{js,mjs,cjs}'], extends: [tseslint.configs.disableTypeChecked] },
+  { files: ['**/*.{js,mjs,cjs}'], extends: [tseslint.configs.disableTypeChecked, eslintReact.configs['disable-type-checked']] },
 ]);

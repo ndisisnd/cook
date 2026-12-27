@@ -344,7 +344,7 @@ Each stack lives in `stacks/<name>/`. `stack.json` lists the files to copy, the 
 
 - The configs enforce every rule a tool can check.
 - The stack's `SKILL.md` holds only the rules a tool cannot check. `MIGRATION.md` shows where every old rule went (kept in the repo, not installed).
-- `node stacks/web/test.mjs` proves the web configs: good code passes, and each file in `fixtures/bad/` fails with its expected rule. `test.mjs` in `stacks/python/`, `stacks/go/`, `stacks/rust/` and `stacks/kotlin/` does the same for those stacks (the Go proof needs `go`, `golangci-lint` and `ast-grep` installed; the Rust proof needs `cargo`, Clippy, rustfmt, `ast-grep` and `cargo-deny`; the Kotlin proof needs Java, `gradle`, `ktlint`, `ast-grep` and, for its Android step, the Android SDK).
+- `node stacks/web/test.mjs` proves the web configs: good code passes, and each file in `fixtures/bad/` fails with its expected rule. It checks a TypeScript project and a project with only JavaScript. `test.mjs` in `stacks/python/`, `stacks/go/`, `stacks/rust/` and `stacks/kotlin/` does the same for those stacks (the Go proof needs `go`, `golangci-lint` and `ast-grep` installed; the Rust proof needs `cargo`, Clippy, rustfmt, `ast-grep` and `cargo-deny`; the Kotlin proof needs Java, `gradle`, `ktlint`, `ast-grep` and, for its Android step, the Android SDK).
 
 ## How to update
 

@@ -1,6 +1,6 @@
 {
   "name": "web",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "language": "typescript",
   "last_reviewed": "2026-12-18",
   "targets": {
@@ -67,6 +67,17 @@
   "e2eFiles": [
     "e2e/**/*.spec.ts"
   ],
+  "javascript": {
+    "files": [
+      { "from": "javascript/eslint.config.js", "to": "eslint.config.js" },
+      { "from": "javascript/vitest.config.js", "to": "vitest.config.js" },
+      { "from": "javascript/playwright.config.js", "to": "playwright.config.js" },
+      { "from": "javascript/SKILL.md", "to": ".claude/skills/cook-web/SKILL.md" }
+    ],
+    "testFiles": ["src/**/*.test.js", "src/**/*.test.jsx", "src/**/*.test.mjs"],
+    "e2eFiles": ["e2e/**/*.spec.js"],
+    "without": ["@typescript/native", "@types/react", "@types/react-dom"]
+  },
   "detect": {
     "files": [
       "package.json"

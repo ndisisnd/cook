@@ -36,7 +36,7 @@ KIT_DIRS = ("kits/shell/rules/",)      # cook_shell.py reads these at runtime
 
 def stack_files(listed: list[str]) -> set[str]:
     """What `cook_stack.py` (and check_stacks.py) read at runtime, per stack:
-    stack.json, SKILL.md, refs/, every files[].from, layer/, the floor config and
+    stack.json, SKILL.md, refs/, every files[].from (also in javascript), layer/, the floor config and
     floor rules dir. Not shipped: fixtures/, test.mjs, .work/, floor/rule-tests/
     (proof material for maintainers), and MIGRATION.md (maintainer history of
     where old shelf rules went; no script or agent reads it at runtime)."""
@@ -46,6 +46,7 @@ def stack_files(listed: list[str]) -> set[str]:
         data = json.loads(manifest.read_text(encoding="utf-8"))
         exact = {base + "stack.json", base + "SKILL.md", base + "_INDEX.md"}  # v1.12.0: router reads it
         exact |= {base + f["from"] for f in data.get("files", []) if f.get("from")}
+        exact |= {base + f["from"] for f in (data.get("javascript") or {}).get("files", []) if f.get("from")}
         floor = data.get("floor") or {}
         if floor.get("config"):
             exact.add(base + floor["config"])

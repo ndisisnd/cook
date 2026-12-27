@@ -181,6 +181,18 @@
         "devDependencies": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } },
         "testFiles": { "$ref": "#/$defs/globList" },
         "e2eFiles": { "$ref": "#/$defs/globList" },
+        "javascript": {
+          "description": "What replaces files, testFiles and e2eFiles in a project with only JavaScript. There is no type check: the harness leaves out commands.typecheck. See stacks/SPEC.md.",
+          "type": "object",
+          "required": ["files", "testFiles"],
+          "additionalProperties": false,
+          "properties": {
+            "files": { "$ref": "#/$defs/stackManifest/properties/files" },
+            "testFiles": { "$ref": "#/$defs/globList" },
+            "e2eFiles": { "$ref": "#/$defs/globList" },
+            "without": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true, "description": "Names of devDependencies to leave out." }
+          }
+        },
         "detect": {
           "type": "object",
           "required": ["files"],
