@@ -2,6 +2,35 @@
 
 What's new for you, release by release.
 
+## v1.25.0 — 2026-12-27
+
+> Building an Android app or a Kotlin server? `/cook --setup` can now set up the checks for you.
+
+### ✨ New
+
+- **A Kotlin and Android setup.** Security is checked after each edit. At the end of a turn, Android Lint checks an app and the Kotlin compiler checks a server.
+- **Six security checks.** Four always run: shell commands built as text, database queries built from strings, certificate checks turned off, and weak encryption. Two more are added when your code uses a WebView or Ktor's CORS plugin.
+- **Your build stays yours.** cook installs nothing and changes no build file. If your build already runs ktlint, ktfmt, Spotless or detekt, cook runs them too.
+- **Formatting after each edit** with ktlint, in new projects or where your `.editorconfig` has ktlint settings.
+- **Hidden problems are reported**, such as `@Suppress` without a reason or a build told to ignore failures.
+
+### 🔧 Better
+
+- Android Lint shows only its first problem. cook shows the rest too, up to its usual limit of 10.
+- The Kotlin and Android rules were checked by compiling them, and the wrong lines are corrected.
+- `update` now finds a Rust project's tools when you start it from another folder.
+
+### ⚠️ Known limits
+
+- You need Java 17 or later and `ast-grep`. `ktlint` is optional.
+- Gradle runs the project's own build code, even in setup's preview. Don't use it on a project you don't trust.
+- The first Gradle run can hit the two-minute limit. cook reports it as timed out, never as passed.
+- A project with only Java code gets a custom setup.
+
+### ⬆️ Getting this version
+
+- Run `/cook --update`, then `/cook --setup` in your project.
+
 ## v1.24.0 — 2026-12-27
 
 > Building in Rust? `/cook --setup` can now set up the checks for you.

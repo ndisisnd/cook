@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [85] — cook v1.25.0: Kotlin and Android setup (release)
+
+cook v1.25.0 is ready: an Android app or a Kotlin server can now be set up with checks and security rules.
+
+Spec: plan-language-tools, step 4 (workspace/update/plan-language-tools.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.25.0
+- `RELEASES.md`: Added — v1.25.0 notes
+- Tag: v1.25.0
+
 ### [84] — Kotlin and Android setup
 
 cook can now set up an Android app or a Kotlin server. It checks security and formatting after each edit, and runs the compiler or Android Lint at the end of a turn. It adds nothing to the project's build.
