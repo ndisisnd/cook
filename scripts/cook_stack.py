@@ -2625,7 +2625,7 @@ ISSUE_PIECE = {"typecheck": "types", "lint": "lint", "format": "format"}
 HOOK_PIECES = ("hook.pre", "guard.configs", "hook.post", "hook.stop")
 # M3: these kinds never get a pre-built stack (a React Native app has a
 # package.json with react, but the web stack does not fit it).
-NO_COOK_KINDS = ("react-native", "flutter", "dart", "swift", "android")
+NO_COOK_KINDS = ("react-native", "flutter", "dart", "swift", "android", "jvm")
 ON = ("ADD", "KEEP")
 # Lock `off` entries that a re-run keeps as the user's own pick (the rest are re-derived).
 NOT_USER_OFF = ("dependency", "default", "cap")

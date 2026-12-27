@@ -8,6 +8,7 @@ Three parts: the SwiftLint rules for outdated SwiftUI patterns, the release
 (notarization is skipped with --local; it needs a Developer ID account).
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -48,7 +49,9 @@ def xcconfig_misses(path: Path) -> set[str]:
     return {k for k, v in RELEASE.items() if got.get(k) != v}
 
 
-def release_script(tmp: Path) -> tuple[int, int]:
+def release_script(tmp: Path) -> tuple[int, int, int]:
+    """Exit codes for a good binary, a debug-signed one, and a good one whose
+    entitlements codesign fails to read (a fake codesign on PATH)."""
     (tmp / "main.swift").write_text('print("kit")\n')
     (tmp / "debug.entitlements").write_text(DEBUG_ENTS)
     subprocess.run(["swiftc", "-o", str(tmp / "good"), str(tmp / "main.swift")], check=True)
@@ -57,9 +60,14 @@ def release_script(tmp: Path) -> tuple[int, int]:
     subprocess.run(sign + [str(tmp / "good")], check=True, capture_output=True)
     subprocess.run(sign + ["--entitlements", str(tmp / "debug.entitlements"), str(tmp / "bad")],
                    check=True, capture_output=True)
-    run = lambda b: subprocess.run([str(KIT / "verify-release.sh"), str(tmp / b), "--local"],
-                                   capture_output=True).returncode
-    return run("good"), run("bad")
+    fake = tmp / "bin" / "codesign"
+    fake.parent.mkdir()
+    fake.write_text('#!/bin/sh\ncase "$*" in *--entitlements*) exit 1;; esac\nexec /usr/bin/codesign "$@"\n')
+    fake.chmod(0o755)
+    broken = dict(os.environ, PATH=f"{fake.parent}:{os.environ['PATH']}")
+    run = lambda b, env=None: subprocess.run([str(KIT / "verify-release.sh"), str(tmp / b), "--local"],
+                                             capture_output=True, env=env).returncode
+    return run("good"), run("bad"), run("good", broken)
 
 
 def main() -> int:
@@ -74,11 +82,13 @@ def main() -> int:
     if not xcconfig_misses(KIT / "bad/Release.xcconfig"):
         fails.append("bad/Release.xcconfig passed the settings check")
     with tempfile.TemporaryDirectory() as t:
-        g, b = release_script(Path(t))
+        g, b, unread = release_script(Path(t))
     if g != 0:
         fails.append("verify-release.sh failed the good binary")
     if b == 0:
         fails.append("verify-release.sh passed a binary signed with get-task-allow")
+    if unread == 0:
+        fails.append("verify-release.sh passed although codesign could not read the entitlements")
     for f in fails:
         print("FAIL", f)
     if not fails:

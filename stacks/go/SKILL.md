@@ -2,11 +2,11 @@
 name: cook-go
 description: Rules the cook go stack's go vet, golangci-lint and ast-grep floor cannot check. Use when writing, reviewing or testing Go in a project that uses the cook go stack.
 targets: "Go 1.26+ (written against 1.27) · golangci-lint 2.13+ · ast-grep 0.51 · govulncheck 1.11"
-last_reviewed: 2026-12-20
+last_reviewed: 2026-12-27
 ---
 # cook go stack
 `typecheck` (`go vet`), `lint` (golangci-lint, which also checks gofmt and goimports) and the security floor already enforce the mechanical rules, and each message says the fix. Fix the code. Never loosen the config: `go.mod`, `go.sum`, `.golangci.yml` and `.cook/` are protected.
-If a check must be silenced, do it on one line, naming the linter and giving a reason: `//nolint:gosec // G204: args are a fixed list`. A bare `//nolint` fails the lint.
+If a check must be silenced, do it on one line, naming the linter and giving a reason: `//nolint:gosec // G204: args are a fixed list`. A bare `//nolint` fails the lint, and `#nosec` has no effect.
 
 ## Code
 1. **Change dependencies only with `go get <module>@<version>` and `go mod tidy`.** Never edit `go.sum`. Do not raise the `go` line in `go.mod` unless the user asks: it is the oldest Go the project supports.

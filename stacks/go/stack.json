@@ -1,8 +1,8 @@
 {
   "name": "go",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "language": "go",
-  "last_reviewed": "2026-12-20",
+  "last_reviewed": "2026-12-27",
   "targets": {
     "go": ">=1.26",
     "golangci-lint": ">=2.13",

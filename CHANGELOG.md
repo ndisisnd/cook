@@ -6,6 +6,21 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [66] — Fix hidden checks, Gradle servers and the Go SQL rule
+
+cook now tells the agent off when an edit hides code from its security checks. Kotlin and Java servers stop being treated as Android apps, and the Go database check stops flagging safe code.
+
+Spec: mega-plan-languages, faults F1-F8 (workspace/update/mega-plan-languages.md)
+
+- `scripts/cook_hook.py`: Added — `hidden_checks` reports an edit that adds `ast-grep-ignore` or a fake `Code generated` line in Go
+- `scripts/cook_detect.py`: Fixed — new `jvm` kind for Gradle projects that are not Android, with a compile check instead of `lint`; Rust edition read from the workspace, 2015 when missing
+- `scripts/cook_pieces.py`, `scripts/cook_stack.py`, `stacks/SPEC.md`: Changed — know the `jvm` kind
+- `stacks/go/floor/rules/sql-string-building.yml`: Fixed — constants and query values pass; a query built on an earlier line is caught
+- `stacks/go/.golangci.yml`: Changed — `#nosec` has no effect; `stacks/go/stack.json`: go stack 0.1.1
+- `kits/apple/verify-release.sh`, `standards/apple/refs/tooling.md`: Fixed — the entitlement check fails when codesign fails
+- `standards/global/refs/cicd.md`: Added — actionlint with ShellCheck
+- `tests/`, `kits/apple/check.py`, `stacks/go/fixtures/`: Added — a test for each code fix
+
 ### [65] — README announces v1.16.0
 
 The front page announces the complete API rules and how to update.
