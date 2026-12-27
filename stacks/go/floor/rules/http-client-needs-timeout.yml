@@ -3,15 +3,82 @@ id: http-client-needs-timeout
 language: go
 severity: error
 # Dependencies and test data: ast-grep reads .gitignore only inside a git repo.
-ignores: ["**/vendor/**", "**/testdata/**", "**/node_modules/**"]
-message: 'An http.Client with no Timeout waits forever on a slow or hostile server. Set Timeout: &http.Client{Timeout: 10 * time.Second}, or give each request a context with a deadline.'
+# Tests are left out: they mostly use a fake transport, and `go test` has its own time limit.
+ignores: ["**/vendor/**", "**/testdata/**", "**/node_modules/**", "**/*_test.go"]
+message: 'An http.Client with no Timeout waits forever on a slow or hostile server. Set Timeout: &http.Client{Timeout: 10 * time.Second}. For a stream, which Timeout would cut off, set ResponseHeaderTimeout on its http.Transport and give each request a context with a deadline.'
+utils:
+  # http.Client, or h.Client where the file has `import h "net/http"`.
+  client-type:
+    any:
+      - regex: '^http\.Client$'
+      - all:
+          - pattern: { context: 'var x $PKG.Client', selector: qualified_type }
+          - inside:
+              stopBy: end
+              kind: source_file
+              has:
+                stopBy: end
+                kind: import_spec
+                all:
+                  - has: { field: name, pattern: $PKG }
+                  - has: { field: path, regex: '^"net/http"$' }
 rule:
-  kind: composite_literal
-  all:
-    - has: { field: type, regex: '^http\.Client$' }
-    - not:
-        has:
-          field: body
-          has:
-            kind: keyed_element
-            has: { nthChild: 1, regex: '^Timeout$' }
+  any:
+    # http.Client{...}
+    - kind: composite_literal
+      all:
+        - has: { field: type, matches: client-type }
+        - not:
+            has:
+              field: body
+              has:
+                kind: keyed_element
+                has: { nthChild: 1, regex: '^Timeout$' }
+        # A streaming client: its transport limits the wait for the first byte.
+        - not:
+            has:
+              field: body
+              has:
+                kind: keyed_element
+                all:
+                  - has: { nthChild: 1, regex: '^Transport$' }
+                  - has:
+                      stopBy: end
+                      kind: keyed_element
+                      has: { nthChild: 1, regex: '^ResponseHeaderTimeout$' }
+        - not:
+            inside:
+              stopBy: end
+              kind: short_var_declaration
+              all:
+                - has: { field: left, pattern: $NAME }
+                - inside:
+                    stopBy: end
+                    kind: source_file
+                    has: { stopBy: end, pattern: $NAME.Timeout = $_ }
+    # new(http.Client)
+    - kind: call_expression
+      all:
+        - has: { field: function, regex: '^new$' }
+        - has: { field: arguments, has: { matches: client-type } }
+        - not:
+            inside:
+              stopBy: end
+              kind: short_var_declaration
+              all:
+                - has: { field: left, pattern: $NAME }
+                - inside:
+                    stopBy: end
+                    kind: source_file
+                    has: { stopBy: end, pattern: $NAME.Timeout = $_ }
+    # var c http.Client
+    - kind: var_spec
+      all:
+        - has: { field: type, matches: client-type }
+        - not: { has: { field: value, kind: expression_list } }
+        - has: { field: name, pattern: $NAME }
+        - not:
+            inside:
+              stopBy: end
+              kind: source_file
+              has: { stopBy: end, pattern: $NAME.Timeout = $_ }

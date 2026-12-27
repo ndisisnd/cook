@@ -1,4 +1,4 @@
-# cook go stack 0.2.0. Installed by copy only when the project has no golangci-lint config; this project owns its copy.
+# cook go stack 0.3.0. Installed by copy only when the project has no golangci-lint config; this project owns its copy.
 # golangci-lint reads one config file per run, so cook never layers over a project's own config.
 version: "2"
 run:
@@ -14,6 +14,12 @@ linters:
     - errorlint
     - nilerr
     - contextcheck
+    - nilnesserr
+    - fatcontext
+    - containedctx
+    - durationcheck
+    - gocritic
+    - modernize
     - usetesting
     - nolintlint
   settings:
@@ -22,13 +28,20 @@ linters:
       config:
         global:
           nosec: true
+    # Two bug checks only: the rest of gocritic is style.
+    gocritic:
+      disable-all: true
+      enabled-checks: [appendAssign, exitAfterDefer]
+    # Follows the go line in go.mod. omitzero is off because Go 1.28 drops that check.
+    modernize:
+      disable: [omitzero]
     nolintlint:
       require-explanation: true
       require-specific: true
   exclusions:
     rules:
       - path: _test\.go
-        linters: [gosec, noctx]
+        linters: [gosec, noctx, containedctx]
 formatters:
   enable:
     - gofmt

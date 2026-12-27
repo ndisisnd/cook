@@ -996,6 +996,41 @@ def hidden_checks(data: dict, file: Path, cmds: dict) -> list[str]:
     return out
 
 
+RX_GO_BUILD_LINE = re.compile(r"(?m)^//go:build\s+\S")
+RX_GO_OS_ARCH = re.compile(r"_(?:aix|android|darwin|dragonfly|freebsd|illumos|ios|js|linux|netbsd|openbsd|plan9|"
+                           r"solaris|wasip1|windows|386|amd64|arm|arm64|loong64|mips\w*|ppc64\w*|riscv64|s390x|wasm)"
+                           r"(?:_test)?\.go$")
+
+
+def go_skipped(file: Path, rel: str, proot: Path, env: dict) -> str | None:
+    """A Go file that this build leaves out (a `//go:build` tag, or a name such as
+    `x_windows.go`): go vet, golangci-lint and go test pass without reading it."""
+    if file.suffix != ".go":
+        return None
+    try:
+        head = file.read_text(encoding="utf-8", errors="replace")[:4000]
+    except OSError:
+        return None
+    if not (RX_GO_BUILD_LINE.search(head) or RX_GO_OS_ARCH.search(file.name)):
+        return None
+    for name in (".golangci.yml", ".golangci.yaml", ".golangci.toml", ".golangci.json"):
+        try:
+            if "build-tags" in (proot / name).read_text(encoding="utf-8", errors="replace"):
+                return None   # the project chose its own tags; go list would not know them
+        except OSError:
+            pass
+    try:
+        r = subprocess.run(["go", "list", "-e", "-f", '{{join .IgnoredGoFiles "\\n"}}', "."], cwd=str(file.parent),
+                           env=env, capture_output=True, text=True, timeout=10, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if file.name not in r.stdout.split("\n"):
+        return None
+    return (f"cook: {rel} was not checked by go vet, golangci-lint or go test: its build tag or file name leaves it "
+            "out of this build. Check it with `go vet -tags <tag>` or `GOOS=<system> go vet`, and tell the user what "
+            "was not checked.")
+
+
 def mode_post(data: dict) -> int:
     proj = project_of(data)
     file = target_path(data)
@@ -1039,6 +1074,10 @@ def mode_post(data: dict) -> int:
         ran[name] = run_command(name, cmd, proot, env, POST_TIMEOUT, noisy(part, name))
         ran[name].diags = relocate(ran[name].diags, rel)
     dedupe(ran.get("lintFile"), ran.get("floorFile"))
+    if "lintFile" in ran and not ran["lintFile"].missing:
+        skipped = go_skipped(file, rel, proot, env)
+        if skipped and note_once(root, session, f"go-skipped:{rel}"):
+            notes.append(skipped)
     for name, res in ran.items():
         if res.uv_needed:
             if note_once(root, session, "uv-old"):
