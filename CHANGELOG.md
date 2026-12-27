@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [83] — cook v1.24.0: Rust setup (release)
+
+cook v1.24.0 is ready: a Rust project can now be set up with checks and security rules.
+
+Spec: plan-language-tools, step 3 (workspace/update/plan-language-tools.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.24.0
+- `RELEASES.md`: Added — v1.24.0 notes
+- Tag: v1.24.0
+
 ### [82] — Rust setup
 
 cook can now set up a Rust project. It checks formatting and security after each edit, runs Clippy at the end of a turn, and stops an agent from loosening or silencing the checks. New projects get stricter lints. Larger ones keep their own.

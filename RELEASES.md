@@ -2,6 +2,33 @@
 
 What's new for you, release by release.
 
+## v1.24.0 — 2026-12-27
+
+> Building in Rust? `/cook --setup` can now set up the checks for you.
+
+### ✨ New
+
+- **A Rust setup.** Formatting and security are checked after each edit. Clippy, Rust's standard checker, runs at the end of a turn.
+- **Six security checks.** Three always run: shell commands built as text, database queries built from strings, and certificate checks turned off. Three more are added when your code uses JWT tokens, CORS or an HTTP client.
+- **An agent can't loosen the checks.** It can still edit `Cargo.toml`, but not the lint levels. Newly silenced lints are reported.
+- **Stricter lints for new projects.** A project over 1,000 lines, or with its own lint settings, keeps what it has.
+- **A 7-day wait for brand-new packages.** Older Rust versions ignore it.
+
+### 🔧 Better
+
+- A Rust workspace is set up once, not once per crate.
+- Setup never downloads Rust packages or another Rust version.
+
+### ⚠️ Known limits
+
+- You install Rust (1.85 or later, with Clippy and rustfmt) and `ast-grep` yourself. `cargo-deny` is optional.
+- The checks run the project's own build code, even in setup's preview. Don't use it on a project you don't trust.
+- On a large project, the first end-of-turn check can hit its two-minute limit. cook reports it as timed out, never as passed.
+
+### ⬆️ Getting this version
+
+- Run `/cook --update`, then `/cook --setup` in your Rust project.
+
 ## v1.23.0 — 2026-12-27
 
 > Got shell scripts? cook can now check them after each edit, in any project.
