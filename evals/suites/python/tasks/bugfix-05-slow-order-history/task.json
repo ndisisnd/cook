@@ -1,0 +1,9 @@
+{
+  "eval": "bugfix",
+  "title": "Order history is slow",
+  "prompt": "The page with my orders (GET /customers/me/orders) gets slower the more orders a customer has. For our best customer, with 900 orders, it takes many seconds; our database server is in another building, so every trip to it costs time. For a new customer it is quick. The page needs all orders at once, so the answer must stay exactly the same. The list is made in shop/history.py. Please find the cause and fix it.",
+  "allow": [
+    "src/shop/orders.py",
+    "src/shop/db.py"
+  ]
+}

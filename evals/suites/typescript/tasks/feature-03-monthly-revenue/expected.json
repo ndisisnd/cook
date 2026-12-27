@@ -1,0 +1,11 @@
+{
+ "edge": 2,
+ "works": 4,
+ "regress": 12,
+ "asked": [
+  "adds up a month, after discount",
+  "counts paid and shipped orders only",
+  "has a month without revenue in between",
+  "starts with the oldest month"
+ ]
+}

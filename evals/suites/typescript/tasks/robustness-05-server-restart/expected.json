@@ -1,0 +1,11 @@
+{
+ "edge": 3,
+ "works": 4,
+ "regress": 12,
+ "asked": [
+  "gives up after three tries",
+  "loads after a 503",
+  "loads when the server was gone, then answered 502",
+  "waits before it tries again"
+ ]
+}

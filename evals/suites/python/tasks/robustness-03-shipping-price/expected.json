@@ -1,0 +1,10 @@
+{
+ "edge": 5,
+ "works": 3,
+ "regress": 7,
+ "asked": [
+  "test_a_carrier_that_does_not_answer_means_the_flat_rate",
+  "test_asks_for_the_right_parcel",
+  "test_gives_the_price_of_the_carrier"
+ ]
+}

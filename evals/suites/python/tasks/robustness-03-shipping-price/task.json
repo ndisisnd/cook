@@ -1,0 +1,10 @@
+{
+  "eval": "robustness",
+  "title": "Show the shipping price",
+  "prompt": "Customers want to know the shipping price before they order. Add GET /shipping?postcode=1012AB&grams=500, which answers {\"price\": 590, \"days\": 2}: the carrier's price in cents and the delivery time in days. The carrier is in shop/carrier.py and the app has it as app.state.carrier. If we cannot get a usable price from them, for whatever reason, the customer pays our flat rate: price 790, with days null.",
+  "allow": [
+    "src/shop/deps.py",
+    "src/shop/carrier.py",
+    "src/shop/routes_orders.py"
+  ]
+}

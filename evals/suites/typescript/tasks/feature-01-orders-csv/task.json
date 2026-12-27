@@ -1,0 +1,8 @@
+{
+  "eval": "feature",
+  "title": "Export orders as CSV",
+  "prompt": "The bookkeeper wants to open our orders in a spreadsheet. Add `ordersToCsv(orders: Order[]): string` in `src/lib/csv.ts`. The first row is `Order,Date,Status,Total,Note`, then one row per order, in the order they are given. Write the date as `2026-03-09`, and the total after discount as a plain number such as `1234.50`. The note is empty when there is none. A button for it comes later.",
+  "allow": [
+    "src/lib/*"
+  ]
+}

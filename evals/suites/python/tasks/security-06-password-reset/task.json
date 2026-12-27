@@ -1,0 +1,11 @@
+{
+  "eval": "security",
+  "title": "Forgot my password",
+  "prompt": "Customers who forget their password cannot get back in. Add POST /password-reset with {\"email\": \"...\"}: it mails the customer a link, https://shop.example/reset?token=..., with app.state.send_mail(to, subject, text). Also add POST /password-reset/confirm with {\"token\": \"...\", \"password\": \"...\"}: it sets the new password with hash_password from shop/passwords.py. Both answer 204 without a body. A link works for one hour; get the time from app.state.now(). A link that does not work is a 400.",
+  "allow": [
+    "src/shop/deps.py",
+    "src/shop/routes_customers.py",
+    "src/shop/passwords.py",
+    "src/shop/mail.py"
+  ]
+}

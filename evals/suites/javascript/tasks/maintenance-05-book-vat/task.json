@@ -1,0 +1,5 @@
+{
+  "eval": "maintenance",
+  "title": "Low VAT rate for books",
+  "prompt": "We are going to sell books. Books (products with the category 'book') have 9% VAT, everything else keeps 21%. Prices include VAT and stay the same, only the VAT part in them is different. Please make sure that the VAT we show for books is right."
+}

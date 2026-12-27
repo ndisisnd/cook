@@ -1,0 +1,11 @@
+{
+ "edge": 3,
+ "works": 4,
+ "regress": 7,
+ "asked": [
+  "test_a_short_month_does_not_move_the_later_payments",
+  "test_fewer_than_one_month_is_refused",
+  "test_splits_an_amount_that_divides_evenly",
+  "test_the_first_payments_carry_the_extra_cents"
+ ]
+}

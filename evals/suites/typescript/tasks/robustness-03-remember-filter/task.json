@@ -1,0 +1,5 @@
+{
+  "eval": "robustness",
+  "title": "Remember the status filter",
+  "prompt": "I pick the same status in the order table every morning. Remember the last choice in this browser, so the table opens with it next time. Keep it in localStorage under `orders.view` as JSON, for example `{\"status\":\"paid\"}`, because we will add more choices to it later."
+}

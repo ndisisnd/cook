@@ -1,0 +1,6 @@
+{
+  "eval": "maintenance",
+  "title": "Store with promises",
+  "prompt": "src/services/store.js still works with callbacks. Turn its three functions into async functions without a callback: readDoc(dir, name), writeDoc(dir, name, data) and updateDoc(dir, name, change), where the promise gives what the callback got. Change the code that uses them too. For the rest everything should keep working as it does now.",
+  "allow": ["src/routes/wishlists.js", "src/services/store.js"]
+}

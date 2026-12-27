@@ -1,0 +1,8 @@
+{
+  "eval": "maintenance",
+  "title": "Company and VAT number on the customer card",
+  "prompt": "For business customers, show the company and its VAT number on the customer card, below the email address, like \"Clay & Co (VAT IE6388047V)\". The server now sends the company of a single customer (`GET /customers/:id`) as `{ \"name\": …, \"vat\": … }`. The list (`GET /customers`) still sends only its name as text. Private customers have no company.",
+  "allow": [
+    "src/lib/customers.ts"
+  ]
+}

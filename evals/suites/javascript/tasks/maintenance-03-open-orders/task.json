@@ -1,0 +1,6 @@
+{
+  "eval": "maintenance",
+  "title": "Call new orders open",
+  "prompt": "We want to call a new order 'open' instead of 'pending', everywhere in the service: in the orders, in the filter GET /orders?status=open and in the report. The orders that are already in our database must change along; let openDb take care of that. Payments keep 'pending', because that word comes from the payment provider.",
+  "allow": ["src/services/*", "src/routes/*"]
+}

@@ -1,0 +1,9 @@
+{
+ "works": 5,
+ "regress": 12,
+ "asked": [
+  "asks the server for the new name",
+  "finds low stock with the new name",
+  "shows the level in the table"
+ ]
+}

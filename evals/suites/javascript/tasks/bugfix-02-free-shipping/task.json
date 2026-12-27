@@ -1,0 +1,5 @@
+{
+  "eval": "bugfix",
+  "title": "Free shipping for everyone",
+  "prompt": "Standard shipping costs 4.95, and it is free for baskets from 50 euros. After a restart that is right, but at some moment during the day the site shows free standard shipping to everyone, also with a basket of 10 euros (GET /shipping?total=1000). It stays like that until the next restart. Please find the cause and fix it."
+}

@@ -1,0 +1,10 @@
+{
+ "edge": 4,
+ "works": 4,
+ "regress": 7,
+ "asked": [
+  "adds the price in the other currency",
+  "asks the service for the right rate",
+  "rounds to whole cents"
+ ]
+}

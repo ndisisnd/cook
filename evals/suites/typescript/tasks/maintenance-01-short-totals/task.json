@@ -1,0 +1,5 @@
+{
+  "eval": "maintenance",
+  "title": "Shorter totals in the order table",
+  "prompt": "The totals in the order table are hard to scan. Show whole amounts there without the cents, so €25 and not €25.00. An amount with cents stays as it is now, such as €25.50."
+}

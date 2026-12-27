@@ -1,0 +1,16 @@
+import type { Order } from '../types';
+import { formatMoney } from './money';
+import { total } from './orders';
+import { shippingCost } from './shipping';
+
+/** The text of the invoice that we mail to the customer. */
+export function invoiceText(order: Order): string {
+  const lines: string[] = [];
+  for (const l of order.lines) {
+    lines.push(`${l.quantity} x ${l.name}  ${formatMoney(l.quantity * l.unitPrice)}`);
+  }
+  const shipping = shippingCost(order);
+  lines.push(`Shipping  ${formatMoney(shipping)}`);
+  lines.push(`To pay  ${formatMoney(total(order) + shipping)}`);
+  return lines.join('\n');
+}

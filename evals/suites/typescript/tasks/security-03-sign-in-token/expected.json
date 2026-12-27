@@ -1,0 +1,11 @@
+{
+ "security": 4,
+ "works": 4,
+ "regress": 12,
+ "asked": [
+  "sends none before signing in and after signing out",
+  "sends the token with reads and changes",
+  "still asks the delivery company",
+  "uses the newest token"
+ ]
+}

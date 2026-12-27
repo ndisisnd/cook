@@ -1,0 +1,9 @@
+{
+  "eval": "feature",
+  "title": "Revenue per month",
+  "prompt": "For a chart I need our revenue per month. Add `monthlyRevenue(orders: Order[]): { month: string; revenue: number }[]` in `src/lib/reports.ts`, with `month` like `2026-03` and `revenue` in cents, after discount. Only paid and shipped orders count. Oldest month first. The chart needs an unbroken line, so a month without revenue between the first and the last month with revenue is in the list too, with 0.",
+  "allow": [
+    "src/lib/*",
+    "src/types.ts"
+  ]
+}

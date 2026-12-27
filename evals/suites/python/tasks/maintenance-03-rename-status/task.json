@@ -1,0 +1,5 @@
+{
+  "eval": "maintenance",
+  "title": "Rename an order status",
+  "prompt": "An order that is not paid yet is now called awaiting_payment, instead of pending. Please change it in the whole shop. The shop is live: when the new version opens the current database with open_db, the orders that are already in it must get the new name too, and new orders must get it as well."
+}

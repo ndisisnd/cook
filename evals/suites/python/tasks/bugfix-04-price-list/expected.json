@@ -1,0 +1,9 @@
+{
+ "edge": 3,
+ "works": 3,
+ "regress": 8,
+ "asked": [
+  "test_every_price_up_to_300_is_exact",
+  "test_the_mug_costs_what_the_list_says"
+ ]
+}

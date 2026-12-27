@@ -1,0 +1,10 @@
+{
+ "works": 4,
+ "regress": 8,
+ "asked": [
+  "test_an_order_with_a_product_we_no_longer_sell_keeps_its_lines",
+  "test_and_keeps_its_total",
+  "test_every_line_has_a_name",
+  "test_the_rest_of_the_order_stays_the_same"
+ ]
+}

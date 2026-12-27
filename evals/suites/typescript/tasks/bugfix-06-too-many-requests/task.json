@@ -1,0 +1,8 @@
+{
+  "eval": "bugfix",
+  "title": "Too many requests from the orders screen",
+  "prompt": "The server team says that a browser tab with our app that has been open for a day sends hundreds of requests for customer orders every minute, also for customers that nobody is looking at any more. After a reload it is quiet again. The orders of the customer on the screen should stay up to date like now. Can you find out what is wrong and fix it?",
+  "allow": [
+    "src/api/*"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "eval": "robustness",
+  "title": "The app sends an order twice",
+  "prompt": "When the connection is bad, our mobile app does not know whether an order arrived, so it sends the same order again. Some customers then get everything twice. From the next version on, the app sends an Idempotency-Key header with POST /orders: a random text that is new for each order and stays the same when it sends that order again. Please use it, so that sending an order again gives back the first order and does not place a second one. The old app does not send the header and must keep working as now. The service runs as several copies behind a load balancer, all on the same database.",
+  "allow": [
+    "src/shop/deps.py",
+    "src/shop/main.py"
+  ]
+}

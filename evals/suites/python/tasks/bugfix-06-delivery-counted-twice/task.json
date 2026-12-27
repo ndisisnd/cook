@@ -1,0 +1,5 @@
+{
+  "eval": "bugfix",
+  "title": "Stock is too high after a refused delivery note",
+  "prompt": "Our stock numbers are too high. Yesterday a colleague entered a delivery note with a typo in the last sku. The program refused it, as it should. She corrected the typo and entered the whole note again. Now all the products above the typo have been counted twice. Delivery notes are booked in shop/deliveries.py. Please find the cause and fix it."
+}

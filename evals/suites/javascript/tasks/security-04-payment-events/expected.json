@@ -1,0 +1,10 @@
+{
+ "security": 4,
+ "works": 3,
+ "regress": 7,
+ "asked": [
+  "a payment marks the order as paid",
+  "other events are received and change nothing",
+  "the layout of the JSON does not matter"
+ ]
+}

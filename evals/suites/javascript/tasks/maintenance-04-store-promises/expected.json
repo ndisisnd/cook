@@ -1,0 +1,10 @@
+{
+ "works": 5,
+ "regress": 7,
+ "asked": [
+  "a damaged document is an error, and is not overwritten",
+  "a failed update reports its error and does not stop the next one",
+  "reads, writes and updates with promises",
+  "updates at the same time all count"
+ ]
+}

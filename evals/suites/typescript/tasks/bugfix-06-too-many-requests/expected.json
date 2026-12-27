@@ -1,0 +1,10 @@
+{
+ "edge": 2,
+ "works": 4,
+ "regress": 12,
+ "asked": [
+  "only refreshes the customer on the screen",
+  "refreshes when the window gets the focus back",
+  "stops refreshing when the screen is closed"
+ ]
+}

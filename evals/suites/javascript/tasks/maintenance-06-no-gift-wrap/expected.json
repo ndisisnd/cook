@@ -1,0 +1,8 @@
+{
+ "works": 4,
+ "regress": 7,
+ "asked": [
+  "a new order is placed without gift wrap, also when it is asked for",
+  "the options no longer mention gift wrap"
+ ]
+}

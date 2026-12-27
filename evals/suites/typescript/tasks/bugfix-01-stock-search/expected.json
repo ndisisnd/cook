@@ -1,0 +1,9 @@
+{
+ "edge": 2,
+ "works": 4,
+ "regress": 12,
+ "asked": [
+  "shows the last word after typing fast",
+  "shows the last word when an earlier search is slow"
+ ]
+}

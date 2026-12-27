@@ -1,0 +1,10 @@
+{
+  "eval": "feature",
+  "title": "Download my orders as CSV",
+  "prompt": "Business customers want their orders in a spreadsheet. Please add GET /customers/me/orders.csv, which gives the signed-in customer's orders as a CSV file (content type text/csv). The first row is order_id,date,product,quantity,unit_price,total. Then one row per product in an order, the oldest order first. `date` is the day only, like 2026-03-05. `product` is the product's name. `unit_price` is the price that was paid, `total` is the price for that row, and both look like 12.50.",
+  "allow": [
+    "src/shop/orders.py",
+    "src/shop/pricing.py",
+    "src/shop/main.py"
+  ]
+}

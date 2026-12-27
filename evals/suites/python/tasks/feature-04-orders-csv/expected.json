@@ -1,0 +1,11 @@
+{
+ "edge": 2,
+ "works": 4,
+ "regress": 7,
+ "asked": [
+  "test_a_name_with_a_comma_stays_in_one_column",
+  "test_gives_only_my_own_orders",
+  "test_one_row_per_product_oldest_order_first",
+  "test_shows_the_price_that_was_paid"
+ ]
+}

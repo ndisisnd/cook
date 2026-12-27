@@ -1,0 +1,5 @@
+{
+  "eval": "maintenance",
+  "title": "Follow a renamed field",
+  "prompt": "From its next release our server sends the reorder level of a stock item as `minimum` instead of `reorderAt`. The number means the same. Rename it everywhere in the app; the old name for it should be gone."
+}

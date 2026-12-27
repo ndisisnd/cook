@@ -1,0 +1,5 @@
+{
+  "eval": "feature",
+  "title": "Say what may be cached",
+  "prompt": "We are putting a CDN in front of the shop, so the service has to say what may be cached. The product list and a single product get the header Cache-Control: public, max-age=300. Everything about a person (all of /orders and /customers) gets Cache-Control: no-store. Any answer that is an error, on any address, gets no-store too, because the CDN must never keep an error."
+}

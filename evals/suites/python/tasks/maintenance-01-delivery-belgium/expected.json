@@ -1,0 +1,11 @@
+{
+ "works": 5,
+ "regress": 8,
+ "asked": [
+  "test_all_other_countries_stay_the_same",
+  "test_an_order_without_lines_has_no_delivery",
+  "test_delivery_to_belgium_is_free_from_75",
+  "test_germany_and_luxembourg_stay_the_same",
+  "test_the_rest_of_the_invoice_stays_the_same"
+ ]
+}

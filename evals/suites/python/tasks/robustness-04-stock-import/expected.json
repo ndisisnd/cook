@@ -1,0 +1,10 @@
+{
+ "edge": 5,
+ "works": 3,
+ "regress": 7,
+ "asked": [
+  "test_sets_the_stock",
+  "test_skips_what_it_cannot_use_and_goes_on",
+  "test_the_new_stock_is_saved"
+ ]
+}

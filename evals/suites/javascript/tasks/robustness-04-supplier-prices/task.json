@@ -1,0 +1,5 @@
+{
+  "eval": "robustness",
+  "title": "Read the supplier's price list",
+  "prompt": "Every week our supplier sends a price list as a text file:\n\nsku,price\nMUG,12.50\nPEN,2.75\n\nThe prices are in euros. Add `importPrices(db, text)` in src/services/price-list.js. It takes the text of such a file and sets the price of the products with those SKUs. It returns `{ updated, skipped }`: `updated` is the number of rows that were used, `skipped` is a list with `{ line, reason }` for every row that could not be used, where `line` is the line number in the file (the header is line 1) and `reason` is a short text for the person who sends the file. A bad row must not stop the rest."
+}

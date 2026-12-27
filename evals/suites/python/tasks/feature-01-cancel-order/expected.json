@@ -1,0 +1,11 @@
+{
+ "edge": 3,
+ "works": 4,
+ "regress": 7,
+ "asked": [
+  "test_an_order_that_is_not_pending_stays_as_it_is",
+  "test_cancels_a_pending_order",
+  "test_puts_every_product_back",
+  "test_somebody_elses_order_cannot_be_cancelled"
+ ]
+}

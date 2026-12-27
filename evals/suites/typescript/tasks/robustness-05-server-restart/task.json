@@ -1,0 +1,9 @@
+{
+  "eval": "robustness",
+  "title": "Survive a server restart",
+  "prompt": "When the shop's server restarts it answers 502 or 503, or does not answer at all, for about half a second. Any screen that someone opens in that moment says that it could not load. Let loading try again before it gives up: at most two more times, 200 ms after the first failure and 400 ms after the second.",
+  "allow": [
+    "src/api/orders.ts",
+    "src/api/customers.ts"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+ "edge": 3,
+ "works": 4,
+ "regress": 7,
+ "asked": [
+  "an even number of amounts",
+  "an odd number of amounts",
+  "no amounts",
+  "rounds the average to whole cents"
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "edge": 3,
+ "works": 3,
+ "regress": 7,
+ "asked": [
+  "an order with several lines is one order",
+  "leaves out cancelled orders",
+  "lists all 12 months, with zeros where nothing was sold"
+ ]
+}

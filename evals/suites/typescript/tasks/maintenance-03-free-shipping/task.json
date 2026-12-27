@@ -1,0 +1,5 @@
+{
+  "eval": "maintenance",
+  "title": "Raise the free shipping limit",
+  "prompt": "Free shipping now starts at €75 instead of €50, everywhere in the app. The last time we changed it we forgot a place, and customers saw two different answers. Please arrange it so that next time there is only one place to change."
+}

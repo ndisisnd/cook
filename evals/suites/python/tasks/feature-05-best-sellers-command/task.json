@@ -1,0 +1,5 @@
+{
+  "eval": "feature",
+  "title": "Command that prints the best sellers",
+  "prompt": "I want to see our best sellers from the terminal. Please add a small command that I can run as `python -m shop.best_sellers shop.db --top 3`, where shop.db is the database file. It prints one line per product that was sold, most pieces first and by sku when equal: the sku, the pieces sold and the revenue, with a tab between them, for example `MUG<tab>12<tab>120.00`. No heading. Cancelled orders do not count. Without --top it prints 10. If the file does not exist it says so on stderr, prints nothing else and ends with exit code 1."
+}

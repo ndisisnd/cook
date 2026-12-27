@@ -1,0 +1,5 @@
+{
+  "eval": "security",
+  "title": "Customers change their own details",
+  "prompt": "Let customers change their own details: PATCH /customers/me with a name, an email or both, for example `{ \"name\": \"Ada L.\" }`. What is not sent stays the same. The answer is the customer, in the same form as GET /customers/me."
+}

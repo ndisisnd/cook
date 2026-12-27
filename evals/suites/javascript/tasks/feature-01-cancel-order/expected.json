@@ -1,0 +1,12 @@
+{
+ "edge": 2,
+ "works": 5,
+ "regress": 7,
+ "asked": [
+  "a shipped order stays as it is",
+  "cancelling twice is a 409 and gives the stock back once",
+  "cancels the order and answers with it",
+  "no such order is a 404, not signed in is a 401",
+  "puts every item back in stock"
+ ]
+}

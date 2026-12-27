@@ -1,0 +1,11 @@
+{
+ "works": 5,
+ "regress": 10,
+ "asked": [
+  "test_members_pay_8_percent_less",
+  "test_other_customers_pay_the_full_price",
+  "test_the_cart_shows_the_same_amount",
+  "test_the_points_stay_the_same",
+  "test_the_quote_shows_the_same_amount"
+ ]
+}

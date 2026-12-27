@@ -1,0 +1,8 @@
+{
+  "eval": "bugfix",
+  "title": "Different numbers in New York",
+  "prompt": "Our colleague in New York and I look at the same sales numbers, but hers are different. Orders that came in early in the morning are counted on the day before on her laptop. We should both see the same numbers. The code is in `src/lib/sales.ts`.",
+  "allow": [
+    "src/lib/dates.ts"
+  ]
+}

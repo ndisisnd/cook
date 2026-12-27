@@ -1,0 +1,5 @@
+{
+  "eval": "robustness",
+  "title": "Import the stock from the warehouse",
+  "prompt": "The warehouse sends us the stock every night, as an Excel sheet saved as \"CSV UTF-8\". Add import_stock(db, data) in shop/stock_import.py; data is the content of that file, as bytes. The first line has the column names sku,name,stock. Set the stock of each product by its sku, and return {\"updated\": 2, \"skipped\": [5]}: how many rows were used, and the line numbers in the file of the rows that could not be used. One bad row must not stop the others. Empty lines are normal and are not bad rows."
+}

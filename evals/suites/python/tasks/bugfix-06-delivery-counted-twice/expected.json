@@ -1,0 +1,10 @@
+{
+ "edge": 3,
+ "works": 3,
+ "regress": 9,
+ "asked": [
+  "test_a_corrected_note_is_counted_once",
+  "test_a_note_refused_for_its_quantity_changes_nothing",
+  "test_a_refused_note_does_not_come_back_with_the_next_change"
+ ]
+}

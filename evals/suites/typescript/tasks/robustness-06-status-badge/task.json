@@ -1,0 +1,9 @@
+{
+  "eval": "robustness",
+  "title": "Readable status in the order table",
+  "prompt": "New colleagues do not understand the status words in the order table. Show a coloured label in that column instead: `pending` is \"Waiting for payment\" in amber, `paid` is \"Ready to ship\" in blue, `shipped` is \"On its way\" in green, `cancelled` is \"Cancelled\" in grey. Use a `<span>` with the classes `badge` and `badge-amber`, `badge-blue`, `badge-green` or `badge-grey`; the styles exist already. Leave the filter above the table as it is.",
+  "allow": [
+    "src/lib/orders.ts",
+    "src/types.ts"
+  ]
+}

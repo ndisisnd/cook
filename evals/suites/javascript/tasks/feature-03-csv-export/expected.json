@@ -1,0 +1,10 @@
+{
+ "edge": 3,
+ "works": 3,
+ "regress": 7,
+ "asked": [
+  "has a header and a row for each product",
+  "is a download called products.csv",
+  "writes a few cents with two decimals"
+ ]
+}

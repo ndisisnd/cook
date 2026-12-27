@@ -1,0 +1,10 @@
+{
+  "eval": "robustness",
+  "title": "Products of a category and all below it",
+  "prompt": "Categories can sit inside other categories. Add GET /categories/{id}/products: the products of that category and of every category below it, however deep, in order of id and with the same fields as GET /products. Answer 404 when the category does not exist.",
+  "allow": [
+    "src/shop/db.py",
+    "src/shop/routes_products.py",
+    "src/shop/main.py"
+  ]
+}

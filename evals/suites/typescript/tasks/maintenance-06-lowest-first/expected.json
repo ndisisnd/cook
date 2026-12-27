@@ -1,0 +1,9 @@
+{
+ "works": 5,
+ "regress": 12,
+ "asked": [
+  "follows new numbers",
+  "keeps items with the same number in their order",
+  "puts the fewest on top"
+ ]
+}

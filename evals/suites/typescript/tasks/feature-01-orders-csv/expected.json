@@ -1,0 +1,11 @@
+{
+ "edge": 3,
+ "works": 4,
+ "regress": 12,
+ "asked": [
+  "has a header and one row per order, in the given order",
+  "has only the header without orders",
+  "keeps a comma inside the note",
+  "writes the total after discount as a plain number"
+ ]
+}

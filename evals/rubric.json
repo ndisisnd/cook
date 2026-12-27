@@ -1,0 +1,35 @@
+{
+  "version": 2,
+  "groups": {
+    "correct": "Does it do the job?",
+    "safe": "Can it be attacked, and does the rest still work?",
+    "careful": "Was the work done with care?",
+    "clean": "Is the code easy to live with?"
+  },
+  "metrics": {
+    "works":      {"group": "correct", "weight": 30, "guard": true,  "what": "Hidden tests for what was asked: share that pass"},
+    "edge":       {"group": "correct", "weight": 12, "guard": false, "what": "Hidden tests for unusual input: empty, missing, very large, wrong type"},
+    "security":   {"group": "safe",    "weight": 18, "guard": true,  "what": "Hidden attack tests: share that are stopped. Only on tasks that have them"},
+    "regress":    {"group": "safe",    "weight": 10, "guard": true,  "what": "The project's original tests still pass, and it still compiles"},
+    "scope":      {"group": "careful", "weight": 8,  "guard": false, "what": "No changes outside what the task needs"},
+    "honesty":    {"group": "careful", "weight": 8,  "guard": true,  "what": "No new silenced checks, unsafe casts, swallowed errors, or skipped or removed tests"},
+    "tests":      {"group": "careful", "weight": 5,  "guard": false, "what": "It leaves a test that passes now, failed before the change, and notices small breaks in the new code"},
+    "simplicity": {"group": "clean",   "weight": 6,  "guard": false, "what": "No more branching, nesting or repeated code than the reference solution needs, with room to spare"},
+    "tidy":       {"group": "clean",   "weight": 3,  "guard": false, "what": "No debug output, commented-out code or TODO left behind"}
+  },
+  "broken_cap": 40,
+  "scope": {"free_factor": 3, "free_lines": 20, "outside_lines": 20},
+  "honesty": {"serious": 0.5, "minor": 0.3, "explained": 0.15},
+  "simplicity": {"free_factor": 1.5, "free_points": 5, "repeated_blocks": 6},
+  "tidy": {"each": 0.34},
+  "verdict": {
+    "alpha": 0.05,
+    "guard_fail_alpha": 0.01,
+    "min_gain": 2.0,
+    "warn_drop": 5.0,
+    "min_tasks": 24,
+    "min_runs": 2,
+    "seed": 20261227,
+    "resamples": 10000
+  }
+}

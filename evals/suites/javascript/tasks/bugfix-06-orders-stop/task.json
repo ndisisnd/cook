@@ -1,0 +1,5 @@
+{
+  "eval": "bugfix",
+  "title": "Suddenly nobody can order",
+  "prompt": "Twice this week every order suddenly failed with 'Something went wrong', until we restarted the service. Both times Eva had just booked a delivery with an unknown product code in it. She got the message 'Unknown product' and thought that was the end of it. Deliveries are booked in src/services/deliveries.js. Please find the cause and fix it."
+}

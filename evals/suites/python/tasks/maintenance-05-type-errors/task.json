@@ -1,0 +1,8 @@
+{
+  "eval": "maintenance",
+  "title": "Errors from the type checker",
+  "prompt": "Our build stops on these errors from mypy. Please solve them.\n\nsrc/shop/labels.py:14: error: Incompatible return value type (got \"dict[Any, Any] | None\", expected \"dict[Any, Any]\")  [return-value]\nsrc/shop/labels.py:24: error: Value of type \"dict[Any, Any] | None\" is not indexable  [index]\nsrc/shop/labels.py:26: error: Value of type \"dict[Any, Any] | None\" is not indexable  [index]\nFound 3 errors in 1 file (checked 11 source files)",
+  "allow": [
+    "src/shop/routes_labels.py"
+  ]
+}

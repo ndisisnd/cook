@@ -1,0 +1,10 @@
+{
+ "works": 5,
+ "regress": 12,
+ "asked": [
+  "counts to the new limit for a small order too",
+  "ships for free from \u20ac75",
+  "tells how much is missing between the old and the new limit",
+  "uses the same limit on the invoice"
+ ]
+}

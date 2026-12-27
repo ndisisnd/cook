@@ -1,0 +1,12 @@
+{
+ "edge": 3,
+ "works": 5,
+ "regress": 12,
+ "asked": [
+  "counts what to reorder",
+  "knows the state",
+  "puts the most urgent first, then goes by name",
+  "says nothing when there is enough",
+  "shows each product"
+ ]
+}

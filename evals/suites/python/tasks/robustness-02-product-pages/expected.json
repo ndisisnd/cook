@@ -1,0 +1,11 @@
+{
+ "edge": 3,
+ "works": 4,
+ "regress": 7,
+ "asked": [
+  "test_a_page_after_the_last_one_has_no_products",
+  "test_gives_the_asked_page",
+  "test_never_gives_more_than_a_hundred",
+  "test_starts_with_twenty_products"
+ ]
+}

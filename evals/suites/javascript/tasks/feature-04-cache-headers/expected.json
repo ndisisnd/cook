@@ -1,0 +1,10 @@
+{
+ "edge": 4,
+ "works": 3,
+ "regress": 7,
+ "asked": [
+  "a product that does not exist is not stored",
+  "answers about a person are never stored",
+  "products may be cached for five minutes"
+ ]
+}

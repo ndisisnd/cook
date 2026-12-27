@@ -1,0 +1,5 @@
+{
+  "eval": "bugfix",
+  "title": "Some prices are one cent too low",
+  "prompt": "Since we take over the supplier's price list with shop/price_list.py, a few products are one cent too cheap. The list says 19.99 for the mug, but the shop sells it for 19.98. Most other prices are right. Please find the cause and fix it."
+}

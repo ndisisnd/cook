@@ -1,0 +1,33 @@
+name: evals
+
+# Proves the eval tasks and their scoring. Runs no agent.
+on:
+  push:
+    branches: ['**']
+    paths: ['evals/**', '.github/workflows/evals.yml']
+  pull_request:
+    paths: ['evals/**', '.github/workflows/evals.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [typescript, javascript, python]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.13.16
+      - run: python3 evals/run.py check --suite ${{ matrix.suite }}

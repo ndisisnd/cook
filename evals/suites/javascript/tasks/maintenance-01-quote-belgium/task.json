@@ -1,0 +1,5 @@
+{
+  "eval": "maintenance",
+  "title": "Free delivery to Belgium",
+  "prompt": "POST /quotes works out what a basket will cost. Orders to the Netherlands get free delivery from 50 euros. From next week orders to Belgium get free delivery too, from 75 euros, in the same way as the Netherlands. Please change that in src/routes/quotes.js."
+}

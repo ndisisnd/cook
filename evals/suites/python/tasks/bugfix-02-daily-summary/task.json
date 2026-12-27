@@ -1,0 +1,5 @@
+{
+  "eval": "bugfix",
+  "title": "Daily summary says zero orders",
+  "prompt": "The mail with the daily summary is wrong. Yesterday it said revenue 45.00, which is right, but also 0 orders, and we had 3. It is like that every day. The numbers come from day_summary in shop/summary.py. Please find the cause and fix it."
+}

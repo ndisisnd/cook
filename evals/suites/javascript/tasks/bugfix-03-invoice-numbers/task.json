@@ -1,0 +1,5 @@
+{
+  "eval": "bugfix",
+  "title": "No more invoices after the tenth",
+  "prompt": "Since this morning we cannot make any invoices. INV-1 to INV-10 went fine, but every new one stops with an error about the database. The code is in src/services/invoices.js. The numbers have to go on as they are: INV-11, INV-12 and so on, without gaps. Please find the cause and fix it."
+}

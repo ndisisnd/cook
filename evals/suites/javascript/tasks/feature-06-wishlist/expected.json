@@ -1,0 +1,11 @@
+{
+ "edge": 2,
+ "works": 4,
+ "regress": 7,
+ "asked": [
+  "everyone has their own list",
+  "needs a signed-in customer",
+  "starts empty, then lists the products by name",
+  "takes a product off again"
+ ]
+}

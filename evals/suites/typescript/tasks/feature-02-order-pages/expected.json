@@ -1,0 +1,10 @@
+{
+ "edge": 2,
+ "works": 3,
+ "regress": 12,
+ "asked": [
+  "goes to the next pages and back",
+  "shows the 20 newest orders first",
+  "stops at both ends"
+ ]
+}

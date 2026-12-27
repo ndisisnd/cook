@@ -1,0 +1,5 @@
+{
+  "eval": "maintenance",
+  "title": "Lowest stock on top",
+  "prompt": "In the stock table, put the items that we have the fewest of on top. Items with the same number stay in the order they have now."
+}

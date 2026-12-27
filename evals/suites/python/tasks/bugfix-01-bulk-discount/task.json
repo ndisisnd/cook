@@ -1,0 +1,5 @@
+{
+  "eval": "bugfix",
+  "title": "Bulk discount carries over between orders",
+  "prompt": "A customer says their second order was priced wrongly. The first order had 10 mugs and got the bulk price. The next order had 1 mug and got the bulk price too. Bulk prices are worked out in shop/bulk.py. Please find the cause and fix it."
+}

@@ -1,0 +1,11 @@
+{
+ "security": 5,
+ "works": 4,
+ "regress": 12,
+ "asked": [
+  "leaves other text as it is",
+  "shows bold text",
+  "shows both, more than once",
+  "shows italic text"
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "works": 6,
+ "regress": 12,
+ "asked": [
+  "keeps the sorting when the filter changes",
+  "sorts by total, and turns around",
+  "tells a screen reader what is sorted",
+  "turns the dates around, and starts with the newest when coming back",
+  "works from the keyboard"
+ ]
+}

@@ -1,0 +1,5 @@
+{
+  "eval": "robustness",
+  "title": "The app sends an order again",
+  "prompt": "When the connection drops, our mobile app does not know if the order arrived, so it sends POST /orders again. From now on it sends an Idempotency-Key header with it, a text that it makes up for each order. When the same order comes in again with the same key, answer with the order that we already made, and do not make another one. If the first try did not lead to an order, the next try is just a new order. The app may try again hours later, also when we have restarted the service in between. Requests without the header stay as they are. Our live database has to keep working with the new version."
+}

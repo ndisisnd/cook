@@ -1,0 +1,5 @@
+{
+  "eval": "bugfix",
+  "title": "The import report always says 0",
+  "prompt": "Every night we take over stock and prices from our supplier, with runImport in src/services/supplier-import.js. The report it gives back always says that 0 products were updated and none failed, although most of the new numbers are in the shop later on. Some nights a few products keep their old numbers, and the report does not say so either. Please find the cause and fix it."
+}

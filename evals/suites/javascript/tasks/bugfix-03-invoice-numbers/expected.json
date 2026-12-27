@@ -1,0 +1,9 @@
+{
+ "edge": 2,
+ "works": 2,
+ "regress": 8,
+ "asked": [
+  "goes on after the tenth invoice",
+  "goes on in a database that is already stuck at INV-10"
+ ]
+}
