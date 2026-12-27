@@ -81,6 +81,19 @@ A sub-ref flag (`--<domain>:<ref>`) **alone** loads only that one ref — no SKI
 Pairing a bare domain flag with one or more of its **own** sub-ref flags loads the SKILL.md floor + **only** the named refs (the full shelf is suppressed): `--react --react:hooks` → `standards/react/SKILL.md` + `standards/react/refs/hooks.md` only.  
 `--ios` and `--macos` also load the shared `apple` shelf (signing, privacy manifests, Keychain, SwiftUI state, accessibility, localization) the same way: a bare platform flag adds `apple` as a bare flag, `--ios:all` or `--macos:all` adds `--apple:all`. A sub-ref flag alone (`--ios:testing`) adds nothing. Naming an `--apple` flag yourself turns the automatic add off.
 
+### `--android`
+
+Loads the Android shelf only; add `--kotlin` for the language rules.
+
+| Flag | Loads |
+|---|---|
+| `--android` | `standards/android/SKILL.md` + refs matched by the touched files or a `content:` signal in them (full shelf if there are no file signals) |
+| `--android:all` | `standards/android/SKILL.md` + all refs |
+| `--android:build` | `standards/android/refs/build.md` |
+| `--android:compose` | `standards/android/refs/compose.md` |
+| `--android:platform-and-play` | `standards/android/refs/platform-and-play.md` |
+| `--android:security` | `standards/android/refs/security.md` |
+
 ### `--apple`
 
 | Flag | Loads |

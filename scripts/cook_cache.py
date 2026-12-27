@@ -399,6 +399,9 @@ def derive_domains(files, frameworks, project: Path):
     if any(cook_route.is_kotlin_file(project, f) for f in files[:cook_route.SCAN_FILES]):
         hints.add("kotlin")
 
+    if any(cook_route.is_android_file(project, f) for f in files[:cook_route.SCAN_FILES]):
+        hints.add("android")
+
     # A shell script often has no extension, so its first line decides.
     if any(cook_route.is_shell_file(project, f) for f in files[:cook_route.SCAN_FILES]):
         hints.add("bash")
@@ -836,6 +839,14 @@ def do_classify(prose, signals, extra_tags=None) -> dict:
             and "rust" not in (extra_tags or [])
             and not re.search(r"(?<![a-z0-9])rust(?![a-z0-9])", NOT_RUST_RE.sub(" ", hay))):
         matched.pop("rust")
+
+    # "Fix the layout on Android" in a web, Flutter or React Native project is not a
+    # native Android task. With no file to judge by, a native one needs Kotlin too.
+    if "android" in matched and "android" not in signals["domain_hints"] and "android" not in (extra_tags or []):
+        if matched["android"]["matched_on"] == "android" and (files or signals["frameworks"]):
+            matched.pop("android")
+        elif not files:
+            matched.setdefault("kotlin", {"routes_to": tags["kotlin"]["routes_to"], "matched_on": "android"})
 
     # "A shell script for macOS" is not a Mac app task, unless it signs or ships one.
     if (matched.get("macos", {}).get("matched_on") == "macos" and "shell-script" in matched

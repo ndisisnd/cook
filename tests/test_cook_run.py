@@ -1207,6 +1207,58 @@ def test_kotlin_rules() -> None:
     reset_cache()
 
 
+def test_android_rules() -> None:
+    """Native Android files load the android shelf; "on Android" elsewhere does not."""
+    reset_cache()
+    A = "standards/android/"
+    K = "standards/kotlin/SKILL.md"
+    app = 'plugins { alias(libs.plugins.android.application) }\nandroid { defaultConfig { targetSdk = 36 } }\n'
+    proj = mk_project({
+        "app/build.gradle.kts": app, "app/src/main/AndroidManifest.xml": "<manifest/>\n", "app/proguard-rules.pro": "-keep class a.B\n", "app/src/main/keepRules/a.keep": "-keep class a.C\n",
+        "app/src/main/java/a/Repo.kt": "class Repo\n", "app/src/main/java/a/Old.java": "class Old {}\n",
+        "app/src/main/java/a/Home.kt": "import androidx.compose.runtime.Composable\n",
+        "app/src/main/java/a/Web.kt": "import android.webkit.WebView\n",
+        "app/src/main/res/values/strings.xml": "<resources/>\n", "gradle/libs.versions.toml": "[plugins]\nx = 'com.android.application:9.5.3'\n",
+        "server/build.gradle.kts": 'plugins { kotlin("jvm") }\n', "server/src/main/kotlin/S.kt": "class S\n",
+        "shared/build.gradle.kts": 'plugins { id("com.android.library") }\n', "shared/src/commonMain/kotlin/C.kt": "class C\n",
+        "shared/src/androidMain/kotlin/D.kt": "class D\n", "docs/pom.xml": "<project/>\n"})
+    fl = mk_project({"pubspec.yaml": "dependencies:\n  flutter:\n    sdk: flutter\n", "lib/main.dart": "void main() {}\n",
+                     "android/app/build.gradle.kts": app, "android/app/src/main/AndroidManifest.xml": "<manifest/>\n"})
+    web = mk_project({"package.json": json.dumps({"dependencies": {"react": "19"}}), "src/A.tsx": "export {}\n"})
+
+    def skills(root, *args):
+        rc, e, err = cook_run("--project", str(root), *args, "--show-skills")
+        cleanup(e)
+        return (e or {}).get("skills") or []
+    S = "SKILL.md"
+    for path, want, kotlin in (
+            ("app/src/main/java/a/Repo.kt", {S}, True), ("app/src/main/java/a/Old.java", {S}, False),
+            ("app/src/main/java/a/Home.kt", {S, "refs/compose.md"}, True), ("app/src/main/java/a/Web.kt", {S, "refs/security.md"}, True),
+            ("app/src/main/AndroidManifest.xml", {S, "refs/security.md", "refs/platform-and-play.md"}, False),
+            ("app/build.gradle.kts", {S, "refs/build.md", "refs/platform-and-play.md"}, False),
+            ("app/proguard-rules.pro", {S, "refs/build.md"}, False), ("app/src/main/keepRules/a.keep", {S, "refs/build.md"}, False), ("app/src/main/res/values/strings.xml", {S}, False),
+            ("gradle/libs.versions.toml", {S, "refs/build.md"}, False), ("server/src/main/kotlin/S.kt", set(), True),
+            ("server/build.gradle.kts", set(), True), ("shared/src/commonMain/kotlin/C.kt", set(), True),
+            ("shared/src/androidMain/kotlin/D.kt", {S}, True), ("docs/pom.xml", set(), False)):
+        sk = skills(proj, "--path", path, "--task", "tidy this")
+        check("an.1", f"{path} loads {len(want)} android file(s)",
+              {x[len(A):] for x in sk if x.startswith(A)} == want and (K in sk) == kotlin, str(sk))
+    for root, path, want in ((fl, "android/app/build.gradle.kts", False), (fl, "android/app/src/main/AndroidManifest.xml", True),
+                             (fl, "lib/main.dart", False), (web, "src/A.tsx", False)):
+        sk = skills(root, "--path", path, "--task", "fix the layout on Android")
+        check("an.2", f"{path} {'loads' if want else 'does not load'} the android shelf", (A + S in sk) == want, str(sk))
+    empty = mk_project({"README.md": "x\n"})
+    sk = skills(empty, "--task", "build an Android app with a login screen")
+    check("an.3", "a new Android app loads android and kotlin", {A + S, K} <= set(sk), str(sk))
+    check("an.4", "--android:build loads that ref only", skills(proj, "--flag", "android:build") == [A + "refs/build.md"])
+    for prose in ("fix the docker compose file", "log the user activity", "the intent of this function", "add a room booking page",
+                  "rename the fragment shader", "update the web manifest"):
+        check("an.5", f"no android route from: {prose}", "android" not in classify_tags(prose), str(classify_tags(prose)))
+    for d in (proj, fl, web, empty):
+        shutil.rmtree(d, ignore_errors=True)
+    reset_cache()
+
+
 def test_v1120_python() -> None:
     """v1.12.0: Python tasks get the python stack's rules, read in place from stacks/python."""
     reset_cache()
@@ -1834,7 +1886,7 @@ def main() -> int:
                    test_p5b_aliases, test_p5b_structural, test_p5b_inline_test,
                    test_p5b_explain_reasons, test_p5b_fixtures,
                    lambda: test_slice(tmp), lambda: test_consumer(tmp), test_core,
-                   test_v160_loading, test_v1120_python, test_go_rules, test_bash_rules, test_rust_rules, test_kotlin_rules, test_v1122_engine,
+                   test_v160_loading, test_v1120_python, test_go_rules, test_bash_rules, test_rust_rules, test_kotlin_rules, test_android_rules, test_v1122_engine,
                    test_v1130_tooling, test_v1140_apps, test_v1150_flags_tracking, test_v1160_api_rules,
                    test_v1153_real_layouts):
             fn()
