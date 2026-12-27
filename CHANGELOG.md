@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [67] — cook v1.16.1: hidden checks and language fixes (release)
+
+cook v1.16.1 is ready: it reports edits that hide code from the checks, and fixes Gradle servers, the Go database check, Rust editions and the Apple release check.
+
+Spec: mega-plan-languages, faults F1-F8 (workspace/update/mega-plan-languages.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.16.1
+- `RELEASES.md`: Added — v1.16.1 notes
+- Tag: v1.16.1
+
 ### [66] — Fix hidden checks, Gradle servers and the Go SQL rule
 
 cook now tells the agent off when an edit hides code from its security checks. Kotlin and Java servers stop being treated as Android apps, and the Go database check stops flagging safe code.

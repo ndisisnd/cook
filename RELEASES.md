@@ -2,6 +2,32 @@
 
 What's new for you, release by release.
 
+## v1.16.1 — 2026-12-27
+
+> Agents can no longer quietly hide code from cook's security checks with an ordinary edit.
+
+### 🐛 Fixed
+
+- **Hidden checks.** When an edit adds an `ast-grep-ignore` comment, cook tells the agent to remove it and fix the code. In Go it also reports a fake "Code generated" line, which makes the linter skip the whole file.
+- **Kotlin and Java servers** are no longer set up as Android apps. They get a compile check instead of an Android task they don't have.
+- **Go database check.** Queries built from constants in the same file pass. Risky queries built a few lines earlier are now caught.
+- **Rust.** cook reads the right edition in projects made of several packages.
+- **Apple release check** now fails if `codesign` itself fails.
+
+### 🔧 Changed
+
+- **New Go setups** ignore `#nosec`. Use `//nolint:gosec` with a reason. A project that already has its lint config keeps it.
+- **GitHub workflows:** the CI rules now recommend `actionlint`.
+
+### ⚠️ Known limits
+
+- The hidden-check report covers the agent's file edits, not files changed by a terminal command. A Go build tag can still hide a file.
+- The Gradle and Rust changes were tested on what cook detects and suggests, not by running Gradle or Cargo.
+
+### ⬆️ Getting this version
+
+- Run `/cook --update`.
+
 ## v1.16.0 — 2026-12-27
 
 > Building or calling an API? cook now loads the right rules, and they cover what goes wrong in production.
