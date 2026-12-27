@@ -6,6 +6,20 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [74] — Kotlin rules
+
+Kotlin files now get their own rules: null and Java values, errors and cancellation, untrusted data, secrets, silenced checks, types and build files, with a table of current forms by version. Android platform rules come later, on their own.
+
+Spec: mega-plan-languages, Kotlin (workspace/update/mega-plan-languages.md)
+
+- `standards/kotlin/SKILL.md`: Added — 29 rules, checked against the official documentation, not compiled
+- `standards/kotlin/refs/coroutines.md`, `testing.md`, `backend.md`: Added — coroutines and Flow, tests, Spring and Ktor
+- `standards/kotlin/_INDEX.md`, `vocab/tag-vocabulary.json`: Added — routing by file, import and phrase
+- `scripts/cook_route.py`, `scripts/cook_cache.py`: Changed — `.kt` files load the shelf, and Gradle files only when they name Kotlin; a `.gradle` file no longer loads the React rules in a React Native project
+- `scripts/cook_pieces.py`: Fixed — setup said that cook has no Kotlin shelf; it has no Kotlin or Android stack
+- `README.md`, `ARCHITECTURE.md`, `FLAG-LIST.md`, `SKILL.md`, `install.sh`: Changed — `--kotlin` and its refs, 24 domains
+- `tests/test_cook_run.py`, `tests/budgets.json`, `tests/check-vocab-parity.py`: Added — `test_kotlin_rules`
+
 ### [73] — cook v1.19.0: Rust rules (release)
 
 cook v1.19.0 is ready: Rust files get their own rules, beside the Tauri rules in a Tauri app.

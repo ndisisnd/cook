@@ -196,6 +196,16 @@ The Go rules are the go stack's own, read in place from `stacks/go/`, like Pytho
 | `--ios:privacy-and-accounts` | `standards/ios/refs/privacy-and-accounts.md` |
 | `--ios:testing` | `standards/ios/refs/testing.md` |
 
+### `--kotlin`
+
+| Flag | Loads |
+|---|---|
+| `--kotlin` | `standards/kotlin/SKILL.md` + refs matched by the touched files or a `content:` signal in a `.kt`/`.kts` file (full shelf if there are no file signals) |
+| `--kotlin:all` | `standards/kotlin/SKILL.md` + all refs |
+| `--kotlin:backend` | `standards/kotlin/refs/backend.md` |
+| `--kotlin:coroutines` | `standards/kotlin/refs/coroutines.md` |
+| `--kotlin:testing` | `standards/kotlin/refs/testing.md` |
+
 ### `--kubernetes`
 
 | Flag | Loads |

@@ -162,6 +162,10 @@
       "routes_to": ["domain:rust"],
       "aliases": ["rust", ".rs", "rustc", "rustfmt", "clippy", "borrow checker", "cargo.toml", "cargo build", "cargo test", "cargo run", "cargo clippy", "cargo add", "cargo fmt", "axum", "serde", "serde_json", "thiserror", "anyhow", "rust-toolchain.toml"]
     },
+    "kotlin": {
+      "routes_to": ["domain:kotlin"],
+      "aliases": ["kotlin", ".kt", "kotlinx", "ktor", "ktlint", "ktfmt", "detekt", "StateFlow", "SharedFlow", "runBlocking", "runTest", "mockk"]
+    },
     "global": {
       "routes_to": ["shelf:global"],
       "aliases": []

@@ -396,6 +396,9 @@ def derive_domains(files, frameworks, project: Path):
     if cook_route.touches_cloudflare(project, files):
         hints.add("cloudflare")
 
+    if any(cook_route.is_kotlin_file(project, f) for f in files[:cook_route.SCAN_FILES]):
+        hints.add("kotlin")
+
     # A shell script often has no extension, so its first line decides.
     if any(cook_route.is_shell_file(project, f) for f in files[:cook_route.SCAN_FILES]):
         hints.add("bash")

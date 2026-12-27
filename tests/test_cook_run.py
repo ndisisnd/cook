@@ -1167,6 +1167,46 @@ def test_rust_rules() -> None:
     reset_cache()
 
 
+def test_kotlin_rules() -> None:
+    """Kotlin files load the kotlin shelf; a Java-only Gradle build and everyday words do not."""
+    reset_cache()
+    K, C, T, B = ("standards/kotlin/SKILL.md", "standards/kotlin/refs/coroutines.md",
+                  "standards/kotlin/refs/testing.md", "standards/kotlin/refs/backend.md")
+    proj = mk_project({"package.json": json.dumps({"dependencies": {"react-native": "0.80", "react": "19"}}),
+                       "src/A.kt": "class A\n", "src/Load.kt": "suspend fun a() {}\n",
+                       "src/Api.kt": "import io.ktor.server.application.*\n",
+                       "src/Web.kt": "import org.springframework.web.bind.annotation.*\n",
+                       "src/test/kotlin/ATest.kt": "class ATest\n",
+                       "k/build.gradle.kts": 'plugins { kotlin("jvm") }\n', "j/build.gradle.kts": "plugins { java }\n",
+                       "j/build.gradle": "apply plugin: 'java'\n", "k/build.gradle": "apply plugin: 'org.jetbrains.kotlin.android'\n",
+                       "gradle/libs.versions.toml": "[versions]\nkotlin = '2.5.0'\n", "j/Main.java": "class Main {}\n",
+                       "web/page.ts": "// suspend io.ktor\n"})
+
+    def skills(*args):
+        rc, e, err = cook_run("--project", str(proj), *args, "--show-skills")
+        cleanup(e)
+        return (e or {}).get("skills") or [], e, err
+    for path, want in (("src/A.kt", {K}), ("src/Load.kt", {K, C}), ("src/Api.kt", {K, B}), ("src/Web.kt", {K, B}),
+                       ("src/test/kotlin/ATest.kt", {K, T}), ("new/Later.kt", {K}), ("k/build.gradle.kts", {K}),
+                       ("k/build.gradle", {K}), ("gradle/libs.versions.toml", {K}), ("j/build.gradle.kts", set()),
+                       ("j/build.gradle", set()), ("j/Main.java", set()), ("web/page.ts", set())):
+        sk, e, err = skills("--path", path, "--task", "tidy this")
+        check("kt.1", f"{path} loads {len(want)} kotlin file(s)",
+              {x for x in sk if x.startswith("standards/kotlin/")} == want, str(sk or err))
+        check("kt.2", f"{path} loads no React rules unless it is a web file",
+              path.startswith("web/") or "gradle/libs" in path or "standards/react/SKILL.md" not in sk, str(sk))
+    sk, e, err = skills("--flag", "kotlin:testing")
+    check("kt.3", "--kotlin:testing loads that ref only", sk == [T], str(e or err))
+    for prose in ("port the parser to Kotlin", "add a ktor route", "fix the StateFlow in the view model"):
+        check("kt.4", f"routes to kotlin: {prose}", classify_tags(prose).get("kotlin", {}).get("routes_to") == ["domain:kotlin"],
+              str(classify_tags(prose)))
+    for prose in ("fix the docker compose file", "redesign the sign-in flow", "launch the page in spring",
+                  "a python coroutine", "bump the gradle version", "add a sealed envelope icon"):
+        check("kt.5", f"no kotlin route from: {prose}", "kotlin" not in classify_tags(prose), str(classify_tags(prose)))
+    shutil.rmtree(proj, ignore_errors=True)
+    reset_cache()
+
+
 def test_v1120_python() -> None:
     """v1.12.0: Python tasks get the python stack's rules, read in place from stacks/python."""
     reset_cache()
@@ -1794,7 +1834,7 @@ def main() -> int:
                    test_p5b_aliases, test_p5b_structural, test_p5b_inline_test,
                    test_p5b_explain_reasons, test_p5b_fixtures,
                    lambda: test_slice(tmp), lambda: test_consumer(tmp), test_core,
-                   test_v160_loading, test_v1120_python, test_go_rules, test_bash_rules, test_rust_rules, test_v1122_engine,
+                   test_v160_loading, test_v1120_python, test_go_rules, test_bash_rules, test_rust_rules, test_kotlin_rules, test_v1122_engine,
                    test_v1130_tooling, test_v1140_apps, test_v1150_flags_tracking, test_v1160_api_rules,
                    test_v1153_real_layouts):
             fn()

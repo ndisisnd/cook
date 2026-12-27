@@ -179,6 +179,11 @@ FILES=(
   standards/ios/refs/navigation-and-ui.md
   standards/ios/refs/privacy-and-accounts.md
   standards/ios/refs/testing.md
+  standards/kotlin/SKILL.md
+  standards/kotlin/_INDEX.md
+  standards/kotlin/refs/backend.md
+  standards/kotlin/refs/coroutines.md
+  standards/kotlin/refs/testing.md
   standards/kubernetes/SKILL.md
   standards/kubernetes/_INDEX.md
   standards/kubernetes/refs/helm-kustomize.md

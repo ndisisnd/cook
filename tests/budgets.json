@@ -22,7 +22,8 @@
     "electron",
     "tauri",
     "bash",
-    "rust"
+    "rust",
+    "kotlin"
   ],
   "known_unrouted": [],
   "shelves": {
@@ -157,6 +158,12 @@
       "max_skill_rules": 32,
       "fw_density": 0.3026,
       "target_tokens": 3450
+    },
+    "kotlin": {
+      "max_tokens": 3490,
+      "max_skill_rules": 29,
+      "fw_density": 0.3322,
+      "target_tokens": 3490
     }
   }
 }
