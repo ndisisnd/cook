@@ -5,7 +5,12 @@ APP="$1"
 set -e
 codesign --verify --deep --strict "$APP"
 codesign -d --verbose=2 "$APP" 2>&1 | grep -q 'flags=.*runtime'
-codesign -d --entitlements - --xml "$APP" 2>/dev/null | grep -qE 'get-task-allow|security\.cs\.' && exit 1
+# Read first, then search: in one pipe, a codesign failure would look like "nothing found".
+ENTS=$(codesign -d --entitlements - --xml "$APP" 2>/dev/null)
+if grep -qE 'get-task-allow|security\.cs\.' <<<"$ENTS"; then
+  echo "verify-release: $APP has a debug or hardened-runtime exception entitlement" >&2
+  exit 1
+fi
 if [ -d "$APP" ]; then
   NAME=$(/usr/libexec/PlistBuddy -c "Print CFBundleExecutable" "$APP/Contents/Info.plist")
   lipo -info "$APP/Contents/MacOS/$NAME"

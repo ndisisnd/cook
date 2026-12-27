@@ -225,7 +225,8 @@ def _is_flutter(folder: Path) -> bool:
 
 
 def part_kind(folder: Path) -> str:
-    """web|python|go|rust|node|flutter|dart|swift|android|react-native|unknown.
+    """web|python|go|rust|node|flutter|dart|swift|android|jvm|react-native|unknown.
+    `jvm` is a Gradle project with no sign of Android: a Kotlin or Java server or library.
     A mobile marker wins over a generic one (a React Native app has a
     package.json; it is never `web`, M3)."""
     folder = Path(folder)
@@ -238,7 +239,7 @@ def part_kind(folder: Path) -> str:
     if (folder / "Package.swift").is_file() or _dir_markers(folder):
         return "swift"
     if any((folder / m).is_file() for m in GRADLE_MARKERS):
-        return "android"
+        return "android" if _is_android(folder) else "jvm"
     if (folder / "go.mod").is_file():
         return "go"
     if (folder / "Cargo.toml").is_file():
@@ -314,7 +315,7 @@ def find_parts(repo: Path) -> list[dict]:
                 continue
             if name in OWNED_DIRS.get(q["kind"], ()):
                 return True
-            if (q["kind"] == "android" and any(m.startswith("settings.gradle") for m in q["markers"])
+            if (q["kind"] in ("android", "jvm") and any(m.startswith("settings.gradle") for m in q["markers"])
                     and set(p["markers"]) <= set(GRADLE_MARKERS)):
                 return True
         return False
@@ -471,13 +472,37 @@ def _go_rows(folder: Path) -> list[Candidate]:
     return rows
 
 
+def _rust_edition(folder: Path) -> str:
+    """The edition rustfmt must be told (alone, it never reads Cargo.toml).
+    `edition.workspace = true` is looked up in the workspace above. A package
+    with no edition is 2015, as in Cargo. A workspace root with no package has
+    no edition of its own: 2021."""
+    def valid(v) -> bool:
+        return isinstance(v, str) and bool(re.fullmatch(r"\d{4}", v))
+
+    def shared(toml: dict):
+        return ((toml.get("workspace") or {}).get("package") or {}).get("edition")
+
+    toml = _read_toml(folder / "Cargo.toml")
+    if "package" not in toml:
+        return shared(toml) if valid(shared(toml)) else "2021"
+    edition = toml["package"].get("edition", "2015")
+    if isinstance(edition, dict):
+        for d in (folder, *folder.resolve().parents):
+            up = _read_toml(d / "Cargo.toml")
+            if "workspace" in up:
+                edition = shared(up)
+                break
+            if (d / ".git").exists():
+                break
+    return edition if valid(edition) else "2021"
+
+
 def _rust_rows(folder: Path) -> list[Candidate]:
     cargo = folder / "Cargo.toml"
     if not cargo.is_file():
         return []
-    edition = str((_read_toml(cargo).get("package") or {}).get("edition") or "2021")
-    if not re.fullmatch(r"\d{4}", edition):
-        edition = "2021"
+    edition = _rust_edition(folder)
     fmt_conf = _existing(folder, ["rustfmt.toml", ".rustfmt.toml"])
     clippy_conf = _existing(folder, ["clippy.toml", ".clippy.toml"])
     return [
@@ -599,16 +624,34 @@ def _gradle_text(folder: Path) -> str:
     return "\n".join(texts)
 
 
-def _android_rows(folder: Path) -> list[Candidate]:
-    """Gradle `lint`, then ktlint / detekt only when set up (M2). End of turn
-    only: Gradle is too slow for a per-edit check, so never a lintFile."""
+RX_ANDROID = re.compile(r"com\.android\.(?:application|library|dynamic-feature|test|kotlin|tools\.build:gradle)\b"
+                        r"|\blibs\.plugins\.android\b|(?m:^\s*android\s*\{)")
+
+
+def _is_android(folder: Path) -> bool:
+    """The Android Gradle plugin in a build file or the version catalog, or an
+    Android manifest in the folder or one of its modules."""
+    if RX_ANDROID.search(_gradle_text(folder) + "\n" + _read_text(folder / "gradle" / "libs.versions.toml")):
+        return True
+    return any((d / m).is_file() for d in (folder, *_visible_dirs(folder))
+               for m in ("AndroidManifest.xml", "src/main/AndroidManifest.xml"))
+
+
+def _gradle_rows(folder: Path) -> list[Candidate]:
+    """Android: `lint`. Other Gradle projects: compile main and test code
+    (`lint` is an Android task they don't have). Then ktlint / detekt only when
+    set up (M2). End of turn only: Gradle is too slow for a per-edit check, so
+    never a lintFile."""
     builds = _existing(folder, GRADLE_MARKERS)
     if not builds:
         return []
     g = "./gradlew" if (folder / "gradlew").is_file() else "gradle"
     text = _gradle_text(folder)
     lint_xml = _existing(folder, ["lint.xml"])
-    rows = [Candidate("lint", f"{g} lint", builds[0], protects=lint_xml)]
+    if _is_android(folder):
+        rows = [Candidate("lint", f"{g} lint", builds[0], protects=lint_xml)]
+    else:
+        rows = [Candidate("typecheck", f"{g} testClasses", builds[0])]
     if "ktlint" in text:
         rows.append(Candidate("lint", f"{g} ktlintCheck", builds[0]))
     detekt_conf = [p for p in ("detekt.yml", "config/detekt/detekt.yml") if (folder / p).is_file()]
@@ -621,7 +664,7 @@ def _android_rows(folder: Path) -> list[Candidate]:
 
 # Toolchain defaults implied by the project files, tried after the task runners.
 # One function per ecosystem; a new ecosystem is a new row.
-ROWS = (_go_rows, _rust_rows, _node_rows, _python_rows, _dart_rows, _swift_rows, _android_rows)
+ROWS = (_go_rows, _rust_rows, _node_rows, _python_rows, _dart_rows, _swift_rows, _gradle_rows)
 
 
 def _languages(folder: Path) -> list[str]:

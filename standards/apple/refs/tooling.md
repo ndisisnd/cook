@@ -22,7 +22,8 @@ SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
 set -e
 codesign --verify --deep --strict "$APP"
 codesign -d --verbose=2 "$APP" 2>&1 | grep -q 'flags=.*runtime'
-codesign -d --entitlements - --xml "$APP" 2>/dev/null | grep -qE 'get-task-allow|security\.cs\.' && exit 1  # drop cs\. for a reviewed exception
+ENTS=$(codesign -d --entitlements - --xml "$APP" 2>/dev/null)  # never pipe
+! grep -qE 'get-task-allow|security\.cs\.' <<<"$ENTS" || exit 1  # drop cs\. if reviewed
 lipo -info "$APP/Contents/MacOS/$NAME"
 xcrun notarytool submit "$APP.zip" --keychain-profile notary --wait   # rejected: notarytool log <id>
 xcrun stapler staple "$APP" && spctl -a -vv "$APP"

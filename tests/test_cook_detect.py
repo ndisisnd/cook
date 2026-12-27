@@ -765,14 +765,14 @@ class FindPartsMobile(Base):
     def test_android_gradle_root_owns_its_modules(self):
         write(self.repo, "settings.gradle.kts", "include(\":app\")\n")
         write(self.repo, "build.gradle.kts", "")
-        write(self.repo, "app/build.gradle.kts", "")
+        write(self.repo, "app/build.gradle.kts", 'plugins { id("com.android.application") }\n')
         write(self.repo, "core/build.gradle", "")
         write(self.repo, "backend/go.mod", "module b\n")
         self.assertEqual(self.parts(), [(".", "android", ["build.gradle.kts", "settings.gradle.kts"]),
                                         ("backend", "go", ["go.mod"])])
 
     def test_gradle_module_without_settings_is_its_own_part(self):
-        write(self.repo, "android/build.gradle", "")
+        write(self.repo, "android/build.gradle", "android {\n}\n")
         pkg(self.repo, "web/package.json", {"dependencies": {"vite": "8"}})
         self.assertEqual([(r, k) for r, k, _ in self.parts()], [("android", "android"), ("web", "web")])
 
@@ -785,7 +785,7 @@ class FindPartsMobile(Base):
         cases = {
             "pyproject.toml": ("", "python"), "go.mod": ("module x\n", "go"),
             "Cargo.toml": ("[package]\nname='x'\n", "rust"), "pubspec.yaml": (DART_PUBSPEC, "dart"),
-            "Package.swift": ("", "swift"), "build.gradle": ("", "android"),
+            "Package.swift": ("", "swift"), "build.gradle": ("", "jvm"),
         }
         for marker, (text, kind) in cases.items():
             with self.subTest(marker):
@@ -854,6 +854,7 @@ class DetectMobile(Base):
         write(self.repo, "build.gradle.kts", 'plugins { id("io.gitlab.arturbosch.detekt") }\n')
         write(self.repo, "app/build.gradle.kts", 'plugins { id("org.jlleitschuh.gradle.ktlint") }\n')
         write(self.repo, "config/detekt/detekt.yml", "")
+        write(self.repo, "gradle/libs.versions.toml", '[plugins]\na = { id = "com.android.application" }\n')
         write(self.repo, "gradlew", "")
         m = cd.detect(self.repo, ".")
         self.assertEqual(m["candidates"], {"lint": ["./gradlew lint", "./gradlew ktlintCheck", "./gradlew detekt"],
@@ -861,6 +862,41 @@ class DetectMobile(Base):
         self.assertNotIn("lintFile", m["candidates"])  # M2: never per edit
         self.assertEqual((m["kind"], m["language"]), ("android", "kotlin"))
         self.assertEqual(m["protectedFiles"], ["config/detekt/detekt.yml"])
+
+    def test_gradle_server_is_not_android(self):
+        """F1: `lint` is an Android task; a server gets a compile check instead."""
+        write(self.repo, "settings.gradle.kts", 'include(":api")\n')
+        write(self.repo, "build.gradle.kts", 'plugins { kotlin("jvm") version "2.5.0" apply false }\n')
+        write(self.repo, "api/build.gradle.kts", 'plugins { id("org.springframework.boot") }\n')
+        write(self.repo, "gradlew", "")
+        m = cd.detect(self.repo, ".")
+        self.assertEqual((m["kind"], m["language"]), ("jvm", "kotlin"))
+        self.assertEqual(m["candidates"], {"typecheck": ["./gradlew testClasses"], "test": ["./gradlew test"]})
+        self.assertEqual([(p["root"], p["kind"]) for p in cd.find_parts(self.repo)], [(".", "jvm")])
+
+    def test_android_signals(self):
+        for rel, text in (("build.gradle", "apply plugin: 'com.android.library'\n"),
+                          ("app/build.gradle.kts", "plugins { alias(libs.plugins.android.application) }\n"),
+                          ("gradle/libs.versions.toml", 'x = { id = "com.android.library" }\n'),
+                          ("app/src/main/AndroidManifest.xml", "<manifest/>\n")):
+            with self.subTest(rel):
+                d = self.tmp / rel.replace("/", "_")
+                write(d, "build.gradle", "")
+                write(d, rel, text)
+                self.assertEqual(cd.part_kind(d), "android")
+
+    def test_rust_edition(self):
+        """F2: rustfmt alone assumes 2015, so cook must pass the real edition."""
+        pkg_ws = '[package]\nname = "a"\nedition.workspace = true\n'
+        write(self.repo, "Cargo.toml", '[workspace]\nmembers = ["crates/*"]\n[workspace.package]\nedition = "2024"\n')
+        write(self.repo, "crates/a/Cargo.toml", pkg_ws)
+        write(self.repo, "crates/b/Cargo.toml", '[package]\nname = "b"\n')
+        self.assertEqual(cd._rust_edition(self.repo / "crates/a"), "2024")
+        self.assertEqual(cd._rust_edition(self.repo / "crates/b"), "2015")
+        self.assertEqual(cd._rust_edition(self.repo), "2024")
+        write(self.tmp, "lone/Cargo.toml", pkg_ws)
+        write(self.tmp, "lone/.git/HEAD", "")
+        self.assertEqual(cd._rust_edition(self.tmp / "lone"), "2021")
 
     def test_android_without_wrapper_or_plugins(self):
         write(self.repo, "build.gradle", "apply plugin: 'com.android.application'\n")
@@ -964,7 +1000,7 @@ class ProveIssuesAndRewrites(Base):
 
     def test_android_fake_gradlew_offline_in_proof_only(self):
         write(self.repo, "settings.gradle", "")
-        write(self.repo, "build.gradle", "")
+        write(self.repo, "build.gradle", "android {\n}\n")
         log = self.tmp / "gradlew.log"
         tool(self.repo, "gradlew", f'echo "$*" >> "{log}"\n'
                                    'echo "app/src/main/java/A.kt:3:5: warning: Unused [UnusedVariable]"; exit 1')
@@ -976,7 +1012,7 @@ class ProveIssuesAndRewrites(Base):
         self.assertValidCustom(final)
 
     def test_gradle_missing_task_dropped(self):
-        write(self.repo, "build.gradle", "")
+        write(self.repo, "build.gradle", "android {\n}\n")
         tool(self.repo, "gradlew", 'echo "Task \'lint\' not found in root project \'x\'."; exit 1')
         final = cd.prove(self.repo, cd.detect(self.repo, "."))
         self.assertTrue(final["skipped"])

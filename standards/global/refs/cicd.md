@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-12-16
+last_reviewed: 2026-12-27
 ---
 
 # CI/CD
@@ -8,7 +8,7 @@ Vendor-neutral pipeline rules. Flutter packaging lives in `flutter/refs/cicd.md`
 
 ## Tools first
 
-On GitHub Actions, run `zizmor` (dangerous triggers, unpinned actions, excessive permissions, template injection) and lint Dockerfiles with `hadolint`; fix what they report.
+On GitHub Actions, run `zizmor` (dangerous triggers, unpinned actions, excessive permissions, template injection) and `actionlint` with ShellCheck installed (without it, `run:` scripts go unchecked and nothing says so). Lint Dockerfiles with `hadolint`; fix what they report.
 
 ## Critical — Triggers and secrets
 

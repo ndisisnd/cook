@@ -20,6 +20,8 @@ Usage
                            `floorFile` (60s each). Failures -> {"decision":
                            "block","reason":...}: the reason is shown to Claude
                            next to the tool result (the edit already happened).
+                           Also reports an edit that adds a comment hiding code
+                           from the checks (see hidden_checks).
   cook_hook.py stop        Stop. Warn only (D3), never blocks. Runs
                            `typecheck`, `lint`, `floor` and the check-only
                            `format` (v1.9.0; reports, never fixes) per part
@@ -952,6 +954,48 @@ def relocate(diags: list[tuple[str, str]], rel: str) -> list[tuple[str, str]]:
     return [(s, rel + t[len(base):] if t.startswith(base + ":") else t) for s, t in diags]
 
 
+RX_FLOOR_IGNORE = re.compile(r"ast-grep-ignore")
+RX_GO_GENERATED = re.compile(r"(?m)^// Code generated .* DO NOT EDIT\.\s*$")
+
+
+def _edit_texts(data: dict, file: Path) -> tuple[str, str]:
+    """(before, after) of what this edit touched. A Write has no `before` in its
+    input: use the original the tool reports, else the committed file."""
+    inp = data.get("tool_input") if isinstance(data.get("tool_input"), dict) else {}
+    edits = inp.get("edits") if isinstance(inp.get("edits"), list) else [inp]
+    edits = [e for e in edits if isinstance(e, dict) and isinstance(e.get("new_string"), str)]
+    if edits:
+        return ("\n".join(str(e.get("old_string") or "") for e in edits),
+                "\n".join(e["new_string"] for e in edits))
+    if not isinstance(inp.get("content"), str):
+        return "", ""
+    resp = data.get("tool_response")
+    before = resp.get("originalFile") if isinstance(resp, dict) else None
+    if not isinstance(before, str):
+        r = _git(file.parent, "show", f"HEAD:./{file.name}")
+        before = r.stdout if r and r.returncode == 0 else ""
+    return before, inp["content"]
+
+
+def hidden_checks(data: dict, file: Path, cmds: dict) -> list[str]:
+    """Comments this edit added that hide code from the checks without a trace.
+    A floor rule can't report them: the comment hides that rule too. Only new
+    ones count, so an old comment is never raised again."""
+    before, after = _edit_texts(data, file)
+
+    def added(rx: re.Pattern) -> bool:
+        return len(rx.findall(after)) > len(rx.findall(before))
+
+    out = []
+    if cmds.get("floorFile") and added(RX_FLOOR_IGNORE):
+        out.append("this edit added `ast-grep-ignore`, which hides code from cook's security floor. Remove it and "
+                   "fix the code. If the finding is wrong, tell the user: only they can switch a floor rule off.")
+    if file.suffix == ".go" and cmds.get("lintFile") and added(RX_GO_GENERATED):
+        out.append("this edit added a `// Code generated ... DO NOT EDIT.` line, so golangci-lint skips the whole "
+                   "file. Remove it unless a generator wrote this file.")
+    return out
+
+
 def mode_post(data: dict) -> int:
     proj = project_of(data)
     file = target_path(data)
@@ -984,6 +1028,9 @@ def mode_post(data: dict) -> int:
     diags: list[tuple[str, str]] = []
     warn_only_ctx: list[tuple[str, str]] = []
     ran: dict[str, Result] = {}
+    for text in hidden_checks(data, file, cmds):
+        problems.append("a check was hidden")
+        diags.append(("error", f"{rel}: {text}"))
     for name in ("lintFile", "floorFile"):
         tpl = cmds.get(name)
         if not isinstance(tpl, str) or not tpl.strip():

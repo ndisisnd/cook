@@ -4,18 +4,57 @@ language: go
 severity: error
 # Dependencies and test data: ast-grep reads .gitignore only inside a git repo.
 ignores: ["**/vendor/**", "**/testdata/**", "**/node_modules/**"]
-message: 'This SQL is built from strings, so any input in it is SQL injection. Keep the query a constant and pass values as arguments: db.QueryContext(ctx, "SELECT * FROM users WHERE id = $1", id).'
+message: 'This SQL is built from strings, so any input in it is SQL injection. Keep the query a constant and pass values as arguments: db.QueryContext(ctx, "SELECT * FROM users WHERE id = $1", id). If every part is a constant from another file, join them first: const q = "SELECT " + cols + " FROM users".'
+utils:
+  # A value that is not a package-level constant of this file.
+  not-constant:
+    any:
+      - kind: selector_expression
+      - kind: call_expression
+      - kind: index_expression
+      - all:
+          - kind: identifier
+          - pattern: $PART
+          - not:
+              inside:
+                stopBy: end
+                kind: source_file
+                has:
+                  kind: const_declaration
+                  has: { kind: const_spec, has: { field: name, pattern: $PART } }
+  built-sql:
+    any:
+      - kind: call_expression
+        has: { field: function, regex: '^fmt\.Sprintf$' }
+      - kind: binary_expression
+        all:
+          - regex: '^"|"$|^`|`$'
+          - has: { stopBy: end, matches: not-constant }
+  # The query was built on an earlier line of the same block or an outer one.
+  after-built-query:
+    follows:
+      stopBy: end
+      any:
+        - kind: short_var_declaration
+        - kind: assignment_statement
+      all:
+        - has: { field: left, has: { kind: identifier, pattern: $QUERY } }
+        - has: { field: right, has: { matches: built-sql } }
+# Only the query is checked, not the values after it: first argument, or second after a context.
 rule:
   kind: call_expression
-  all:
-    - has: { field: function, regex: '\.(Query|QueryRow|Exec|Prepare)(Context)?$' }
-    - has:
-        field: arguments
-        has:
-          any:
-            - kind: call_expression
-              has: { field: function, regex: '^fmt\.Sprintf$' }
-            - kind: binary_expression
-              all:
-                - regex: '^"|"$'
-                - has: { stopBy: end, any: [{ kind: identifier }, { kind: selector_expression }, { kind: call_expression }, { kind: index_expression }] }
+  any:
+    - all:
+        - has: { field: function, regex: '\.(Query|QueryRow|Exec|Prepare)$' }
+        - any:
+            - has: { field: arguments, has: { nthChild: 1, matches: built-sql } }
+            - all:
+                - has: { field: arguments, has: { nthChild: 1, kind: identifier, pattern: $QUERY } }
+                - inside: { stopBy: { kind: function_declaration }, matches: after-built-query }
+    - all:
+        - has: { field: function, regex: '\.(Query|QueryRow|Exec|Prepare)Context$' }
+        - any:
+            - has: { field: arguments, has: { nthChild: 2, matches: built-sql } }
+            - all:
+                - has: { field: arguments, has: { nthChild: 2, kind: identifier, pattern: $QUERY } }
+                - inside: { stopBy: { kind: function_declaration }, matches: after-built-query }
