@@ -2,6 +2,28 @@
 
 What's new for you, release by release.
 
+## v1.23.0 — 2026-12-27
+
+> Got shell scripts? cook can now check them after each edit, in any project.
+
+### ✨ New
+
+- **Shell script checks.** They work beside a web, Python, Go or custom setup, or with no setup at all. Turn them on with `cook_shell.py on --apply`. Setup tells you when it finds scripts.
+- **What is checked:** common script bugs (ShellCheck), formatting (shfmt, only if your `.editorconfig` sets it), and four risky habits: running a download unchecked, turning off certificate checks, running a variable as code, and guessable temporary file names.
+- **Old scripts stay workable.** Only new problems stop the agent. Older ones are counted.
+- **Your settings win.** A check that your `.shellcheckrc` turns off stays off, and the agent cannot edit that file.
+
+### ⚠️ Known limits
+
+- You install `shellcheck` and `ast-grep` yourself, and `shfmt` if you want formatting. cook shows the command.
+- zsh and fish scripts are not checked, and cook says so.
+- Scripts over 4,000 lines get a lighter check.
+- A script changed by a command, not by an edit, is not seen until you run `cook_shell.py check`.
+
+### ⬆️ Getting this version
+
+- Run `/cook --update`.
+
 ## v1.22.0 — 2026-12-27
 
 > Using cook's Go setup? It catches more mistakes, with far fewer false alarms.

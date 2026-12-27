@@ -6,6 +6,16 @@ All notable changes to this project are documented here, newest first.
 
 ## 2026-12-27
 
+### [81] — cook v1.23.0: shell script checks (release)
+
+cook v1.23.0 is ready: shell scripts can be checked after each edit, in any project.
+
+Spec: plan-language-tools, step 2 (workspace/update/plan-language-tools.md)
+
+- `scripts/cook_stack.py`: Changed — `COOK_VERSION` 1.23.0
+- `RELEASES.md`: Added — v1.23.0 notes
+- Tag: v1.23.0
+
 ### [80] — Shell script checks
 
 cook can now check shell scripts after each edit, beside any setup or with none. It finds scripts with no extension, stops only for new problems, and says what it could not check. Setup offers it when a project has scripts.
